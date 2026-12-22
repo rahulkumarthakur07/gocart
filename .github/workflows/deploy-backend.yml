@@ -22,6 +22,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Stamp deploy version
+        run: |
+          set -e
+          echo "::group::Stamp backend/version.json"
+          python3 -c "
+          import datetime, json, os
+          build = int(os.environ['GITHUB_RUN_NUMBER'])
+          payload = {
+            'version': f'0.2.{build}',
+            'build': build,
+            'sha': os.environ.get('GITHUB_SHA', '')[:12],
+            'deployedAt': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+          }
+          path = 'backend/version.json'
+          with open(path, 'w', encoding='utf-8') as fh:
+              json.dump(payload, fh, indent=2)
+              fh.write('\n')
+          print(open(path, encoding='utf-8').read())
+          "
+          echo "::endgroup::"
+
       - name: Configure SSH
         run: |
           set -e
