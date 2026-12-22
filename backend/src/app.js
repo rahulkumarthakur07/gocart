@@ -33,7 +33,8 @@ app.get('/', (_req, res) => {
     name: 'GoCart API',
     version: '0.2.0',
     endpoints: {
-      health: '/api/health',
+      health: '/health',
+      healthLegacy: '/api/health',
       auth: '/api/auth',
       products: '/api/products',
       stores: '/api/stores',
@@ -49,6 +50,7 @@ app.get('/', (_req, res) => {
   })
 })
 
+app.use('/health', healthRouter)
 app.use('/api/health', healthRouter)
 app.use('/api/auth', authRouter)
 app.use('/api/products', productsRouter)
