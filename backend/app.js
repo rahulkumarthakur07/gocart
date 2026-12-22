@@ -31,8 +31,7 @@ if (isPassenger || assignedPort) {
   const bindTarget = assignedPort || 'passenger'
 
   const server = app.listen(bindTarget, () => {
-    const mode = isPassenger ? 'Passenger' : 'PORT'
-    console.log(`GoCart API listening (${mode}, node ${process.version})`)
+    console.log(`GoCart API listening (${isPassenger ? 'Passenger' : 'PORT'}, node ${process.version})`)
   })
 
   server.on('error', (err) => {
@@ -41,8 +40,6 @@ if (isPassenger || assignedPort) {
   })
 
   attachShutdown(server)
-} else {
-  console.log('GoCart Express app loaded without HTTP listener; use npm start for standalone')
 }
 
 export default app
