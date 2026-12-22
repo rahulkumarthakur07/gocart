@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gocart
+      POSTGRES_PASSWORD: gocart
+      POSTGRES_DB: gocart
+    ports:
+      - '5434:5432'
+    volumes:
+      - gocart_pg_data:/var/lib/postgresql/data
+
+volumes:
+  gocart_pg_data:
