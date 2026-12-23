@@ -51,7 +51,7 @@ export default function StoreSettings() {
 
     const show = (data) => {
         setStore(data)
-        setDraft({ ...Object.fromEntries(FIELDS.map((name) => [name, data[name] ?? ''])), ...Object.fromEntries(DELIVERY.map((name) => [name, String(data[name] || '')])), currency: data.currency.code, location: data.location })
+        setDraft({ ...Object.fromEntries(FIELDS.map((name) => [name, data[name] ?? ''])), ...Object.fromEntries(DELIVERY.map((name) => [name, String(data[name] || '')])), returnDays: String(data.returnDays || ''), currency: data.currency.code, location: data.location })
         setLogoFile(null)
     }
 
@@ -92,7 +92,7 @@ export default function StoreSettings() {
     if (failed) return <p className="py-20 text-center text-slate-400">{failed}</p>
     if (!store) return <Loading />
 
-    const dirty = Boolean(logoFile) || draft.currency !== store.currency.code || FIELDS.some((name) => draft[name] !== (store[name] ?? '')) || DELIVERY.some((name) => draft[name] !== String(store[name] || '')) || JSON.stringify(draft.location) !== JSON.stringify(store.location)
+    const dirty = Boolean(logoFile) || draft.currency !== store.currency.code || FIELDS.some((name) => draft[name] !== (store[name] ?? '')) || draft.returnDays !== String(store.returnDays || '') || DELIVERY.some((name) => draft[name] !== String(store[name] || '')) || JSON.stringify(draft.location) !== JSON.stringify(store.location)
     const path = `/b/${store.slug}`
     const draftCurrency = currencies.find(({ code }) => code === draft.currency) || store.currency
     const logo = newLogo || thumbUrl(store.logo)
@@ -153,6 +153,10 @@ export default function StoreSettings() {
                     <Section title="Delivery" text="Added once to every order.">
                         <label className="block">Delivery charge ({draftCurrency.symbol})<input type="number" name="deliveryFee" value={draft.deliveryFee} onChange={onChange} min="0" step={priceStep(draftCurrency)} placeholder="Free" className={field} /></label>
                         {Number(draft.deliveryFee) > 0 && <label className="block">Free delivery from ({draftCurrency.symbol})<input type="number" name="freeDeliveryFrom" value={draft.freeDeliveryFrom} onChange={onChange} min="0" step={priceStep(draftCurrency)} placeholder="Never free" className={field} /><span className="mt-1 block text-xs text-slate-400">The value of an order after discounts.</span></label>}
+                    </Section>
+                    <Section title="Returns" text="How long customers can ask to send something back.">
+                        <label className="block">Days after delivery<input type="number" name="returnDays" value={draft.returnDays} onChange={onChange} min="0" max="90" placeholder="No returns" className={field} /></label>
+                        <p className="text-xs text-slate-400">You decide on every return. A change counts for new orders.</p>
                     </Section>
                     <Section title="Design" text="Choose how your store page looks.">
                         <Link href="/store/template" className={`${softButton} w-full`}><LayoutTemplateIcon size={16} /> Open templates</Link>

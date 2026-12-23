@@ -44,6 +44,24 @@ enum StockMovementType {
   ADJUSTMENT
   SALE
   CANCEL_RESTOCK
+  RETURN_RESTOCK
+}
+
+enum ReturnStatus {
+  REQUESTED
+  APPROVED
+  DECLINED
+  REFUNDED
+  WITHDRAWN
+}
+
+enum ReturnReason {
+  DAMAGED
+  WRONG_ITEM
+  NOT_AS_DESCRIBED
+  DOES_NOT_FIT
+  CHANGED_MIND
+  OTHER
 }
 
 enum StaffRole {
@@ -221,6 +239,12 @@ model Order {
   trackingNumber String?
   trackingUrl    String?
 
+  // Returns can be asked for until returnDays after deliveredAt. refunded adds up what the
+  // store gave back; sales figures use total - refunded.
+  deliveredAt DateTime?
+  returnDays  Int       @default(7)
+  refunded    Float     @default(0)
+
   // Snapshot of the store's currency when the order was placed. Never rewritten.
   currencyCode          String
   currencySymbol        String
@@ -229,6 +253,7 @@ model Order {
 
   orderItems OrderItem[]
   movements  StockMovement[]
+  returns    OrderReturn[]
 
   user    User    @relation("BuyerRelation", fields: [userId], references: [id])
   store   Store   @relation(fields: [storeId], references: [id])
@@ -259,9 +284,43 @@ model OrderItem {
   order   Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product Product         @relation(fields: [productId], references: [id])
   variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  returns OrderReturnItem[]
 
   @@index([orderId])
   @@index([productId])
+}
+
+/// A shopper asks to send items of a delivered order back. See lib/returns.js.
+model OrderReturn {
+  id           String       @id @default(cuid())
+  orderId      String
+  status       ReturnStatus @default(REQUESTED)
+  reason       ReturnReason
+  note         String?
+  // The store's answer.
+  reply        String?
+  refundAmount Float?
+  restocked    Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  items OrderReturnItem[]
+  order Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([createdAt])
+}
+
+model OrderReturnItem {
+  returnId    String
+  orderItemId Int
+  quantity    Int
+
+  return    OrderReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  orderItem OrderItem   @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@id([returnId, orderItemId])
+  @@index([orderItemId])
 }
 
 /// One change to Product.quantity. Written in the same transaction as the change, while
@@ -403,6 +462,8 @@ model Store {
   // Per order, in the store's currency. 0 is free. freeDeliveryFrom is an order value after discounts.
   deliveryFee      Float  @default(0)
   freeDeliveryFrom Float?
+  // Days after delivery to ask for a return. 0 takes none. Orders keep a copy.
+  returnDays       Int    @default(7)
   // The template the owner is working on. What shoppers see is the newest StoreSiteVersion.
   templateId  String?
   createdAt   DateTime @default(now())

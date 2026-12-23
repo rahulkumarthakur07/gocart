@@ -5,11 +5,13 @@ import { isInStock, isLiveStore, publicStoreSelect } from './catalog.js'
 import { resolveCoupon } from './coupons.js'
 import { currencySelect, currencySnapshot, fromMinor, serializeOrder, toMinor } from './currency.js'
 import { loadLiveOffers, offerSnapshot, priceLines } from './pricing.js'
+import { returnsInclude } from './returns.js'
 import { cartKey, lockProduct, optionLabel, optionsInclude, parseCartKey, resolveOption, restockItem } from './variants.js'
 
 export const orderInclude = {
   orderItems: { include: { product: true } },
   address: true,
+  returns: returnsInclude,
   store: { select: publicStoreSelect },
   user: { select: { id: true, name: true, email: true, image: true } },
 }
@@ -144,6 +146,7 @@ export function placeOrders({ user, addressId, paymentMethod, couponCode, expect
             subtotal: units(group.subtotalMinor),
             offerDiscount: units(group.offerDiscountMinor),
             couponDiscount: units(group.couponDiscountMinor),
+            returnDays: group.store.returnDays,
             deliveryFee: units(group.deliveryFeeMinor),
             total: units(group.totalMinor),
             offers: [...groupOffers.values()],

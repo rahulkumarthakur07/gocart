@@ -36,7 +36,7 @@ export async function listCustomers(query, { storeId, currency, sort }) {
       SELECT "userId",
              COUNT(*)::int AS "orders",
              MAX("createdAt") AS "lastOrderAt",
-             COALESCE(SUM("total") FILTER (WHERE "status" <> 'CANCELLED' AND "currencyCode" = ${currency.code}), 0) AS "spent",
+             COALESCE(SUM("total" - "refunded") FILTER (WHERE "status" <> 'CANCELLED' AND "currencyCode" = ${currency.code}), 0) AS "spent",
              (COUNT(*) FILTER (WHERE "status" <> 'CANCELLED' AND "currencyCode" <> ${currency.code}))::int AS "otherCurrencyOrders"
       FROM "Order"
       ${storeId ? Prisma.sql`WHERE "storeId" = ${storeId}` : Prisma.empty}

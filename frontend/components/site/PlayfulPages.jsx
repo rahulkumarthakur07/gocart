@@ -8,6 +8,7 @@ import ProductImage from "@/components/ProductImage"
 import { issueText, useCartQuote } from "@/lib/cart-quote"
 import { addToCart, deleteItemFromCart } from "@/lib/features/cart/cartSlice"
 import { deliveryText } from "@/lib/delivery"
+import { returnText } from "@/lib/returns"
 import { formatMoney, offerLabel } from "@/lib/money"
 import { optionText } from "@/lib/options"
 import { useProductOptions } from "@/lib/product-options"
@@ -162,7 +163,7 @@ const Details = ({ product }) => {
                 <h1 className={`${title} mt-5 text-4xl leading-tight sm:text-5xl`}>{product.name}</h1>
                 <p className="mt-4 flex items-center gap-3 text-sm text-play-ink/60">{average > 0 ? <><Stars value={average} size={16} /> {average.toFixed(1)} from {product.rating.length} {product.rating.length === 1 ? 'review' : 'reviews'}</> : 'No reviews yet'}</p>
                 <Price product={product} className="mt-6 text-4xl" />
-                <p className="mt-3 text-sm text-play-ink/60">{deliveryText(store)}</p>
+                <p className="mt-3 text-sm text-play-ink/60">{deliveryText(store)}. {returnText(store)}.</p>
                 {product.offer && <p className="mt-3 inline-block rounded-full bg-play-pink px-4 py-1.5 text-sm font-medium">{product.offer.name}: {offerLabel(product.offer, product.currency)} until {new Date(product.offer.endsAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })}</p>}
                 {colors.length > 0 && (
                     <div className="mt-7">

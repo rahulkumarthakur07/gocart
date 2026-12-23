@@ -10,7 +10,7 @@ import { isOfferLive } from '../lib/pricing.js'
 import { getSubscription, isLapsed, periodEndFrom, withStoreLock } from '../lib/plans.js'
 import { listCustomers } from '../lib/customers.js'
 import { byOfferStatus, byOfferType, byPayment, byRating, byStatus, byStock, has, oneOf, sendList, yesNo } from '../lib/lists.js'
-import { compareSales, daySeries, during, parsePeriod } from '../lib/analytics.js'
+import { compareSales, daySeries, during, netTotal, parsePeriod } from '../lib/analytics.js'
 import { date, money, text } from '../lib/validate.js'
 import { getSmtpRecord, parseSmtpBody, publicSmtpSettings, sendMail } from '../lib/mail.js'
 import { adminIntegrationBoard, reviewIntegrationRequest } from '../lib/integrations.js'
@@ -48,12 +48,12 @@ router.get(
       prisma.order.aggregate({
         where: { status: { not: 'CANCELLED' }, currencyCode: currency.code },
         _count: { _all: true },
-        _sum: { total: true },
+        _sum: { total: true, refunded: true },
       }),
       compareSales({}, range, currency),
       prisma.order.findMany({
         where: { status: { not: 'CANCELLED' }, createdAt: during(range) },
-        select: { createdAt: true, total: true, status: true, currencyCode: true },
+        select: { createdAt: true, total: true, refunded: true, status: true, currencyCode: true },
         orderBy: { createdAt: 'asc' },
       }),
     ])
@@ -64,7 +64,7 @@ router.get(
       pendingStores,
       planRequests,
       orders,
-      revenue: (counted._sum.total ?? 0).toFixed(currency.decimalPlaces),
+      revenue: netTotal(counted._sum).toFixed(currency.decimalPlaces),
       otherCurrencyOrders: earning - counted._count._all,
       // The figures above are of all time. These follow the chosen dates.
       period,
@@ -284,6 +284,7 @@ router.get(
         select: {
           id: true,
           total: true,
+          refunded: true,
           status: true,
           paymentMethod: true,
           createdAt: true,

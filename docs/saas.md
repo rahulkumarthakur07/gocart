@@ -156,7 +156,10 @@ Every link uses `frontend/components/Link.jsx`, and code that opens a page uses 
 ## Stock and orders
 
 - Checkout takes stock in the same transaction that creates the orders, one order per store.
-- Order emails (`backend/src/lib/order-mail.js`): the shopper hears when an order is placed, shipped, delivered or cancelled, and the store's contact email when one is placed or the shopper cancels. They go through the store's own mail server if it has one, else through the platform's (`/admin/settings`). Without an enabled server nothing is sent. Links use `FRONTEND_URL`.
+- Returns (`backend/src/lib/returns.js`): from My Orders a shopper can ask to send items of a delivered order back, up to `returnDays` after delivery (7 unless the owner changes it in My Store, 0 for none; an order keeps the days it was placed with). The store approves, declines with a reason, or records a refund at `/store/returns`. The refund is only a record: orders are paid in cash, so the store gives the money back itself. It can put the items back into stock (`RETURN_RESTOCK`).
+- Refunds add up in `Order.refunded` and come off revenue, earnings and customer spend, in the period of the order. Best sellers and unit counts still include returned items. Admins see refunds with the orders, but do not decide on returns.
+- For orders delivered before the `returns` migration, `deliveredAt` is their last change.
+- Order emails (`backend/src/lib/order-mail.js`): the shopper hears when an order is placed, shipped, delivered or cancelled, and the store's contact email when one is placed or the shopper cancels. Returns send one for each step. They go through the store's own mail server if it has one, else through the platform's (`/admin/settings`). Without an enabled server nothing is sent. Links use `FRONTEND_URL`.
 - A store charges one amount for delivery (`Store.deliveryFee`, set in My Store), which can be free from an order value after discounts (`freeDeliveryFrom`). The coupon does not lower it. It is part of `Order.total`, and so of every sales figure; `Order.deliveryFee` keeps what was charged. There are no prices per city or weight.
 - Shoppers can cancel until the vendor starts processing. Vendors can cancel until the order ships. Both put the stock back.
 - Orders only move forward.

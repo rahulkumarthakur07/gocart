@@ -48,6 +48,7 @@ export const publicStoreSelect = {
   createdAt: true,
   deliveryFee: true,
   freeDeliveryFrom: true,
+  returnDays: true,
   currency: { select: currencySelect },
 }
 

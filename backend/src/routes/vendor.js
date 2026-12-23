@@ -5,7 +5,8 @@ import { locationOf, serializeVendorProduct } from '../lib/catalog.js'
 import { currencySelect, lockActiveCurrency, orderCurrencySelect, roundMoney, serializeOrder } from '../lib/currency.js'
 import { addStoreCategory, changeStoreCategory, listStoreCategories, removeStoreCategory } from '../lib/categories.js'
 import { cancelOrder } from '../lib/orders.js'
-import { mailOrder } from '../lib/order-mail.js'
+import { mailOrder, money as moneyText } from '../lib/order-mail.js'
+import { answerReturn, RETURN_STATUSES, returnsInclude, serializeStoreReturn, storeReturnInclude } from '../lib/returns.js'
 import { siteUrl } from '../lib/site-url.js'
 import { isOfferLive } from '../lib/pricing.js'
 import {
@@ -28,7 +29,7 @@ import {
   requestIntegration,
 } from '../lib/integrations.js'
 import { allows, can, ownerOnly, parseStaffAccess, PERMISSIONS, ROLE_PERMISSIONS } from '../lib/staff.js'
-import { compareSales, daySeries, during, hasPeriod, parsePeriod, storeTraffic, visitorsPerDay } from '../lib/analytics.js'
+import { compareSales, daySeries, during, hasPeriod, netTotal, parsePeriod, storeTraffic, visitorsPerDay } from '../lib/analytics.js'
 import { removeUnused } from '../lib/images.js'
 import { listCustomers } from '../lib/customers.js'
 import { byOfferStatus, byOfferType, byPayment, byRating, byStatus, byStock, has, oneOf, sendList, yesNo } from '../lib/lists.js'
@@ -48,6 +49,7 @@ addSiteRoutes(router)
 const orderInclude = {
   orderItems: { include: { product: true } },
   address: true,
+  returns: returnsInclude,
   user: { select: { id: true, name: true, email: true, image: true } },
 }
 
@@ -138,7 +140,7 @@ router.get(
         take: 10,
       }),
       prisma.order.count({ where: { storeId } }),
-      prisma.order.aggregate({ where: inCurrency(req), _sum: { total: true } }),
+      prisma.order.aggregate({ where: inCurrency(req), _sum: { total: true, refunded: true } }),
       prisma.order.count({ where: inOtherCurrency(req) }),
       // The newest, for a storefront from before the reviews table had pages.
       prisma.rating.findMany({
@@ -161,7 +163,7 @@ router.get(
       totalOrders: seesOrders ? totalOrders : null,
       traffic: traffic && { ...range.label, days: range.days, ...traffic },
       period: sales && { ...hideMoney(sales), previous: hideMoney(sales.previous) },
-      totalEarnings: owner ? roundMoney(revenue._sum.total, req.store.currency.decimalPlaces) : null,
+      totalEarnings: owner ? roundMoney(netTotal(revenue._sum), req.store.currency.decimalPlaces) : null,
       otherCurrencyOrders: owner ? otherCurrencyOrders : null,
       currency: req.store.currency,
       lowStock: seesProducts ? lowStock : null,
@@ -190,6 +192,7 @@ router.get(
       select: {
         createdAt: true,
         total: true,
+        refunded: true,
         offerDiscount: true,
         couponDiscount: true,
         currencyCode: true,
@@ -220,7 +223,7 @@ router.get(
       days: range.days,
       currency,
       otherCurrencyOrders: placed.length - orders.length,
-      revenue: sum('total'),
+      revenue: roundMoney(orders.reduce((n, order) => n + netTotal(order), 0), places),
       offerDiscount: sum('offerDiscount'),
       couponDiscount: sum('couponDiscount'),
       series: [...daySeries(range, placed, currency).values()].map(({ date, orders, sales }) => ({ date, orders, sales })),
@@ -252,6 +255,7 @@ router.get(
             select: {
               createdAt: true,
               total: true,
+              refunded: true,
               currencyCode: true,
               orderItems: {
                 select: { productId: true, quantity: true, price: true, product: { select: { name: true, images: true } } },
@@ -504,7 +508,7 @@ router.get(
       args: { select: movementSelect },
       where: { productId: id },
       search: (q) => [{ orderId: has(q) }, { variant: has(q) }],
-      filters: { type: oneOf(['ADJUSTMENT', 'SALE', 'CANCEL_RESTOCK'], (type) => ({ type })) },
+      filters: { type: oneOf(['ADJUSTMENT', 'SALE', 'CANCEL_RESTOCK', 'RETURN_RESTOCK'], (type) => ({ type })) },
       dates: 'createdAt',
       // The ids follow the real order, also when two changes share a moment.
       sorts: { created: () => [], change: (dir) => ({ change: dir }) },
@@ -600,6 +604,7 @@ router.get(
       // How many orders have each status, whatever the filters.
       extra: async () => ({
         counts: Object.fromEntries((await prisma.order.groupBy({ by: ['status'], where, _count: true })).map((row) => [row.status, row._count])),
+        ...(seesOrders && { newReturns: await prisma.orderReturn.count({ where: { status: 'REQUESTED', order: where } }) }),
       }),
     })
   }),
@@ -678,11 +683,54 @@ router.patch(
     const earlier = ORDER_FLOW.slice(0, ORDER_FLOW.indexOf(status))
     const { count } = await prisma.order.updateMany({
       where: { ...scope, status: { in: earlier } },
-      data: { status, ...(['SHIPPED', 'DELIVERED'].includes(status) && parseTracking(req.body)) },
+      data: { status, ...(status === 'DELIVERED' && { deliveredAt: new Date() }), ...(['SHIPPED', 'DELIVERED'].includes(status) && parseTracking(req.body)) },
     })
     if (!count) throw new AppError(409, `This order cannot be moved to ${status.replace('_', ' ').toLowerCase()}`)
     res.json(orderFor(req, await prisma.order.findUnique({ where: { id: order.id }, include: orderInclude })))
     if (status === 'SHIPPED' || status === 'DELIVERED') mailOrder(status.toLowerCase(), order.id)
+  }),
+)
+
+router.get(
+  '/returns',
+  can('orders.read'),
+  asyncHandler(async (req, res) => {
+    const where = { order: { storeId: req.store.id } }
+    await sendList(req, res, {
+      model: 'orderReturn',
+      args: { include: storeReturnInclude },
+      where,
+      search: (q) => [
+        { orderId: has(q) },
+        { note: has(q) },
+        { order: { user: { OR: [{ name: has(q) }, { email: has(q) }] } } },
+        { items: { some: { orderItem: { product: { name: has(q) } } } } },
+      ],
+      filters: { status: oneOf(RETURN_STATUSES, (status) => ({ status })) },
+      dates: 'createdAt',
+      sorts: {
+        created: (dir) => ({ createdAt: dir }),
+        status: (dir) => ({ status: dir }),
+        customer: (dir) => ({ order: { user: { name: dir } } }),
+        refund: (dir) => ({ refundAmount: { sort: dir, nulls: 'last' } }),
+      },
+      sort: ['created', 'desc'],
+      map: (rows) => rows.map(serializeStoreReturn),
+    })
+  }),
+)
+
+router.patch(
+  '/returns/:id',
+  can('orders.write'),
+  asyncHandler(async (req, res) => {
+    const saved = await answerReturn(req.store.id, req.params.id, req.body)
+    res.json(saved)
+    const event = { APPROVED: 'returnApproved', DECLINED: 'returnDeclined', REFUNDED: 'returnRefunded' }[saved.status]
+    mailOrder(event, saved.orderId, (order) => [
+      ...(saved.status === 'REFUNDED' ? [`Refund: ${moneyText(saved.refundAmount, order)}`] : []),
+      ...(req.body.reply ? [`Message from the store: ${saved.reply}`] : []),
+    ])
   }),
 )
 
@@ -785,10 +833,10 @@ router.get(
     const { currency } = req.store
     const where = { storeId: req.store.id, status: { not: 'CANCELLED' }, ...(range && { createdAt: during(range) }) }
     const totals = async () => {
-      const groups = await prisma.order.groupBy({ by: ['status', 'currencyCode'], where, _count: true, _sum: { total: true } })
+      const groups = await prisma.order.groupBy({ by: ['status', 'currencyCode'], where, _count: true, _sum: { total: true, refunded: true } })
       const counted = groups.filter((group) => group.currencyCode === currency.code)
       const [delivered, rest] = [true, false].map((done) => counted.filter((group) => (group.status === 'DELIVERED') === done))
-      const sum = (list) => roundMoney(list.reduce((n, group) => n + group._sum.total, 0), currency.decimalPlaces)
+      const sum = (list) => roundMoney(list.reduce((n, group) => n + netTotal(group._sum), 0), currency.decimalPlaces)
       const count = (list) => list.reduce((n, group) => n + group._count, 0)
       return {
         ...range?.label,
@@ -813,6 +861,7 @@ router.get(
           couponDiscount: true,
           deliveryFee: true,
           total: true,
+          refunded: true,
           ...orderCurrencySelect,
         },
       },
@@ -1051,6 +1100,7 @@ router.patch(
     const places = req.store.currency.decimalPlaces
     if (body.deliveryFee !== undefined) data.deliveryFee = moneyOrZero(body.deliveryFee, 'Delivery fee', places)
     if (body.freeDeliveryFrom !== undefined) data.freeDeliveryFrom = moneyOrZero(body.freeDeliveryFrom, 'Free delivery', places) || null
+    if (body.returnDays !== undefined) data.returnDays = integer(body.returnDays || 0, 'Return days', { max: 90 })
     if (body.logo !== undefined) data.logo = body.logo ? image(body.logo, 'Logo') : ''
     const store = await prisma.$transaction(async (tx) => {
       if (body.currency !== undefined) data.currencyId = await lockActiveCurrency(tx, String(body.currency))

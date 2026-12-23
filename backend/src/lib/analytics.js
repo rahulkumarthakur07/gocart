@@ -72,6 +72,9 @@ export const hasPeriod = ({ range, days, from, to }) => Boolean(range || days ||
 
 export const during = ({ from, end }) => ({ gte: from, lt: end })
 
+// What an order, or the sum of several, is worth without what was refunded.
+export const netTotal = (order) => (order?.total ?? 0) - (order?.refunded ?? 0)
+
 // Orders and their value in a period, without cancelled ones. Every order is a sale; the
 // revenue only adds up those in `currency`.
 export async function salesDuring(where, range, currency) {
@@ -79,13 +82,13 @@ export async function salesDuring(where, range, currency) {
     by: ['currencyCode'],
     where: { ...where, status: { not: 'CANCELLED' }, createdAt: during(range) },
     _count: { _all: true },
-    _sum: { total: true },
+    _sum: { total: true, refunded: true },
   })
   const own = rows.find((row) => row.currencyCode === currency.code)
   const sales = rows.reduce((sum, row) => sum + row._count._all, 0)
   return {
     sales,
-    revenue: roundMoney(own?._sum.total ?? 0, currency.decimalPlaces),
+    revenue: roundMoney(netTotal(own?._sum), currency.decimalPlaces),
     otherCurrencyOrders: sales - (own?._count._all ?? 0),
   }
 }
@@ -146,7 +149,7 @@ export function daySeries({ from, days }, orders, currency) {
   for (const order of orders) {
     const row = rows.get(dayName(order.createdAt))
     row.orders += 1
-    if (order.currencyCode === currency.code) row.sales = roundMoney(row.sales + order.total, currency.decimalPlaces)
+    if (order.currencyCode === currency.code) row.sales = roundMoney(row.sales + netTotal(order), currency.decimalPlaces)
   }
   return rows
 }

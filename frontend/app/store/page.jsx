@@ -82,6 +82,7 @@ export default function Dashboard() {
             { label: 'Orders to ship', count: inStatus('PROCESSING'), href: ordersPage('PROCESSING') },
             { label: 'Orders to mark delivered', count: inStatus('SHIPPED'), href: ordersPage('SHIPPED') },
         ] : []),
+        ...(seesOrders ? [{ label: 'Returns to answer', count: orders ? orders.newReturns : '…', href: '/store/returns?status=REQUESTED' }] : []),
         // Sold out products count too, so no filter: the lowest stock is on top there.
         ...(can('inventory.read') ? [{ label: 'Products low on stock', count: lowStock, href: '/store/inventory', note: named }] : []),
         ...(can('reviews.read') ? [{ label: 'Reviews without a reply', count: unanswered ? unanswered.total : '…', href: '/store/reviews?reply=no' }] : []),

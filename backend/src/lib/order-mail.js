@@ -6,7 +6,7 @@ import { siteUrl } from './site-url.js'
 import { optionLabel } from './variants.js'
 
 // The same rules as formatMoney() in the frontend.
-function money(value, { currencySymbol: symbol, currencyDecimalPlaces: places, currencyLocale: locale }) {
+export function money(value, { currencySymbol: symbol, currencyDecimalPlaces: places, currencyLocale: locale }) {
   const amount = Number(value.toFixed(places))
   const digits = Number.isInteger(amount) ? 0 : places
   const space = /[\p{L}.]$/u.test(symbol) ? '\u00a0' : ''
@@ -24,6 +24,10 @@ const MAILS = {
   shipped: [{ ...customer, subject: ({ shop }) => `Your order from ${shop} is on its way`, lines: ({ shop }) => [`${shop} has shipped your order.`], tracking: true }],
   delivered: [{ ...customer, subject: ({ shop }) => `Your order from ${shop} was delivered`, lines: () => ['Your order was marked as delivered. You can now rate the products in My Orders.', 'Not received it? Reply to this email to reach the store.'] }],
   cancelledByStore: [{ ...customer, subject: ({ shop }) => `${shop} cancelled your order`, lines: ({ shop }) => [`${shop} had to cancel your order. Reply to this email to ask why.`] }],
+  returnRequested: [{ ...store, subject: ({ buyer }) => `${buyer} wants to return an order`, lines: () => ['Approve or decline this return in your dashboard.'], button: 'Open returns', path: '/store/returns' }],
+  returnApproved: [{ ...customer, subject: ({ shop }) => `${shop} approved your return`, lines: () => ['Your return was approved. Reply to this email to arrange how the items go back.'] }],
+  returnDeclined: [{ ...customer, subject: ({ shop }) => `${shop} declined your return`, lines: () => ['Your return was declined.'] }],
+  returnRefunded: [{ ...customer, subject: ({ shop }) => `Your refund from ${shop}`, lines: ({ shop }) => [`${shop} has settled your return.`] }],
   cancelledByCustomer: [
     { ...customer, subject: ({ shop }) => `Your order at ${shop} is cancelled`, lines: () => ['You cancelled this order.'] },
     { ...store, subject: ({ buyer }) => `${buyer} cancelled an order`, lines: ({ buyer }) => [`${buyer} cancelled this order. The items are back in stock.`] },
@@ -77,7 +81,7 @@ function compose(mail, order, names, more = []) {
   }
 }
 
-export async function deliverOrderMails(mails, orderId, more) {
+async function deliver(mails, orderId, more) {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
     include: {
@@ -91,10 +95,11 @@ export async function deliverOrderMails(mails, orderId, more) {
   const names = { shop: order.store.name.replace(/\s+/g, ' '), buyer: order.user.name.replace(/\s+/g, ' ') }
   await Promise.all(mails.map((mail) => {
     const [to, replyTo] = mail.to === 'store' ? [order.store.email, order.user.email] : [order.user.email, order.store.email]
-    return sendForStore(order.store.id, { to, replyTo, subject: mail.subject(names), ...compose(mail, order, names, more) })
+    return sendForStore(order.store.id, { to, replyTo, subject: mail.subject(names), ...compose(mail, order, names, more?.(order)) })
   }))
 }
 
-export function mailOrder(event, orderId) {
-  deliverOrderMails(MAILS[event], orderId).catch((error) => console.error('[Yetiwize order mail]', error.message))
+// more(order) returns further lines for the top of the mail.
+export function mailOrder(event, orderId, more) {
+  deliver(MAILS[event], orderId, more).catch((error) => console.error('[Yetiwize order mail]', error.message))
 }

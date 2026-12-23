@@ -4,6 +4,7 @@ const tones = {
     delivered: 'bg-emerald-50 text-emerald-600',
     in_stock: 'bg-emerald-50 text-emerald-600',
     yes: 'bg-emerald-50 text-emerald-600',
+    refunded: 'bg-emerald-50 text-emerald-600',
     pending: 'bg-amber-50 text-amber-600',
     requested: 'bg-amber-50 text-amber-600',
     processing: 'bg-amber-50 text-amber-600',

@@ -3,6 +3,7 @@ import { DotIcon } from "lucide-react";
 import { useSelector } from "react-redux";
 import Rating from "./Rating";
 import { useState } from "react";
+import OrderReturns from "./OrderReturns";
 import RatingModal from "./RatingModal";
 import ProductImage from "./ProductImage";
 import { formatMoney } from "@/lib/money";
@@ -15,7 +16,7 @@ const Tracking = ({ order: { courier, trackingNumber, trackingUrl }, className }
     </div>
 )
 
-const OrderItem = ({ order, onCancel }) => {
+const OrderItem = ({ order, onCancel, onChange }) => {
 
     const [ratingModal, setRatingModal] = useState(null);
 
@@ -78,6 +79,7 @@ const OrderItem = ({ order, onCancel }) => {
                         {order.status.split('_').join(' ').toLowerCase()}
                     </div>
                     <Tracking order={order} className="text-center" />
+                    <OrderReturns order={order} onChange={onChange} />
                     {order.status === 'ORDER_PLACED' && <button onClick={() => onCancel(order)} className="w-full text-center text-red-500 hover:text-red-800 transition">Cancel order</button>}
                 </td>
             </tr>
@@ -97,6 +99,7 @@ const OrderItem = ({ order, onCancel }) => {
                         {order.status === 'ORDER_PLACED' && <button onClick={() => onCancel(order)} className="mx-auto text-red-500">Cancel order</button>}
                     </div>
                     <Tracking order={order} className="mt-3 text-center" />
+                    <OrderReturns order={order} onChange={onChange} className="mt-3" />
                 </td>
             </tr>
             <tr>

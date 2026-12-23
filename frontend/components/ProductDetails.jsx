@@ -1,11 +1,12 @@
 'use client'
 
 import { addToCart } from "@/lib/features/cart/cartSlice";
-import { StarIcon, TagIcon, TruckIcon, CreditCardIcon, UserIcon } from "lucide-react";
+import { StarIcon, TagIcon, TruckIcon, Undo2Icon, CreditCardIcon, UserIcon } from "lucide-react";
 import { useNavigate } from "@/lib/navigation";
 import Counter from "./Counter";
 import ProductImage from "./ProductImage";
 import { deliveryText } from "@/lib/delivery";
+import { returnText } from "@/lib/returns";
 import { formatMoney, offerLabel } from "@/lib/money";
 import { useProductOptions } from "@/lib/product-options";
 import { useDispatch } from "react-redux";
@@ -100,6 +101,7 @@ const ProductDetails = ({ product }) => {
                 <hr className="border-gray-300 my-5" />
                 <div className="flex flex-col gap-4 text-slate-500">
                     <p className="flex gap-3"> <TruckIcon className="text-slate-400" /> {deliveryText(product.store)} </p>
+                    <p className="flex gap-3"> <Undo2Icon className="text-slate-400" /> {returnText(product.store)} </p>
                     <p className="flex gap-3"> <CreditCardIcon className="text-slate-400" /> 100% Secured Payment </p>
                     <p className="flex gap-3"> <UserIcon className="text-slate-400" /> Trusted by top brands </p>
                 </div>

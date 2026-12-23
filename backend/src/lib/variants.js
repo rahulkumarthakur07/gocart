@@ -193,9 +193,9 @@ export async function saveProduct(tx, id, data, { options = {}, adjust = 0, mayM
   return tx.product.update({ where: { id }, data: { ...fields, sizes, quantity: total }, include: optionsInclude })
 }
 
-// Puts a cancelled order item back into stock. If its color or size was removed since, there
+// Puts a cancelled or returned order item back into stock. If its color or size was removed since, there
 // is nothing to put it back into, so nothing changes.
-export async function restockItem(tx, item) {
+export async function restockItem(tx, item, type = 'CANCEL_RESTOCK') {
   const product = await lockProduct(tx, item.productId)
   let variant = null
   if (product.variants.length) {
@@ -214,7 +214,7 @@ export async function restockItem(tx, item) {
     data: {
       productId: product.id,
       orderId: item.orderId,
-      type: 'CANCEL_RESTOCK',
+      type,
       change: item.quantity,
       quantityAfter: quantity,
       variant: variant && labelOf(item.color, item.size),

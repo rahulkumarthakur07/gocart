@@ -43,6 +43,7 @@ const movementLabels = {
     ADJUSTMENT: 'Manual adjustment',
     SALE: 'Sale',
     CANCEL_RESTOCK: 'Cancelled order',
+    RETURN_RESTOCK: 'Returned items',
 }
 
 const salesFilters = [statusFilter, dateFilter]

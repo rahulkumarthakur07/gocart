@@ -63,7 +63,7 @@ export default function StoreEarnings() {
                 { title: 'In Progress', value: amount(earnings.inProgress), icon: TruckIcon },
                 { title: 'Delivered Orders', value: current ? earnings.deliveredOrders : '…', icon: ShoppingBagIcon },
             ]} />
-            <p className="text-sm">Order values after discounts, with delivery charges. Cancelled orders are left out. Online payouts are not available yet, so this is not a record of money you have received.</p>
+            <p className="text-sm">Order values after discounts, with delivery charges and without refunds. Cancelled orders are left out. Online payouts are not available yet, so this is not a record of money you have received.</p>
             <OtherCurrencyNote count={earnings.otherCurrencyOrders} currency={earnings.currency} />
             <TableCard
                 list={list}
@@ -81,7 +81,7 @@ export default function StoreEarnings() {
                             <td className="hidden md:table-cell px-4 py-3 text-slate-600">{formatMoney(order.subtotal, order.currency)}</td>
                             <td className="hidden md:table-cell px-4 py-3 text-slate-600">{discount > 0 ? `-${formatMoney(discount, order.currency)}` : '—'}</td>
                             <td className="hidden lg:table-cell px-4 py-3 text-slate-600">{order.deliveryFee > 0 ? formatMoney(order.deliveryFee, order.currency) : '—'}</td>
-                            <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(order.total, order.currency)}</td>
+                            <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(order.total, order.currency)}{order.refunded > 0 && <p className="text-xs font-normal text-slate-400">-{formatMoney(order.refunded, order.currency)} refunded</p>}</td>
                             <td className="px-4 py-3"><StatusPill value={order.status} /></td>
                         </tr>
                     )

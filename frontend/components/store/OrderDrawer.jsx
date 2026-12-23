@@ -3,6 +3,7 @@ import { useState } from "react"
 import Avatar from "@/components/Avatar"
 import ProductImage from "@/components/ProductImage"
 import Drawer, { Fact, drawerField } from "@/components/dashboard/Drawer"
+import Link from "@/components/Link"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TrackingFields, { trackingChanged, trackingOf } from "@/components/store/TrackingFields"
 import { api } from "@/lib/api"
@@ -95,6 +96,10 @@ const OrderDrawer = ({ order, onChange, onClose }) => {
             {next.length > 0 && <p className="mt-2 text-xs text-slate-400">An order cannot go back to an earlier status.</p>}
             {editsTracking && <TrackingFields value={tracking} onChange={setTracking} disabled={saving} />}
 
+            {order.returns.some(({ status }) => status !== 'WITHDRAWN') && (
+                <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-amber-700">The customer asked for a return. <Link href={`/store/returns?q=${order.id}`} className="font-medium underline">See returns</Link></p>
+            )}
+
             <section className="mt-6 border-t border-slate-100 pt-5">
                 <h3 className="font-medium text-slate-800">Customer</h3>
                 <div className="mt-3 flex items-center gap-3">
@@ -139,6 +144,7 @@ const OrderDrawer = ({ order, onChange, onClose }) => {
             <section className="mt-6 space-y-1 border-t border-slate-100 pt-5">
                 {sums.map(([label, value]) => <p key={label} className="flex justify-between"><span>{label}</span><span>{value}</span></p>)}
                 <p className="flex justify-between font-medium text-slate-800"><span>Total</span><span>{formatMoney(order.total, currency)}</span></p>
+                {order.refunded > 0 && <p className="flex justify-between"><span>Refunded</span><span>-{formatMoney(order.refunded, currency)}</span></p>}
                 <p className="pt-2">{order.paymentMethod === 'COD' ? 'Cash on delivery' : 'Stripe'}{order.isCouponUsed && `, coupon ${order.coupon.code} (${order.coupon.discount}% off)`}</p>
             </section>
         </Drawer>
