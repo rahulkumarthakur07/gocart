@@ -1,59 +1,46 @@
 'use client'
-import { dummyAdminDashboardData } from "@/assets/assets"
 import Loading from "@/components/Loading"
 import OrdersAreaChart from "@/components/OrdersAreaChart"
+import StatCards from "@/components/dashboard/StatCards"
+import { api } from "@/lib/api"
+import { formatMoney } from "@/lib/money"
 import { CircleDollarSignIcon, ShoppingBasketIcon, StoreIcon, TagsIcon } from "lucide-react"
+import Link from "next/link"
 import { useEffect, useState } from "react"
 
 export default function AdminDashboard() {
 
-    const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '$'
-
-    const [loading, setLoading] = useState(true)
-    const [dashboardData, setDashboardData] = useState({
-        products: 0,
-        revenue: 0,
-        orders: 0,
-        stores: 0,
-        allOrders: [],
-    })
-
-    const dashboardCardsData = [
-        { title: 'Total Products', value: dashboardData.products, icon: ShoppingBasketIcon },
-        { title: 'Total Revenue', value: currency + dashboardData.revenue, icon: CircleDollarSignIcon },
-        { title: 'Total Orders', value: dashboardData.orders, icon: TagsIcon },
-        { title: 'Total Stores', value: dashboardData.stores, icon: StoreIcon },
-    ]
-
-    const fetchDashboardData = async () => {
-        setDashboardData(dummyAdminDashboardData)
-        setLoading(false)
-    }
+    const [dashboardData, setDashboardData] = useState(null)
+    const [failed, setFailed] = useState('')
 
     useEffect(() => {
-        fetchDashboardData()
+        api('/api/admin/dashboard').then(setDashboardData).catch((error) => setFailed(error.message))
     }, [])
 
-    if (loading) return <Loading />
+    if (failed) return <p className="py-20 text-center text-slate-400">{failed}</p>
+    if (!dashboardData) return <Loading />
+
+    const { pendingStores, planRequests } = dashboardData
 
     return (
         <div className="text-slate-500">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {
-                    dashboardCardsData.map((card, index) => (
-                        <div key={index} className="flex items-center justify-between rounded-xl border border-slate-100 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-                            <div className="flex flex-col gap-2">
-                                <p className="text-sm text-slate-500">{card.title}</p>
-                                <b className="text-2xl font-semibold text-slate-800">{card.value}</b>
-                            </div>
-                            <card.icon size={18} className="h-10 w-10 rounded-lg bg-violet-50 p-2.5 text-violet-600" />
-                        </div>
-                    ))
-                }
-            </div>
+            <StatCards cards={[
+                { title: 'Total Products', value: dashboardData.products, icon: ShoppingBasketIcon },
+                { title: 'Total Revenue', value: formatMoney(dashboardData.revenue), icon: CircleDollarSignIcon },
+                { title: 'Total Orders', value: dashboardData.orders, icon: TagsIcon },
+                { title: 'Total Stores', value: dashboardData.stores, icon: StoreIcon },
+            ]} />
+
+            {pendingStores + planRequests > 0 && (
+                <div className="mt-6 flex flex-wrap gap-x-8 gap-y-2 rounded-xl border border-slate-100 p-5 text-sm">
+                    <p className="font-medium text-slate-800">Waiting for you</p>
+                    {pendingStores > 0 && <Link href="/admin/approve" className="text-violet-600">{pendingStores} store {pendingStores === 1 ? 'application' : 'applications'}</Link>}
+                    {planRequests > 0 && <Link href="/admin/subscriptions" className="text-violet-600">{planRequests} plan {planRequests === 1 ? 'request' : 'requests'}</Link>}
+                </div>
+            )}
 
             <div className="mt-6 rounded-xl border border-slate-100 p-5">
-                <OrdersAreaChart allOrders={dashboardData.allOrders} />
+                {dashboardData.allOrders.length ? <OrdersAreaChart allOrders={dashboardData.allOrders} /> : <p className="py-20 text-center text-sm text-slate-400">No orders yet</p>}
             </div>
         </div>
     )

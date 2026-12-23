@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react"
 import { format } from "date-fns"
 import toast from "react-hot-toast"
 import { DeleteIcon, Search, TicketPercentIcon } from "lucide-react"
-import { couponDummyData } from "@/assets/assets"
+import { api } from "@/lib/api"
 import DashboardPagination, { paginate } from "@/components/dashboard/DashboardPagination"
 import StatusPill from "@/components/dashboard/StatusPill"
 
@@ -19,19 +19,25 @@ export default function AdminCoupons() {
         discount: '',
         forNewUser: false,
         forMember: false,
-        isPublic: false,
+        isPublic: true,
         expiresAt: new Date()
     })
 
     const fetchCoupons = async () => {
-        setCoupons(couponDummyData)
+        try {
+            setCoupons(await api('/api/admin/coupons'))
+        } catch (error) {
+            toast.error(error.message)
+        }
     }
 
     const handleAddCoupon = async (e) => {
         e.preventDefault()
-        // Logic to add a coupon
-
-
+        // Valid until the end of the chosen day
+        const expiresAt = new Date(`${format(newCoupon.expiresAt, 'yyyy-MM-dd')}T23:59:59`).toISOString()
+        const saved = await api('/api/admin/coupons', { method: 'POST', body: { ...newCoupon, expiresAt } })
+        setCoupons((current) => [saved, ...current])
+        setNewCoupon({ ...newCoupon, code: '', description: '', discount: '' })
     }
 
     const handleChange = (e) => {
@@ -39,9 +45,8 @@ export default function AdminCoupons() {
     }
 
     const deleteCoupon = async (code) => {
-        // Logic to delete a coupon
-
-
+        await api(`/api/admin/coupons/${encodeURIComponent(code)}`, { method: 'DELETE' })
+        setCoupons((current) => current.filter((coupon) => coupon.code !== code))
     }
 
     useEffect(() => {
@@ -62,7 +67,7 @@ export default function AdminCoupons() {
         <div className="text-slate-500">
 
             {/* Add Coupon */}
-            <form onSubmit={(e) => toast.promise(handleAddCoupon(e), { loading: "Adding coupon..." })} className="rounded-xl border border-slate-100 p-5 text-sm">
+            <form onSubmit={(e) => toast.promise(handleAddCoupon(e), { loading: "Adding coupon...", success: "Coupon added", error: (error) => error.message })} className="rounded-xl border border-slate-100 p-5 text-sm">
                 <h2 className="text-base font-medium text-slate-800">Add Coupons</h2>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     <input type="text" placeholder="Coupon Code" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-violet-400"
@@ -144,7 +149,7 @@ export default function AdminCoupons() {
                                     <td className="hidden px-4 py-3 xl:table-cell"><StatusPill value={coupon.forNewUser ? 'Yes' : 'No'} /></td>
                                     <td className="hidden px-4 py-3 xl:table-cell"><StatusPill value={coupon.forMember ? 'Yes' : 'No'} /></td>
                                     <td className="px-4 py-3">
-                                        <DeleteIcon onClick={() => toast.promise(deleteCoupon(coupon.code), { loading: "Deleting coupon..." })} className="w-5 h-5 text-red-500 hover:text-red-800 cursor-pointer" />
+                                        <DeleteIcon onClick={() => toast.promise(deleteCoupon(coupon.code), { loading: "Deleting coupon...", success: "Coupon deleted", error: (error) => error.message })} className="w-5 h-5 text-red-500 hover:text-red-800 cursor-pointer" />
                                     </td>
                                 </tr>
                             ))}

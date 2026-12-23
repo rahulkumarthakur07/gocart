@@ -1,10 +1,11 @@
 'use client'
-import { storesDummyData } from "@/assets/assets"
+import Avatar from "@/components/Avatar"
+import { api } from "@/lib/api"
+import { notify } from "@/lib/notify"
 import DashboardPagination, { paginate } from "@/components/dashboard/DashboardPagination"
 import StatusPill from "@/components/dashboard/StatusPill"
 import Loading from "@/components/Loading"
 import { Search, StoreIcon } from "lucide-react"
-import Image from "next/image"
 import { useEffect, useMemo, useState } from "react"
 import toast from "react-hot-toast"
 
@@ -16,13 +17,20 @@ export default function AdminStores() {
     const [page, setPage] = useState(1)
 
     const fetchStores = async () => {
-        setStores(storesDummyData)
+        try {
+            setStores(await api('/api/admin/stores'))
+        } catch (error) {
+            toast.error(error.message)
+        }
         setLoading(false)
     }
 
-    const toggleIsActive = async (storeId) => {
-        // Logic to toggle the status of a store
-
+    const toggleIsActive = async (store) => {
+        const saved = await notify(
+            api(`/api/admin/stores/${store.id}/active`, { method: 'PATCH', body: { isActive: !store.isActive } }),
+            'Updating data...', store.isActive ? 'Store disabled' : 'Store enabled',
+        )
+        if (saved) setStores((current) => current.map((item) => item.id === saved.id ? saved : item))
     }
 
     useEffect(() => {
@@ -57,6 +65,7 @@ export default function AdminStores() {
                                     <th className="px-4 py-3 text-left font-medium"><span className="inline-flex items-center gap-2"><StoreIcon size={14} /> Store</span></th>
                                     <th className="hidden px-4 py-3 text-left font-medium lg:table-cell">Username</th>
                                     <th className="px-4 py-3 text-left font-medium">Status</th>
+                                    <th className="hidden px-4 py-3 text-left font-medium md:table-cell">Plan</th>
                                     <th className="px-4 py-3 text-left font-medium">Contact person</th>
                                     <th className="hidden px-4 py-3 text-left font-medium xl:table-cell">Email</th>
                                     <th className="px-4 py-3 text-left font-medium">Active</th>
@@ -67,7 +76,7 @@ export default function AdminStores() {
                                     <tr key={store.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                                         <td className="px-4 py-3">
                                             <div className="flex items-center gap-3">
-                                                <Image src={store.logo} alt="" width={32} height={32} className="h-8 w-8 rounded-md bg-slate-50 object-cover" />
+                                                <Avatar src={store.logo} name={store.name} className="rounded-md" />
                                                 <div>
                                                     <p className="font-medium text-slate-800">{store.name}</p>
                                                     <p className="text-xs text-slate-400 lg:hidden">@{store.username}</p>
@@ -75,17 +84,18 @@ export default function AdminStores() {
                                             </div>
                                         </td>
                                         <td className="hidden px-4 py-3 text-slate-600 lg:table-cell">@{store.username}</td>
-                                        <td className="px-4 py-3"><StatusPill value={store.status} /></td>
+                                        <td className="px-4 py-3"><StatusPill value={store.isActive ? store.status : 'Disabled'} /></td>
+                                        <td className="hidden px-4 py-3 text-slate-600 md:table-cell">{store.subscription?.plan.name || '—'}</td>
                                         <td className="px-4 py-3">
                                             <div className="flex items-center gap-2">
-                                                <Image src={store.user.image} alt="" width={24} height={24} className="h-6 w-6 rounded-full object-cover" />
+                                                <Avatar src={store.user.image} name={store.user.name} size={24} />
                                                 <span className="text-slate-700">{store.user.name}</span>
                                             </div>
                                         </td>
                                         <td className="hidden px-4 py-3 text-slate-600 xl:table-cell">{store.email}</td>
                                         <td className="px-4 py-3">
                                             <label className="relative inline-flex items-center cursor-pointer text-gray-900">
-                                                <input type="checkbox" className="sr-only peer" onChange={() => toast.promise(toggleIsActive(store.id), { loading: "Updating data..." })} checked={store.isActive} />
+                                                <input type="checkbox" className="sr-only peer" onChange={() => toggleIsActive(store)} checked={store.isActive} />
                                                 <div className="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-green-600 transition-colors duration-200"></div>
                                                 <span className="dot absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform duration-200 ease-in-out peer-checked:translate-x-4"></span>
                                             </label>

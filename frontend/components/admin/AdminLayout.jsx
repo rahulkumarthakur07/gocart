@@ -2,25 +2,35 @@
 import { useEffect, useState } from "react"
 import Loading from "../Loading"
 import Link from "next/link"
-import { ArrowRightIcon, HomeIcon, MailIcon, ShieldCheckIcon, StoreIcon, TicketPercentIcon } from "lucide-react"
+import { ArrowRightIcon, CreditCardIcon, HomeIcon, MailIcon, ShieldCheckIcon, StoreIcon, TagIcon, TicketPercentIcon } from "lucide-react"
 import DashboardShell from "../dashboard/DashboardShell"
-import { assets } from "@/assets/assets"
+import { fetchCurrentUser } from "@/lib/auth-client"
+import { useRouter } from "next/navigation"
 
 const adminLinks = [
     { name: 'Dashboard', href: '/admin', icon: HomeIcon },
     { name: 'Stores', href: '/admin/stores', icon: StoreIcon },
     { name: 'Approve Store', href: '/admin/approve', icon: ShieldCheckIcon },
+    { name: 'Subscriptions', href: '/admin/subscriptions', icon: CreditCardIcon },
+    { name: 'Offers', href: '/admin/offers', icon: TagIcon },
     { name: 'Coupons', href: '/admin/coupons', icon: TicketPercentIcon },
     { name: 'Email SMTP', href: '/admin/smtp', icon: MailIcon },
 ]
 
 const AdminLayout = ({ children }) => {
 
-    const [isAdmin, setIsAdmin] = useState(false)
+    const router = useRouter()
+    const [user, setUser] = useState(null)
     const [loading, setLoading] = useState(true)
 
     const fetchIsAdmin = async () => {
-        setIsAdmin(true)
+        try {
+            const current = await fetchCurrentUser()
+            if (!current) return router.replace(`/login?next=${window.location.pathname}`)
+            setUser(current)
+        } catch (error) {
+            console.error('Could not check your account:', error.message)
+        }
         setLoading(false)
     }
 
@@ -30,11 +40,11 @@ const AdminLayout = ({ children }) => {
 
     return loading ? (
         <Loading />
-    ) : isAdmin ? (
+    ) : user?.role === 'ADMIN' ? (
         <DashboardShell
             badge="Admin"
             links={adminLinks}
-            profile={{ name: 'Admin', email: 'admin@gocart.local', image: assets.gs_logo }}
+            profile={{ name: user.name, email: user.email, image: user.image }}
         >
             {children}
         </DashboardShell>

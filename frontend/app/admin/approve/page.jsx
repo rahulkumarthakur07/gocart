@@ -1,10 +1,11 @@
 'use client'
-import { storesDummyData } from "@/assets/assets"
+import Avatar from "@/components/Avatar"
+import { api } from "@/lib/api"
+import { notify } from "@/lib/notify"
 import DashboardPagination, { paginate } from "@/components/dashboard/DashboardPagination"
 import StatusPill from "@/components/dashboard/StatusPill"
 import Loading from "@/components/Loading"
 import { Search, ShieldCheckIcon } from "lucide-react"
-import Image from "next/image"
 import { useEffect, useMemo, useState } from "react"
 import toast from "react-hot-toast"
 
@@ -17,14 +18,20 @@ export default function AdminApprove() {
 
 
     const fetchStores = async () => {
-        setStores(storesDummyData)
+        try {
+            setStores(await api('/api/admin/stores/pending'))
+        } catch (error) {
+            toast.error(error.message)
+        }
         setLoading(false)
     }
 
     const handleApprove = async ({ storeId, status }) => {
-        // Logic to approve a store
-
-
+        const saved = await notify(
+            api(`/api/admin/stores/${storeId}/status`, { method: 'PATCH', body: { status } }),
+            status === 'approved' ? 'approving' : 'rejecting', status === 'approved' ? 'Store approved' : 'Store rejected',
+        )
+        if (saved) setStores((current) => current.filter((store) => store.id !== storeId))
     }
 
     useEffect(() => {
@@ -69,7 +76,7 @@ export default function AdminApprove() {
                                     <tr key={store.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                                         <td className="px-4 py-3">
                                             <div className="flex items-center gap-3">
-                                                <Image src={store.logo} alt="" width={32} height={32} className="h-8 w-8 rounded-md bg-slate-50 object-cover" />
+                                                <Avatar src={store.logo} name={store.name} className="rounded-md" />
                                                 <div>
                                                     <p className="font-medium text-slate-800">{store.name}</p>
                                                     <p className="text-xs text-slate-400">@{store.username}</p>
@@ -79,7 +86,7 @@ export default function AdminApprove() {
                                         <td className="px-4 py-3"><StatusPill value={store.status} /></td>
                                         <td className="px-4 py-3">
                                             <div className="flex items-center gap-2">
-                                                <Image src={store.user.image} alt="" width={24} height={24} className="h-6 w-6 rounded-full object-cover" />
+                                                <Avatar src={store.user.image} name={store.user.name} size={24} />
                                                 <span className="text-slate-700">{store.user.name}</span>
                                             </div>
                                         </td>
@@ -87,10 +94,10 @@ export default function AdminApprove() {
                                         <td className="hidden px-4 py-3 text-slate-500 lg:table-cell">{new Date(store.createdAt).toLocaleDateString()}</td>
                                         <td className="px-4 py-3">
                                             <div className="flex gap-2">
-                                                <button onClick={() => toast.promise(handleApprove({ storeId: store.id, status: 'approved' }), { loading: "approving" })} className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100">
+                                                <button onClick={() => handleApprove({ storeId: store.id, status: 'approved' })} className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100">
                                                     Approve
                                                 </button>
-                                                <button onClick={() => toast.promise(handleApprove({ storeId: store.id, status: 'rejected' }), { loading: 'rejecting' })} className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-200">
+                                                <button onClick={() => handleApprove({ storeId: store.id, status: 'rejected' })} className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-200">
                                                     Reject
                                                 </button>
                                             </div>
