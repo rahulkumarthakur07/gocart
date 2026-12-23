@@ -56,13 +56,15 @@ export async function onePage({ page, pageSize }, load) {
 // map(rows)       turns the rows into the answer
 // extra()         more for the answer to a page, such as counts
 // all(items)      the answer without ?page=
-export async function sendList(req, res, { model, args, where = {}, search, filters = {}, dates, sorts, sort, id = 'id', map = (rows) => rows, extra, all = (items) => items }) {
-  const { query } = req
+// loadList returns the answer, for the AI tools. sendList sends it.
+export const sendList = async (req, res, spec) => res.json(await loadList(req.query, spec))
+
+export async function loadList(query, { model, args, where = {}, search, filters = {}, dates, sorts, sort, id = 'id', map = (rows) => rows, extra, all = (items) => items }) {
   const asked = readList(isPaged(query) ? query : {}, sorts, sort)
   const orderBy = [sorts[asked.sort](asked.dir), { [id]: asked.dir }].flat()
 
   if (!isPaged(query)) {
-    return res.json(await all(await map(await prisma[model].findMany({ ...args, where, orderBy }))))
+    return all(await map(await prisma[model].findMany({ ...args, where, orderBy })))
   }
 
   const wanted = [where]
@@ -84,7 +86,7 @@ export async function sendList(req, res, { model, args, where = {}, search, filt
     }),
     extra?.(),
   ])
-  res.json({ items: await map(rows), ...paging, ...more })
+  return { items: await map(rows), ...paging, ...more }
 }
 
 // Filters that several tables share.

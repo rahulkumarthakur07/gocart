@@ -1,5 +1,5 @@
 import { asyncHandler } from '../lib/http.js'
-import { publishDraft, revertTo, saveDraft, selectTemplate, siteState, updateDraft, versionPage } from '../lib/sites.js'
+import { answerPublish, publishDraft, renameSiteTemplate, revertTo, saveDraft, selectTemplate, siteState, unpublishSite, updateDraft, versionPage } from '../lib/sites.js'
 import { prisma } from '../lib/prisma.js'
 import { ownerOnly } from '../lib/staff.js'
 import { integer } from '../lib/validate.js'
@@ -20,6 +20,7 @@ export function addSiteRoutes(router) {
     )
 
   route('get', '/site')
+  route('put', '/site/name', (storeId, req) => renameSiteTemplate(storeId, req.body.name))
   route('put', '/site/template', (storeId, req) => selectTemplate(storeId, String(req.body.templateId ?? '')))
   route('put', '/site/draft', (storeId, req) => saveDraft(storeId, String(req.body.templateId ?? ''), req.body.content))
   route('post', '/site/draft/update', (storeId) => updateDraft(storeId))
@@ -27,6 +28,8 @@ export function addSiteRoutes(router) {
     const note = String(req.body.note ?? '').trim().slice(0, 200)
     return publishDraft(storeId, req.user.name, note)
   })
+  route('post', '/site/unpublish', (storeId) => unpublishSite(storeId))
+  route('post', '/site/publish-ask', (storeId, req) => answerPublish(storeId, req.body.yes === true, req.user.name))
   route('post', '/site/versions/:number/revert', (storeId, req) =>
     revertTo(storeId, versionNumber(req), req.user.name))
 

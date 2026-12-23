@@ -20,6 +20,7 @@ import PlayfulSite from "./PlayfulSite"
 // their fields. In the editor, `edit` is { selected, onSelect(sectionId, field) }. A page with
 // a theme is drawn by that theme.
 const themes = { playful: PlayfulSite, loom: LoomSite }
+const pageLook = (look) => look && { backgroundColor: look.background, color: look.text }
 
 const Heading = (props) => <Text as="h2" name="heading" placeholder="Heading" {...props} className={`text-2xl font-semibold text-slate-800 ${props.className || ''}`} />
 
@@ -216,7 +217,7 @@ export default function StoreSite({ store, page, edit = null, live = false, view
 
     return (
         <EditContext.Provider value={edit}>
-            <div data-store-site className="flex min-h-screen flex-col bg-white">
+            <div data-store-site className="flex min-h-screen flex-col bg-white" style={pageLook(page.look)}>
                 <div className="bg-slate-50 text-xs text-slate-500">
                     <div className={`${inner} flex items-center justify-between gap-4 py-2`}>
                         <Link href="/" aria-label="Yetiwize marketplace"><Wordmark className="text-base" /></Link>

@@ -32,7 +32,7 @@ const storeLinks = [
     { name: 'Template', href: '/store/template', paths: ['/store/template/'], icon: LayoutTemplateIcon, group: 'Account' },
     { name: 'Subscription', href: '/store/billing', icon: CreditCardIcon, group: 'Account' },
     { name: 'Staff', href: '/store/staff', icon: UserCogIcon, group: 'Account' },
-    { name: 'Integrations', href: '/store/integrations', icon: PlugIcon, group: 'Account' },
+    { name: 'Integrations', href: '/store/integrations', paths: ['/store/integrations/'], icon: PlugIcon, group: 'Account' },
 ]
 const profileLink = { name: 'Profile', href: '/profile', icon: CircleUserIcon, group: 'Account' }
 

@@ -336,7 +336,7 @@ export default function LoomSite({ store, page, live, view, isOwner }) {
 
     return (
         <Site.Provider value={site}>
-            <div data-store-site id="top" style={style} className={`${font.className} flex min-h-screen flex-col bg-loom-paper selection:bg-loom-thread selection:text-loom-cloth [&_:is(a,button):focus-visible]:outline-3 [&_:is(a,button):focus-visible]:outline-offset-2 [&_:is(a,button):focus-visible]:outline-loom-thread`}>
+            <div data-store-site id="top" style={{ ...style, ...(page.look && { backgroundColor: page.look.background, color: page.look.text }) }} className={`${font.className} flex min-h-screen flex-col bg-loom-paper selection:bg-loom-thread selection:text-loom-cloth [&_:is(a,button):focus-visible]:outline-3 [&_:is(a,button):focus-visible]:outline-offset-2 [&_:is(a,button):focus-visible]:outline-loom-thread`}>
                 <div className="flex-1">
                     {/* Every page has the menu above it and the footer below. */}
                     {Page ? <>{[find('loom-nav')].filter(Boolean).map(draw)}<Page /></> : page.sections.map(draw)}

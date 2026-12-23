@@ -1,6 +1,8 @@
 'use client'
+import { useState } from "react"
 import Loading from "@/components/Loading"
 import AdminTabs from "@/components/admin/AdminTabs"
+import AiGrantDrawer from "@/components/admin/AiGrantDrawer"
 import TableCard from "@/components/dashboard/TableCard"
 import { api } from "@/lib/api"
 import { useLoaded } from "@/lib/loaded"
@@ -17,10 +19,11 @@ const soft = "rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate
 export default function AdminIntegrationAccess() {
 
     const { data, failed } = useLoaded('/api/admin/integrations')
+    const [granting, setGranting] = useState(null)
 
     if (!data) return failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />
 
-    const review = (row, action, success) => notify(api(`/api/admin/integrations/${row.id}`, { method: 'PATCH', body: { action } }), 'Saving...', success)
+    const review = (row, action, success, limits) => notify(api(`/api/admin/integrations/${row.id}`, { method: 'PATCH', body: { action, ...limits } }), 'Saving...', success)
     const revoke = (row) => {
         if (confirm(`Take ${row.name} back from ${row.store.name}? It stops working for them unless their plan includes it.`)) review(row, 'revoke', 'Access taken back')
     }
@@ -51,12 +54,13 @@ export default function AdminIntegrationAccess() {
             <div className="space-y-6">
                 {table('Waiting for an answer', data.requests, 'No store is waiting for an answer', (row) => (
                     <>
-                        <button onClick={() => review(row, 'approve', 'Integration approved')} className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100">Approve</button>
+                        <button onClick={() => (row.key === 'mcp' ? setGranting(row) : review(row, 'approve', 'Integration approved'))} className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100">Approve</button>
                         <button onClick={() => review(row, 'decline', 'Request declined')} className={soft}>Decline</button>
                     </>
                 ))}
                 {table('Given on top of the plan', data.grants, 'No store has an integration on top of its plan', (row) => <button onClick={() => revoke(row)} className={soft}>Take back</button>)}
             </div>
+            {granting && <AiGrantDrawer store={granting.store} submitLabel="Approve" onSave={(limits) => review(granting, 'approve', 'Integration approved', limits)} onClose={() => setGranting(null)} />}
         </>
     )
 }

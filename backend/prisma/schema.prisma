@@ -76,6 +76,13 @@ enum OtpPurpose {
   RESET_PASSWORD
 }
 
+enum McpTokenType {
+  KEY
+  CODE
+  ACCESS
+  REFRESH
+}
+
 enum IntegrationRequestStatus {
   pending
   approved
@@ -483,8 +490,12 @@ model Store {
   freeDeliveryFrom Float?
   // Days after delivery to ask for a return. 0 takes none. Orders keep a copy.
   returnDays       Int    @default(7)
-  // The template the owner is working on. What shoppers see is the newest StoreSiteVersion.
+  // The template the owner is working on. What shoppers see is Store.siteLiveNumber.
   templateId  String?
+  // The name of this store's own copy of a template. Vendors and their AI apps can change it.
+  siteTemplateName String @default("Template")
+  // The published version shoppers see. Null means the store shows the standard page.
+  siteLiveNumber   Int?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -495,10 +506,14 @@ model Store {
   subscription  Subscription?
   staff         StaffMember[]
   integrations  StoreIntegration[]
+  mcpConnections McpConnection[]
+  mcpUsage      McpUsage[]
+  mcpCalls      McpCall[]
   visits        StoreVisit[]
   smtp          StoreSmtp?
   siteDrafts    StoreSiteDraft[]
   siteVersions  StoreSiteVersion[]
+  sitePublishAsk StoreSitePublishAsk?
   subscribers   StoreSubscriber[]
   template      Template?     @relation(fields: [templateId], references: [id], onDelete: SetNull)
   user          User          @relation(fields: [userId], references: [id])
@@ -517,6 +532,9 @@ model StoreIntegration {
   // Set by the owner, for those in lib/chat.js.
   enabled       Boolean                    @default(false)
   settings      Json                       @default("{}")
+  // For mcp: what an admin gave this store. The plan's number counts if it is higher.
+  readLimit     Int?
+  writeLimit    Int?
   createdAt     DateTime                   @default(now())
   updatedAt     DateTime                   @updatedAt
 
@@ -524,6 +542,103 @@ model StoreIntegration {
 
   @@unique([storeId, key])
   @@index([requestStatus])
+}
+
+/// The switch for all AI connections. One row, or none while it is on.
+model McpSettings {
+  id      String  @id @default("default")
+  enabled Boolean @default(true)
+}
+
+/// An AI app connected to a store. scopes is what the owner allowed (lib/mcp/scopes.js), and is
+/// read on every call. clientId is null for one that uses an access key.
+model McpConnection {
+  id         String    @id @default(cuid())
+  storeId    String
+  name       String
+  clientId   String?
+  scopes     String[]
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+
+  store  Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  tokens McpToken[]
+  calls  McpCall[]
+
+  @@index([storeId, createdAt])
+}
+
+/// Keys, codes and tokens as SHA-256 hashes. challenge and redirectUri belong to a CODE. A used
+/// CODE or REFRESH is kept until it expires, to notice when somebody uses it again.
+model McpToken {
+  hash         String       @id
+  connectionId String
+  type         McpTokenType
+  expiresAt    DateTime?
+  usedAt       DateTime?
+  challenge    String?
+  redirectUri  String?
+
+  connection McpConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@index([connectionId])
+}
+
+/// An app waiting for the owner's choice on the storefront's /connect-ai page.
+/// An AI app that signed itself up (OAuth dynamic client registration). No secret is issued:
+/// the app is a public client and signs in with PKCE, like Claude and ChatGPT.
+model McpOAuthClient {
+  id           String   @id @default(cuid())
+  name         String
+  redirectUris Json
+  createdAt    DateTime @default(now())
+}
+
+model McpAuthRequest {
+  id          String   @id @default(cuid())
+  clientId    String
+  clientName  String
+  redirectUri String
+  state       String?
+  challenge   String
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+}
+
+/// Calls of a store's AI apps in one month, UTC. The Noticed columns hold the last percentage
+/// the owner got an email about.
+model McpUsage {
+  storeId       String
+  month         DateTime @db.Date
+  reads         Int      @default(0)
+  writes        Int      @default(0)
+  readsNoticed  Int      @default(0)
+  writesNoticed Int      @default(0)
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@id([storeId, month])
+}
+
+/// What the AI apps did, for 90 days. summary has no customer details in it.
+model McpCall {
+  id           Int      @id @default(autoincrement())
+  storeId      String
+  connectionId String
+  tool         String
+  isWrite      Boolean
+  ok           Boolean
+  targetId     String?
+  summary      String   @default("")
+  createdAt    DateTime @default(now())
+
+  store      Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  connection McpConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, createdAt])
+  @@index([createdAt])
 }
 
 /// Mail server for one store. Platform mail still uses SmtpSettings.
@@ -617,6 +732,12 @@ model Plan {
   isActive        Boolean @default(true)
   // The one that stands out on the pricing page.
   isFeatured      Boolean @default(false)
+  // Connecting an AI assistant, see lib/mcp. The calls are for the whole store.
+  mcpAccess         Boolean @default(false)
+  mcpReadsPerMonth  Int?    @default(0)
+  mcpWritesPerMonth Int?    @default(0)
+  mcpCallsPerMinute Int     @default(0)
+  mcpConnections    Int     @default(0)
 
   subscriptions Subscription[]    @relation("CurrentPlan")
   requests      Subscription[]    @relation("RequestedPlan")
@@ -706,8 +827,18 @@ model StoreSiteDraft {
   @@id([storeId, templateId])
 }
 
-/// The publish log of a store. The highest number is live. Rows are never changed or removed:
-/// a revert adds a copy of an older one. Names are copies, so they outlive what they name.
+/// An AI app asked to publish. Shoppers see nothing until the owner presses Yes.
+model StoreSitePublishAsk {
+  storeId   String   @id
+  note      String   @default("")
+  askedBy   String
+  createdAt DateTime @default(now())
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+}
+
+/// The publish log of a store. Rows are never changed or removed: publishing an older
+/// version adds a copy of it. Store.siteLiveNumber says which one shoppers see.
 model StoreSiteVersion {
   id           Int      @id @default(autoincrement())
   storeId      String

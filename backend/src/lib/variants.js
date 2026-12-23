@@ -121,8 +121,9 @@ async function saveColors(tx, product, colors) {
 // locked in between, so a sale at the same moment cannot make a recorded change wrong.
 // `data.quantity` sets the count and `adjust` moves it, for a product without options;
 // `options.stock` does either for one with them.
-export async function saveProduct(tx, id, data, { options = {}, adjust = 0, mayMoveStock = true } = {}) {
+export async function saveProduct(tx, id, data, { options = {}, adjust = 0, mayMoveStock = true, check } = {}) {
   const current = await lockProduct(tx, id)
+  check?.(current)
   const { quantity: exact, ...fields } = data
 
   const colors = options.colors ? await saveColors(tx, current, options.colors) : current.colors

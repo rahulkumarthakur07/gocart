@@ -21,6 +21,7 @@ import ratingsRouter from './routes/ratings.js'
 import couponsRouter from './routes/coupons.js'
 import vendorRouter from './routes/vendor.js'
 import adminRouter from './routes/admin.js'
+import mcpRouter from './routes/mcp.js'
 import plansRouter from './routes/plans.js'
 import staffInvitesRouter from './routes/staff-invites.js'
 import visitsRouter from './routes/visits.js'
@@ -84,6 +85,7 @@ app.get('/', (_req, res) => {
       vendor: '/api/vendor',
       admin: '/api/admin',
       smtp: '/api/admin/smtp',
+      mcp: '/mcp',
     },
   })
 })
@@ -112,6 +114,8 @@ app.use('/api/uploads', uploadsRouter)
 app.use('/api/visits', visitsRouter)
 app.use('/api/vendor', vendorRouter)
 app.use('/api/admin', adminRouter)
+// /mcp, /oauth and /.well-known, for AI apps.
+app.use(mcpRouter)
 
 app.use(
   '/uploads',

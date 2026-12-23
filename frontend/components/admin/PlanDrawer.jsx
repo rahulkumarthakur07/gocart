@@ -11,7 +11,7 @@ const extras = [
     ['advancedReports', 'Advanced reports'],
     ['priorityListing', 'Priority listing in the shop'],
 ]
-const blank = { name: '', description: '', price: '', maxProducts: '', maxActiveOffers: '', maxStaff: 1, integrationKeys: [], templateIds: [], isActive: true, isFeatured: false }
+const blank = { name: '', description: '', price: '', maxProducts: '', maxActiveOffers: '', maxStaff: 1, integrationKeys: [], templateIds: [], isActive: true, isFeatured: false, mcpReadsPerMonth: 2000, mcpWritesPerMonth: 300, mcpCallsPerMinute: 30, mcpConnections: 2 }
 
 const Check = ({ checked, onChange, note, children }) => (
     <label className="mt-2 flex items-center gap-2 text-slate-700">
@@ -23,7 +23,10 @@ const Check = ({ checked, onChange, note, children }) => (
 // Creates a plan, or edits one. plan is {} for a new one.
 const PlanDrawer = ({ plan, currency, integrations, templates, onClose }) => {
     const [form, setForm] = useState(() => Object.fromEntries(
-        [...Object.keys(blank), ...extras.map(([name]) => name)].map((name) => [name, (plan.id ? plan : blank)[name] ?? blank[name] ?? false]),
+        [...Object.keys(blank), ...extras.map(([name]) => name)].map((name) => {
+            const value = (plan.id ? plan : blank)[name]
+            return [name, value === undefined ? (blank[name] ?? false) : value]
+        }),
     ))
     const [dirty, setDirty] = useState(false)
     const [saving, setSaving] = useState(false)
@@ -89,6 +92,18 @@ const PlanDrawer = ({ plan, currency, integrations, templates, onClose }) => {
                         <legend className="font-medium text-slate-800">Integrations</legend>
                         {integrations.map((item) => <Check key={item.key} {...pick('integrationKeys', item.key)} note={!item.enabled && 'turned off'}>{item.name}</Check>)}
                     </fieldset>
+                    {form.integrationKeys.includes('mcp') && (
+                        <fieldset className="sm:col-span-2">
+                            <legend className="font-medium text-slate-800">AI assistant</legend>
+                            <p className="mt-2 text-xs text-slate-400">Stores can connect Claude, ChatGPT and other AI apps. The calls are for the whole store and start again on the 1st of each month. Leave reads or writes empty for no limit.</p>
+                            <div className="mt-3 grid gap-4 sm:grid-cols-4">
+                                <label>Reads per month<input {...text('mcpReadsPerMonth')} type="number" min="0" placeholder="Unlimited" /></label>
+                                <label>Writes per month<input {...text('mcpWritesPerMonth')} type="number" min="0" placeholder="Unlimited" /></label>
+                                <label>Calls per minute<input {...text('mcpCallsPerMinute')} type="number" min="1" required /></label>
+                                <label>AI apps<input {...text('mcpConnections')} type="number" min="1" required /></label>
+                            </div>
+                        </fieldset>
+                    )}
                     {templates.length > 0 && (
                         <fieldset>
                             <legend className="font-medium text-slate-800">Templates</legend>

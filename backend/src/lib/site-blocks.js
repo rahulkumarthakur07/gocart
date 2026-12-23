@@ -1,5 +1,5 @@
-// The sections a store page is made of. A page is { theme?, sections: [{ id, type, props }] }: plain
-// data, never HTML. The editor builds its form from this list, and
+// The sections a store page is made of. A page is { theme?, look?, sections: [{ id, type, props }] }:
+// plain data, never HTML or React. The editor builds its form from this list, and
 // frontend/components/site/StoreSite.jsx draws each type, so a new one needs both.
 //
 // `layout` fields belong to the template: only admins change them. Vendors change the rest.
@@ -322,21 +322,48 @@ function parseField(field, value, label) {
   }
   if (value !== undefined && value !== null && typeof value !== 'string') throw new AppError(400, `${label} is invalid`)
   const result = (value ?? '').trim()
+  if (/<\/?[a-z]|javascript:|on\w+\s*=/i.test(result)) throw new AppError(400, `${label} must be plain text`)
   if (field.kind === 'image') return result && image(result, label)
   if (result.length > field.max) throw new AppError(400, `${label} must be ${field.max} characters or fewer`)
   if (field.kind === 'link' && result && !/^https:\/\/[^\s/]+\.[^\s]+$/.test(result)) throw new AppError(400, `${label} must start with https://`)
   return result
 }
 
-// A template page from the editor. Fields that do not exist are dropped, unknown sections refused.
+const HEX = /^#[0-9A-Fa-f]{6}$/
+function parseLook(value) {
+  if (value == null) return undefined
+  if (!isObject(value)) throw new AppError(400, 'The page look is invalid')
+  for (const key of Object.keys(value)) {
+    if (!['background', 'text', 'accent'].includes(key)) throw new AppError(400, 'Look can have background, text and accent only')
+  }
+  const look = {}
+  for (const key of ['background', 'text', 'accent']) {
+    if (value[key] == null || value[key] === '') continue
+    if (!HEX.test(String(value[key]))) throw new AppError(400, `${key} must be a color like #1e293b`)
+    look[key] = String(value[key]).toLowerCase()
+  }
+  return Object.keys(look).length ? look : undefined
+}
+
+const PAGE_KEYS = new Set(['theme', 'look', 'sections'])
+const SECTION_KEYS = new Set(['id', 'type', 'props'])
+
+// A template page from the editor. Unknown sections are refused. Unknown fields are dropped. Never HTML or code.
 export function parsePage(value) {
   if (!isObject(value) || !Array.isArray(value.sections)) throw new AppError(400, 'The page is invalid')
+  for (const key of Object.keys(value)) {
+    if (!PAGE_KEYS.has(key)) throw new AppError(400, 'Send a page with theme, look and sections only')
+  }
   if (value.sections.length > MAX_SECTIONS) throw new AppError(400, `A page can have up to ${MAX_SECTIONS} sections`)
   const { theme } = value
   if (theme !== undefined && !Object.hasOwn(THEMES, String(theme))) throw new AppError(400, 'Unknown theme')
   const ids = new Set()
   const types = new Set()
   const sections = value.sections.map((section) => {
+    if (!isObject(section)) throw new AppError(400, 'The page is invalid')
+    for (const key of Object.keys(section)) {
+      if (!SECTION_KEYS.has(key)) throw new AppError(400, 'Each section has an id, a type and props')
+    }
     const type = String(section?.type)
     if (!Object.hasOwn(BLOCKS, type)) throw new AppError(400, `Unknown section: ${type.slice(0, 40)}`)
     const block = BLOCKS[type]
@@ -347,11 +374,24 @@ export function parsePage(value) {
     ids.add(id)
     types.add(type)
     const given = isObject(section.props) ? section.props : {}
-    // Products belong to one store, so a template has none.
+    // Products belong to one store, so a template has none. Unknown fields are dropped.
     const props = Object.entries(block.fields).filter(([, field]) => field.kind !== 'products').map(([key, field]) => [key, parseField(field, given[key], `${block.label}: ${field.label}`)])
     return { id, type, props: Object.fromEntries(props) }
   })
-  return { ...(theme ? { theme } : {}), sections }
+  const look = parseLook(value.look)
+  return { ...(theme ? { theme } : {}), ...(look ? { look } : {}), sections }
+}
+
+// AI page edits: extra keys are refused, not dropped, so a page cannot smuggle code.
+export function assertStrictPage(value) {
+  parsePage(value)
+  for (const section of value.sections) {
+    const block = BLOCKS[String(section.type)]
+    const given = isObject(section.props) ? section.props : {}
+    for (const key of Object.keys(given)) {
+      if (!Object.hasOwn(block.fields, key)) throw new AppError(400, `${block.label} has no field called ${key.slice(0, 40)}`)
+    }
+  }
 }
 
 // What a vendor wrote over the template: { [section id]: { [field]: value } }. Only text, images

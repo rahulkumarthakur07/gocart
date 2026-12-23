@@ -28,6 +28,14 @@ export function isLiveStore(store) {
   return store.status === 'approved' ? store.isActive : store.status === 'pending' && store.trialEndsAt > new Date()
 }
 
+// Why the people who run a store cannot use it, or null.
+export function closedReason(store) {
+  if (isLiveStore(store)) return null
+  return store.status === 'pending' && store.trialEndsAt
+    ? 'The trial has ended. The store opens again once an admin approves it.'
+    : 'Store is not approved or is inactive'
+}
+
 export function isInStock(product) {
   return product.published && product.quantity > 0
 }

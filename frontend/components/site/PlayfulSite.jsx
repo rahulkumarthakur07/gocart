@@ -410,7 +410,7 @@ export default function PlayfulSite({ store, page, live, view, isOwner }) {
 
     return (
         <Site.Provider value={site}>
-            <div data-store-site id="top" className={`${body.className} flex min-h-screen flex-col bg-play-cream`}>
+            <div data-store-site id="top" className={`${body.className} flex min-h-screen flex-col bg-play-cream`} style={page.look && { backgroundColor: page.look.background, color: page.look.text }}>
                 <div className="flex-1">
                     {Page ? <>{around(['play-bar', 'play-nav']).map(draw)}<Page /></> : page.sections.map(draw)}
                 </div>

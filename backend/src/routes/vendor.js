@@ -38,6 +38,7 @@ import { listPlans } from '../lib/sites.js'
 import { optionLabel, optionsInclude, parseDetails, parseOptions, saveProduct } from '../lib/variants.js'
 import { bool, date, email, image, imageList, integer, location, money, moneyOrZero, optionalLink, optionalText, text } from '../lib/validate.js'
 import { requireVendorStore } from '../middleware/auth.js'
+import { addMcpRoutes } from './vendor-mcp.js'
 import { addSiteRoutes } from './vendor-site.js'
 
 const router = Router()
@@ -46,6 +47,7 @@ const router = Router()
 // Every route also says who may use it: can(...) for staff with a permission, or ownerOnly.
 router.use(...requireVendorStore)
 addSiteRoutes(router)
+addMcpRoutes(router)
 
 const orderInclude = {
   orderItems: { include: { product: true } },

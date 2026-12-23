@@ -19,6 +19,7 @@ import { saveContact } from '../lib/contact.js'
 import currenciesRouter from './admin-currencies.js'
 import plansRouter from './admin-plans.js'
 import templatesRouter from './admin-templates.js'
+import mcpRouter from './admin-mcp.js'
 
 const SMTP_ID = 'default'
 
@@ -28,6 +29,7 @@ router.use(...requireAdmin)
 router.use('/currencies', currenciesRouter)
 router.use('/templates', templatesRouter)
 router.use('/plans', plansRouter)
+router.use('/mcp', mcpRouter)
 
 const storeInclude = {
   user: { select: { id: true, name: true, email: true, image: true } },
@@ -662,7 +664,7 @@ router.put(
 router.patch(
   '/integrations/:id',
   asyncHandler(async (req, res) => {
-    res.json(await reviewIntegrationRequest(req.params.id, String(req.body.action || '')))
+    res.json(await reviewIntegrationRequest(req.params.id, String(req.body.action || ''), req.body))
   }),
 )
 

@@ -3,8 +3,9 @@ import { INTEGRATIONS, switchedOff } from './integrations.js'
 import { AppError } from './http.js'
 import { getEffectivePlan, withStoreLock } from './plans.js'
 import { prisma } from './prisma.js'
-import { BLOCKS, imagesIn, mergePage, parseContent, productPicks } from './site-blocks.js'
+import { BLOCKS, assertStrictPage, imagesIn, mergePage, parseContent, parsePage, productPicks } from './site-blocks.js'
 import { removeUnused } from './images.js'
+import { text } from './validate.js'
 
 const byAge = [{ createdAt: 'asc' }, { id: 'asc' }]
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -33,8 +34,11 @@ export async function listPlans(alsoId) {
   }))
 }
 
-const liveVersion = (storeId, client = prisma) =>
-  client.storeSiteVersion.findFirst({ where: { storeId }, orderBy: { number: 'desc' } })
+async function liveVersion(storeId, client = prisma) {
+  const { siteLiveNumber } = await client.store.findUniqueOrThrow({ where: { id: storeId }, select: { siteLiveNumber: true } })
+  if (!siteLiveNumber) return null
+  return client.storeSiteVersion.findUnique({ where: { storeId_number: { storeId, number: siteLiveNumber } } })
+}
 
 // The page shoppers see, or null for a store that has not published one. A version is a full
 // copy, so it stays up when its template or the store's plan changes.
@@ -73,12 +77,12 @@ const isLive = (draft, live) =>
 // Going back must work even after the plan lost the template that is live now, but it is not a
 // way to get another one the plan does not have.
 const canRevert = (version, live, ids) =>
-  version.number !== live.number && (ids.has(version.templateId) || version.templateId === live.templateId)
+  version.number !== live?.number && (ids.has(version.templateId) || version.templateId === live?.templateId)
 
 // Everything the vendor's Template page and editor show.
 export async function siteState(storeId) {
-  const [{ templateId }, { plan, ids }, templates, drafts, versions, live] = await Promise.all([
-    prisma.store.findUniqueOrThrow({ where: { id: storeId }, select: { templateId: true } }),
+  const [{ templateId, siteTemplateName }, { plan, ids }, templates, drafts, versions, live, ask] = await Promise.all([
+    prisma.store.findUniqueOrThrow({ where: { id: storeId }, select: { templateId: true, siteTemplateName: true } }),
     allowedIds(storeId),
     prisma.template.findMany({
       include: { plans: { select: { plan: { select: { id: true, name: true, sortOrder: true, isActive: true } } } } },
@@ -87,6 +91,7 @@ export async function siteState(storeId) {
     prisma.storeSiteDraft.findMany({ where: { storeId } }),
     prisma.storeSiteVersion.findMany({ where: { storeId }, orderBy: { number: 'desc' }, omit: { page: true, content: true } }),
     liveVersion(storeId),
+    prisma.storeSitePublishAsk.findUnique({ where: { storeId } }),
   ])
   const draft = drafts.find((item) => item.templateId === templateId)
   const selected = draft && templates.find((template) => template.id === templateId)
@@ -96,6 +101,7 @@ export async function siteState(storeId) {
 
   return {
     plan: { id: plan.id, name: plan.name },
+    name: siteTemplateName,
     blocks: BLOCKS,
     // Those any plan includes, and those the store already worked on.
     templates: templates
@@ -114,7 +120,8 @@ export async function siteState(storeId) {
     draft: selected
       ? {
           templateId,
-          templateName: selected.name,
+          templateName: siteTemplateName,
+          basedOn: selected.name,
           page: draft.page,
           content: draft.content,
           updatedAt: draft.updatedAt,
@@ -124,6 +131,7 @@ export async function siteState(storeId) {
         }
       : null,
     live: live && { number: live.number, templateName: live.templateName, allowed: ids.has(live.templateId) },
+    publishAsk: ask && { note: ask.note, askedBy: ask.askedBy, createdAt: ask.createdAt },
     versions: versions.map((version) => ({
       number: version.number,
       templateName: version.templateName,
@@ -131,9 +139,14 @@ export async function siteState(storeId) {
       publishedBy: version.publishedBy,
       revertedFrom: version.revertedFrom,
       createdAt: version.createdAt,
+      live: version.number === live?.number,
       canRevert: canRevert(version, live, ids),
     })),
   }
+}
+
+export async function renameSiteTemplate(storeId, value) {
+  await prisma.store.update({ where: { id: storeId }, data: { siteTemplateName: text(value, 'Template name', 40) } })
 }
 
 // Starts with the template's own content, or with what the store left there earlier.
@@ -160,6 +173,61 @@ export async function saveDraft(storeId, templateId, value) {
     return [draft.content, parsed]
   })
   await removeUnused(imagesIn(before), imagesIn(content))
+}
+
+// The design of this store's draft: sections and layout. The theme stays the one they chose.
+// Products, offers and reviews still come from the same store data as before.
+export function saveDesign(storeId, page) {
+  return withStoreLock(storeId, async (tx) => {
+    const draft = await currentDraft(storeId, tx)
+    await assertAllowed(storeId, draft.templateId, tx)
+    assertStrictPage(page)
+    const parsed = parsePage(page)
+    if ((parsed.theme ?? null) !== (draft.page.theme ?? null)) throw new AppError(400, 'Keep the theme of the template you chose')
+    await tx.storeSiteDraft.update({
+      where: { storeId_templateId: { storeId, templateId: draft.templateId } },
+      data: { page: parsed },
+    })
+  })
+}
+
+export function saveLook(storeId, look) {
+  return withStoreLock(storeId, async (tx) => {
+    const draft = await currentDraft(storeId, tx)
+    await assertAllowed(storeId, draft.templateId, tx)
+    const parsed = parsePage({ ...draft.page, look })
+    await tx.storeSiteDraft.update({
+      where: { storeId_templateId: { storeId, templateId: draft.templateId } },
+      data: { page: parsed },
+    })
+  })
+}
+
+// Change one section. Other sections stay as they are.
+export function patchSection(storeId, sectionId, props) {
+  return withStoreLock(storeId, async (tx) => {
+    const draft = await currentDraft(storeId, tx)
+    await assertAllowed(storeId, draft.templateId, tx)
+    if (!draft.page.sections.some((section) => section.id === sectionId)) throw new AppError(404, 'Section not found')
+    if (!props || typeof props !== 'object' || Array.isArray(props)) throw new AppError(400, 'Send the fields of that section')
+    const page = {
+      ...draft.page,
+      sections: draft.page.sections.map((section) => section.id === sectionId ? { ...section, props: { ...section.props, ...props } } : section),
+    }
+    assertStrictPage(page)
+    const parsed = parsePage(page)
+    const content = { ...draft.content }
+    if (content[sectionId]) {
+      const next = { ...content[sectionId] }
+      for (const key of Object.keys(props)) delete next[key]
+      if (Object.keys(next).length) content[sectionId] = next
+      else delete content[sectionId]
+    }
+    await tx.storeSiteDraft.update({
+      where: { storeId_templateId: { storeId, templateId: draft.templateId } },
+      data: { page: parsed, content },
+    })
+  })
 }
 
 // Moves the draft to the newest version of its template. The store's own text and images stay.
@@ -189,9 +257,43 @@ export function publishDraft(storeId, publishedBy, note) {
         }
       }
     }
+    const { siteTemplateName } = await tx.store.findUniqueOrThrow({ where: { id: storeId }, select: { siteTemplateName: true } })
+    const number = ((await tx.storeSiteVersion.findFirst({ where: { storeId }, orderBy: { number: 'desc' } }))?.number ?? 0) + 1
     await tx.storeSiteVersion.create({
-      data: { storeId, number: (live?.number ?? 0) + 1, templateId, templateName: template.name, page, content, note, publishedBy },
+      data: { storeId, number, templateId, templateName: siteTemplateName, page, content, note, publishedBy },
     })
+    await tx.store.update({ where: { id: storeId }, data: { siteLiveNumber: number } })
+    await tx.storeSitePublishAsk.deleteMany({ where: { storeId } })
+  })
+}
+
+export function askPublish(storeId, askedBy, note) {
+  return withStoreLock(storeId, async (tx) => {
+    const draft = await currentDraft(storeId, tx)
+    await assertAllowed(storeId, draft.templateId, tx)
+    await tx.storeSitePublishAsk.upsert({
+      where: { storeId },
+      create: { storeId, askedBy, note },
+      update: { askedBy, note, createdAt: new Date() },
+    })
+  })
+}
+
+export async function answerPublish(storeId, yes, publishedBy) {
+  const ask = await prisma.storeSitePublishAsk.findUnique({ where: { storeId } })
+  if (!ask) throw new AppError(404, 'There is no publish request')
+  if (!yes) {
+    await prisma.storeSitePublishAsk.delete({ where: { storeId } })
+    return
+  }
+  await publishDraft(storeId, publishedBy, ask.note)
+}
+
+export function unpublishSite(storeId) {
+  return withStoreLock(storeId, async (tx) => {
+    const live = await liveVersion(storeId, tx)
+    if (!live) throw new AppError(409, 'Nothing is published')
+    await tx.store.update({ where: { id: storeId }, data: { siteLiveNumber: null } })
   })
 }
 
@@ -209,19 +311,21 @@ export function revertTo(storeId, number, publishedBy) {
     const live = await liveVersion(storeId, tx)
     const version = await tx.storeSiteVersion.findUnique({ where: { storeId_number: { storeId, number } } })
     if (!version) throw new AppError(404, 'Version not found')
-    if (version.number === live.number) throw new AppError(409, 'This version is live already')
+    if (live && version.number === live.number) throw new AppError(409, 'This version is live already')
     const { plan, ids } = await allowedIds(storeId, tx)
     if (!canRevert(version, live, ids)) {
       throw new AppError(403, `${version.templateName} is not available on your ${plan.name} plan`)
     }
     const { templateId, templateName, page, content } = version
+    const next = ((await tx.storeSiteVersion.findFirst({ where: { storeId }, orderBy: { number: 'desc' } }))?.number ?? 0) + 1
     await tx.storeSiteVersion.create({
-      data: { storeId, number: live.number + 1, templateId, templateName, page, content, publishedBy, revertedFrom: number },
+      data: { storeId, number: next, templateId, templateName, page, content, publishedBy, revertedFrom: number },
     })
+    await tx.store.update({ where: { id: storeId }, data: { siteLiveNumber: next } })
 
     const { templateId: selected } = await tx.store.findUniqueOrThrow({ where: { id: storeId }, select: { templateId: true } })
     const draft = selected && (await tx.storeSiteDraft.findUnique({ where: { storeId_templateId: { storeId, templateId: selected } } }))
-    if (draft && isLive(draft, live) && templateId === selected) {
+    if (draft && live && isLive(draft, live) && templateId === selected) {
       // An old page may be from before the newest template, so the update is offered again.
       await tx.storeSiteDraft.update({
         where: { storeId_templateId: { storeId, templateId } },

@@ -51,12 +51,24 @@ async function parsePlan(body, existing) {
   if (has('maxStaff')) data.maxStaff = integer(body.maxStaff, 'Staff members', { max: 1000 })
   for (const name of features) if (body[name] !== undefined) data[name] = bool(body[name], name)
   if (starter && data.isActive === false) throw new AppError(400, 'Every store starts on this plan, so it cannot be hidden')
+  if (body.mcpReadsPerMonth !== undefined) data.mcpReadsPerMonth = limit(body.mcpReadsPerMonth, 'Reads per month')
+  if (body.mcpWritesPerMonth !== undefined) data.mcpWritesPerMonth = limit(body.mcpWritesPerMonth, 'Writes per month')
+  if (body.mcpCallsPerMinute !== undefined) data.mcpCallsPerMinute = integer(body.mcpCallsPerMinute, 'Calls per minute', { min: 1, max: 1000 })
+  if (body.mcpConnections !== undefined) data.mcpConnections = integer(body.mcpConnections, 'AI apps', { min: 1, max: 100 })
+  if (body.mcpAccess !== undefined) data.mcpAccess = bool(body.mcpAccess, 'AI assistant')
 
   const replace = existing ? { deleteMany: {} } : {}
   if (body.integrationKeys !== undefined) {
     const keys = idList(body.integrationKeys, 'Integrations')
     if (!keys.every((key) => choices.some((item) => item.key === key))) throw new AppError(400, 'Unknown integration')
     data.integrations = { ...replace, create: keys.map((key) => ({ key })) }
+    data.mcpAccess = keys.includes('mcp')
+  }
+  if (data.mcpAccess && !existing?.mcpAccess) {
+    if (data.mcpReadsPerMonth === undefined && (existing?.mcpReadsPerMonth ?? 0) === 0) data.mcpReadsPerMonth = 2000
+    if (data.mcpWritesPerMonth === undefined && (existing?.mcpWritesPerMonth ?? 0) === 0) data.mcpWritesPerMonth = 300
+    if ((data.mcpCallsPerMinute ?? existing?.mcpCallsPerMinute ?? 0) < 1) data.mcpCallsPerMinute = 30
+    if ((data.mcpConnections ?? existing?.mcpConnections ?? 0) < 1) data.mcpConnections = 2
   }
   if (body.templateIds !== undefined) {
     const ids = idList(body.templateIds, 'Templates')
@@ -74,6 +86,18 @@ async function settle(tx, plan) {
     if (sortOrder !== index + 1) await tx.plan.update({ where: { id }, data: { sortOrder: index + 1 } })
   }
   return tx.plan.findUniqueOrThrow({ where: { id: plan.id }, include })
+}
+
+async function keepMcpLink(plan) {
+  if (plan.mcpAccess) {
+    await prisma.planIntegration.upsert({
+      where: { planId_key: { planId: plan.id, key: 'mcp' } },
+      create: { planId: plan.id, key: 'mcp' },
+      update: {},
+    })
+  } else {
+    await prisma.planIntegration.deleteMany({ where: { planId: plan.id, key: 'mcp' } })
+  }
 }
 
 async function assertNameFree(name, id) {
@@ -108,7 +132,8 @@ router.post(
     let id = slug
     for (let n = 2; taken.has(id); n += 1) id = `${slug}-${n}`
     const plan = await prisma.$transaction(async (tx) => settle(tx, await tx.plan.create({ data: { id, sortOrder: taken.size + 1000, ...data } })))
-    res.status(201).json(serialize(plan))
+    await keepMcpLink(plan)
+    res.status(201).json(serialize(await find(plan.id)))
   }),
 )
 
@@ -120,7 +145,8 @@ router.patch(
     const data = await parsePlan(req.body, existing)
     await assertNameFree(data.name, existing.id)
     const plan = await prisma.$transaction(async (tx) => settle(tx, await tx.plan.update({ where: { id: existing.id }, data })))
-    res.json(serialize(plan))
+    await keepMcpLink(plan)
+    res.json(serialize(await find(plan.id)))
   }),
 )
 

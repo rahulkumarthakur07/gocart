@@ -98,7 +98,7 @@ export default function EditTemplate() {
                     <button type="button" disabled={saving || !draft.allowed || (!dirty && !draft.changed)} onClick={() => setPublishing(true)} className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800 disabled:bg-slate-100 disabled:text-slate-400">Publish</button>
                 </div>
             </div>
-            {!draft.allowed && <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-amber-600">{draft.templateName} is not available on your {plan.name} plan. You can save this draft, but not publish it.</p>}
+            {!draft.allowed && <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-amber-600">{draft.basedOn} is not available on your {plan.name} plan. You can save this draft, but not publish it.</p>}
 
             <SiteEditor
                 title={`${draft.templateName} draft`}

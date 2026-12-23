@@ -14,6 +14,7 @@ const groups = {
     Integrations: [
         { name: 'All integrations', href: '/admin/integrations' },
         { name: 'Store access', href: '/admin/integrations/requests' },
+        { name: 'AI assistant', href: '/admin/integrations/ai' },
     ],
     Settings: [
         { name: 'Email', href: '/admin/settings' },

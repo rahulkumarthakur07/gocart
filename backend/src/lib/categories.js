@@ -20,6 +20,15 @@ const uses = async (tx, storeId, name) =>
   Boolean(await tx.storeCategory.findUnique({ where: { storeId_name: { storeId, name } } })) ||
   (await tx.product.count({ where: { storeId, category: name } })) > 0
 
+// The store's own list, and the shared ones it can also pick for a product.
+export async function categoryChoices(storeId) {
+  const [categories, shared] = await Promise.all([
+    listStoreCategories(storeId),
+    prisma.category.findMany({ where: { isShared: true }, select: { name: true, sizes: true }, orderBy: { name: 'asc' } }),
+  ])
+  return { categories, shared: shared.filter(({ name }) => !categories.some((category) => category.name === name)) }
+}
+
 // Every category of the store: its image, how many products it has, and the picture of its
 // newest product for when it has no image.
 export async function listStoreCategories(storeId) {

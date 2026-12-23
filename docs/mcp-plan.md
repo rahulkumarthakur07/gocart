@@ -1,5 +1,7 @@
 # Plan: connect a store to an AI assistant (MCP)
 
+> **Built on the `feat/mcp` branch.** `docs/saas.md` describes the result. Where it differs from this plan: the AI assistant has a page of its own (`/store/integrations/ai`) instead of a drawer, admins see usage at `/admin/integrations/ai`, calls per minute use the existing `RateLimit` table, `McpConnection` has no `kind` (a connection with a `clientId` signed in with OAuth), `McpAuthRequest` does not store the scopes an app asked for, and the `Origin` header is not checked, because `/mcp` only accepts a token and no cookies. The host check and the pilot are still to do.
+
 Status: proposal, nothing is built. Written 2026-12-24.
 
 ## What we are building

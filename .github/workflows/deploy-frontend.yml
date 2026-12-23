@@ -185,7 +185,11 @@ jobs:
           fi
 
           echo "STEP 4 — npm install (production, ignore-scripts)"
-          npm install --prefix "${DEPLOY_PATH}" --omit=dev --ignore-scripts --no-audit --no-fund
+          if [ -d "${DEPLOY_PATH}/node_modules" ] && [ ! -L "${DEPLOY_PATH}/node_modules" ]; then
+            echo "node_modules is a directory; CloudLinux refuses npm install here. Keeping the existing modules."
+          else
+            npm install --prefix "${DEPLOY_PATH}" --omit=dev --ignore-scripts --no-audit --no-fund
+          fi
 
           echo "STEP 5 — Passenger restart"
           mkdir -p "${DEPLOY_PATH}/tmp"
