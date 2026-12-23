@@ -25,7 +25,7 @@ const PublishDrawer = ({ text, store, favorites, onPublish, onClose }) => {
             {favorites && (
                 <div className="mt-5">
                     <p className="mb-2 font-medium text-slate-800">Which products are your favorites? They get the best place on your home page.</p>
-                    <ProductPicker label={<>Favorite products{store.products.length > 0 && <Required />}</>} store={store} value={ids} max={favorites.max} onChange={setIds} />
+                    <ProductPicker label={<span>Favorite products{store.products.length > 0 && <Required />}</span>} store={store} value={ids} max={favorites.max} onChange={setIds} />
                 </div>
             )}
             <label className="mt-5 block">Note (optional)
