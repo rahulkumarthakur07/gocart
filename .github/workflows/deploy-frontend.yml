@@ -56,17 +56,39 @@ jobs:
           echo "SSH key and known_hosts written (key content not logged)."
           echo "::endgroup::"
 
+      - name: Verify cPanel SSH secrets
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
+          CPANEL_SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
+          CPANEL_KNOWN_HOSTS: ${{ secrets.CPANEL_KNOWN_HOSTS }}
+        run: |
+          set -e
+          missing=0
+          [ -n "${CPANEL_HOST}" ] || { echo "::error::CPANEL_HOST is empty. Add repo secrets (copy from gocart-backend)."; missing=1; }
+          [ -n "${CPANEL_USER}" ] || { echo "::error::CPANEL_USER is empty."; missing=1; }
+          [ -n "${CPANEL_PORT}" ] || { echo "::error::CPANEL_PORT is empty."; missing=1; }
+          [ -n "${CPANEL_SSH_KEY}" ] || { echo "::error::CPANEL_SSH_KEY is empty."; missing=1; }
+          [ -n "${CPANEL_KNOWN_HOSTS}" ] || { echo "::error::CPANEL_KNOWN_HOSTS is empty."; missing=1; }
+          if [ "${missing}" != 0 ]; then exit 1; fi
+          echo "cPanel SSH secrets are present (values not logged)."
+
       - name: Rsync frontend to server
         env:
           CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
           CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
-          DEPLOY_PATH: /home/yetiwize/yeti-frontend
+          DEPLOY_PATH: /home/yetiwize/GoCart
         run: |
           set -e
           echo "::group::Rsync frontend/ to cPanel"
           echo "Target: ${CPANEL_USER}@${CPANEL_HOST}:${DEPLOY_PATH}"
           echo "Policy: no --delete; excludes node_modules, .env*, tmp, logs, .git, .github"
+          ssh -i ~/.ssh/deploy_key -p "${CPANEL_PORT}" \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="${HOME}/.ssh/known_hosts" \
+            "${CPANEL_USER}@${CPANEL_HOST}" "mkdir -p ${DEPLOY_PATH}"
           if rsync -avz \
             --exclude 'node_modules/' \
             --exclude '.env*' \
@@ -101,15 +123,30 @@ jobs:
             "${CPANEL_USER}@${CPANEL_HOST}" 'bash -s' << 'REMOTE'
           set -Eeuo pipefail
 
-          DEPLOY_PATH="/home/yetiwize/yeti-frontend"
-          ACTIVATE="/home/yetiwize/nodevenv/yeti-frontend/24/bin/activate"
+          DEPLOY_PATH="/home/yetiwize/GoCart"
+          ACTIVATE=""
+          for candidate in \
+            /home/yetiwize/nodevenv/GoCart/24/bin/activate \
+            /home/yetiwize/nodevenv/gocart/24/bin/activate \
+            /home/yetiwize/nodevenv/frontend/24/bin/activate \
+            /home/yetiwize/nodevenv/yeti-frontend/24/bin/activate
+          do
+            if [ -f "${candidate}" ]; then
+              ACTIVATE="${candidate}"
+              break
+            fi
+          done
 
           echo "STEP 1 — Activate cPanel Node.js 24 environment"
-          if [ ! -f "${ACTIVATE}" ]; then
-            echo "::error::Missing activate script: ${ACTIVATE}"
-            echo "Create the Node.js app with root yeti-frontend and Node 24, then retry."
+          mkdir -p "${DEPLOY_PATH}"
+          if [ -z "${ACTIVATE}" ]; then
+            echo "::error::No Node.js activate script found for the frontend app."
+            echo "Create Setup Node.js App with Application root GoCart, Node 24, startup server.js"
+            echo "nodevenv apps:"
+            ls -1 /home/yetiwize/nodevenv 2>/dev/null || true
             exit 1
           fi
+          echo "Using activate: ${ACTIVATE}"
           set +u
           # shellcheck source=/dev/null
           source "${ACTIVATE}"
