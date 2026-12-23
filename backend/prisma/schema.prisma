@@ -613,10 +613,32 @@ model Plan {
   salesReports    Boolean @default(false)
   advancedReports Boolean @default(false)
   priorityListing Boolean @default(false)
+  // Whether vendors can choose it. Stores that are on it keep it.
+  isActive        Boolean @default(true)
+  // The one that stands out on the pricing page.
+  isFeatured      Boolean @default(false)
 
-  subscriptions Subscription[] @relation("CurrentPlan")
-  requests      Subscription[] @relation("RequestedPlan")
+  subscriptions Subscription[]    @relation("CurrentPlan")
+  requests      Subscription[]    @relation("RequestedPlan")
   templates     PlanTemplate[]
+  integrations  PlanIntegration[]
+}
+
+/// The integrations of lib/integrations.js that a plan includes.
+model PlanIntegration {
+  planId String
+  key    String
+
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@id([planId, key])
+}
+
+/// The admin's switch for an integration, for all stores. Without a row it is on.
+model IntegrationSwitch {
+  key       String   @id
+  enabled   Boolean
+  updatedAt DateTime @updatedAt
 }
 
 model Subscription {

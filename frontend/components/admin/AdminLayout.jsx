@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"
 import Loading from "../Loading"
 import Link from "@/components/Link"
-import { ArrowRightIcon, CreditCardIcon, HomeIcon, LayoutListIcon, LayoutTemplateIcon, PlugIcon, SettingsIcon, ShoppingBasketIcon, StarIcon, StoreIcon, TagsIcon, TicketPercentIcon, UsersIcon } from "lucide-react"
+import { ArrowRightIcon, CreditCardIcon, HomeIcon, LayersIcon, LayoutListIcon, LayoutTemplateIcon, PlugIcon, SettingsIcon, ShoppingBasketIcon, StarIcon, StoreIcon, TagsIcon, TicketPercentIcon, UsersIcon } from "lucide-react"
 import DashboardShell from "../dashboard/DashboardShell"
 import { fetchCurrentUser, getStoredUser, getToken, loginPath } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
@@ -15,10 +15,11 @@ const adminLinks = [
     { name: 'Categories', href: '/admin/categories', icon: TagsIcon, group: 'Catalog' },
     { name: 'Orders', href: '/admin/orders', icon: LayoutListIcon, group: 'Operations' },
     { name: 'Reviews', href: '/admin/reviews', icon: StarIcon, group: 'Operations' },
-    { name: 'Subscriptions', href: '/admin/subscriptions', icon: CreditCardIcon, group: 'Billing' },
-    { name: 'Coupons', href: '/admin/coupons', icon: TicketPercentIcon, group: 'Billing' },
-    { name: 'Templates', href: '/admin/templates', paths: ['/admin/templates/'], icon: LayoutTemplateIcon, group: 'Platform' },
-    { name: 'Integrations', href: '/admin/integrations', icon: PlugIcon, group: 'Platform' },
+    { name: 'Coupons', href: '/admin/coupons', icon: TicketPercentIcon, group: 'Operations' },
+    { name: 'Plans & pricing', href: '/admin/plans', icon: LayersIcon, group: 'Plans' },
+    { name: 'Subscriptions', href: '/admin/subscriptions', icon: CreditCardIcon, group: 'Plans' },
+    { name: 'Integrations', href: '/admin/integrations', paths: ['/admin/integrations/'], icon: PlugIcon, group: 'Plans' },
+    { name: 'Templates', href: '/admin/templates', paths: ['/admin/templates/'], icon: LayoutTemplateIcon, group: 'Plans' },
     { name: 'Settings', href: '/admin/settings', paths: ['/admin/settings/'], icon: SettingsIcon, group: 'Platform' },
 ]
 

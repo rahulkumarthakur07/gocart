@@ -1,20 +1,26 @@
 'use client'
 import Title from '@/components/Title'
-import { Banknote, CreditCard, Mail, MessageCircle, MessagesSquare } from 'lucide-react'
+import { integrationIcons } from '@/components/integrations/icons'
+import { api } from '@/lib/api'
+import { Mail } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
-const integrations = [
-    { key: 'cod', name: 'Cash on delivery', description: 'Shoppers pay when the order arrives. This is the live checkout method.', plan: 'Starter', icon: Banknote },
-    { key: 'smtp', name: 'Email SMTP', description: 'Send store mail from your own mail server, including staff invites.', plan: 'Growth', icon: Mail },
-    { key: 'whatsapp', name: 'WhatsApp chat', description: 'A floating chat button for instant customer support on WhatsApp.', plan: 'Growth', icon: MessageCircle },
-    { key: 'tawk', name: 'Tawk.to', description: 'Live chat on your store page, with visitor monitoring and tickets. It needs a free tawk.to account.', plan: 'Growth', icon: MessagesSquare },
-    { key: 'stripe', name: 'Card payments', description: 'Accept cards at checkout. Stripe stays off until card checkout is enabled for the marketplace.', plan: 'Business', icon: CreditCard },
-]
-
+// What the plans on offer include, each with the first plan that has it.
 const StoreIntegrations = () => {
+
+    const [plans, setPlans] = useState([])
+
+    useEffect(() => {
+        api('/api/plans').then(setPlans).catch(() => {})
+    }, [])
+
+    const integrations = plans.flatMap((plan, index) => (plan.integrations || [])
+        .filter(({ key }) => !plans.slice(0, index).some((other) => other.integrations.some((item) => item.key === key)))
+        .map((item) => ({ ...item, plan: plan.name, icon: integrationIcons[item.key] || Mail })))
     return (
         <div id='integrations' className='px-6 my-30 max-w-6xl mx-auto'>
-            <Title title='Integrations' description={`Showing ${integrations.length} of ${integrations.length} store apps`} href='/pricing' />
-            <div className='mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3'>
+            <Title title='Integrations' description='Apps for your store, and the first plan that includes each' href='/pricing' />
+            <div className='mt-12 grid min-h-40 gap-5 sm:grid-cols-2 lg:grid-cols-3'>
                 {integrations.map((item) => (
                     <div key={item.key} className='rounded-xl bg-slate-50 p-5 shadow-xs'>
                         <div className='flex items-start justify-between gap-3'>

@@ -13,10 +13,11 @@ import { byOfferStatus, byOfferType, byPayment, byRating, byStatus, byStock, has
 import { compareSales, daySeries, during, netTotal, parsePeriod } from '../lib/analytics.js'
 import { date, money, text } from '../lib/validate.js'
 import { getSmtpRecord, parseSmtpBody, publicSmtpSettings, sendMail } from '../lib/mail.js'
-import { adminIntegrationBoard, reviewIntegrationRequest } from '../lib/integrations.js'
+import { adminIntegrationBoard, reviewIntegrationRequest, saveIntegration } from '../lib/integrations.js'
 import { getBannerRecord, parseBannerBody, publicBanner, BANNER_ID } from '../lib/banner.js'
 import { saveContact } from '../lib/contact.js'
 import currenciesRouter from './admin-currencies.js'
+import plansRouter from './admin-plans.js'
 import templatesRouter from './admin-templates.js'
 
 const SMTP_ID = 'default'
@@ -26,6 +27,7 @@ const router = Router()
 router.use(...requireAdmin)
 router.use('/currencies', currenciesRouter)
 router.use('/templates', templatesRouter)
+router.use('/plans', plansRouter)
 
 const storeInclude = {
   user: { select: { id: true, name: true, email: true, image: true } },
@@ -649,6 +651,14 @@ router.get(
   }),
 )
 
+router.put(
+  '/integrations/:key',
+  asyncHandler(async (req, res) => {
+    res.json(await saveIntegration(req.params.key, req.body))
+  }),
+)
+
+// A request of a store, or the access it was given.
 router.patch(
   '/integrations/:id',
   asyncHandler(async (req, res) => {

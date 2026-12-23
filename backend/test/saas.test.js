@@ -1437,6 +1437,104 @@ test('store integrations follow the plan, and a missing one can be requested', a
   await prisma.storeIntegration.deleteMany({ where: { storeId: declinedStore.id } })
 })
 
+test('admins edit plans, and stores only see those on offer', async () => {
+  const plans = (path = '', method = 'GET', body, token = admin) => call(method, `/api/admin/plans${path}`, { token, body })
+  for (const token of [happy, customer]) assert.equal((await plans('', 'GET', undefined, token)).status, 403)
+  assert.equal((await plans('', 'POST', {}, happy)).status, 403)
+  const pub = async () => (await call('GET', '/api/plans')).data
+
+  const body = { name: 'Studio', description: 'For makers', price: 9.5, maxProducts: 50, maxActiveOffers: '', maxStaff: 2, integrationKeys: ['whatsapp'], salesReports: true }
+  for (const wrong of [{ name: ' ' }, { name: 'growth' }, { price: 0 }, { price: 'x' }, { maxProducts: -1 }, { maxStaff: '' }, { integrationKeys: ['cod'] }, { templateIds: ['nope'] }]) {
+    assert.ok([400, 409].includes((await plans('', 'POST', { ...body, ...wrong })).status), JSON.stringify(wrong))
+  }
+  const created = await plans('', 'POST', body)
+  assert.equal(created.status, 201)
+  assert.deepEqual([created.data.id, created.data.price, created.data.maxProducts, created.data.maxActiveOffers, created.data.integrationKeys], ['studio', 9.5, 50, null, ['whatsapp']])
+  // By price.
+  assert.deepEqual((await pub()).map((plan) => plan.id), ['starter', 'studio', 'growth', 'business'])
+  assert.deepEqual((await pub())[1].integrations.map((item) => item.name), ['WhatsApp chat', 'Cash on delivery'])
+  const minPlan = async () => (await call('GET', '/api/vendor/integrations', { token: tech })).data.integrations.find((row) => row.key === 'whatsapp').minPlan.name
+  assert.equal(await minPlan(), 'Studio')
+
+  // One plan stands out.
+  await plans('/studio', 'PATCH', { isFeatured: true })
+  assert.deepEqual((await pub()).filter((plan) => plan.isFeatured).map((plan) => plan.id), ['studio'])
+  await plans('/growth', 'PATCH', { isFeatured: true })
+
+  // Starter stays free, on offer and there.
+  assert.equal((await plans('/starter', 'PATCH', { price: 5 })).status, 400)
+  assert.equal((await plans('/starter', 'PATCH', { isActive: false })).status, 400)
+  assert.equal((await plans('/starter', 'DELETE')).status, 400)
+
+  // A request keeps the plan. Hidden, it cannot be asked for, but a store on it still sees it.
+  const ask = () => call('POST', '/api/vendor/billing/plan', { token: tech, body: { planId: 'studio' } })
+  assert.equal((await ask()).status, 200)
+  assert.equal((await plans('/studio', 'DELETE')).status, 409)
+  await call('DELETE', '/api/vendor/billing/request', { token: tech })
+  assert.equal((await plans('/studio', 'PATCH', { isActive: false })).status, 200)
+  assert.equal((await pub()).some((plan) => plan.id === 'studio'), false)
+  assert.equal((await ask()).status, 404)
+  assert.equal(await minPlan(), 'Growth')
+  const store = await prisma.store.findUnique({ where: { username: 'techbazaar' } })
+  const before = await prisma.subscription.findUnique({ where: { storeId: store.id } })
+  const billing = async () => (await call('GET', '/api/vendor/billing', { token: tech })).data
+  assert.equal((await billing()).plans.some((plan) => plan.id === 'studio'), false)
+  await prisma.subscription.update({ where: { storeId: store.id }, data: { planId: 'studio', currentPeriodEnd: new Date(Date.now() + 1e6) } })
+  assert.equal((await billing()).plans.some((plan) => plan.id === 'studio'), true)
+  assert.equal((await billing()).effectivePlan.maxProducts, 50)
+  // A new limit counts at once.
+  await plans('/studio', 'PATCH', { maxProducts: 0 })
+  assert.equal((await call('POST', '/api/vendor/products', { token: tech, body: { name: 'X', description: 'x', mrp: 2, price: 1, category: 'Headphones', images: ['https://example.com/a.png'], quantity: 1 } })).status, 403)
+  await prisma.subscription.update({ where: { storeId: store.id }, data: { planId: before.planId, currentPeriodEnd: before.currentPeriodEnd } })
+  assert.equal((await plans('/studio', 'DELETE')).status, 200)
+  assert.deepEqual((await pub()).map((plan) => [plan.id, plan.sortOrder]), [['starter', 1], ['growth', 3], ['business', 4]])
+})
+
+test('admins switch integrations, choose their plans, and take access back', async () => {
+  const save = (key, body, token = admin) => call('PUT', `/api/admin/integrations/${key}`, { token, body })
+  const board = async () => (await call('GET', '/api/admin/integrations', { token: admin })).data
+  const mine = async (token, key) => (await call('GET', '/api/vendor/integrations', { token })).data.integrations.find((row) => row.key === key)
+  const inPlans = async (key) => (await call('GET', '/api/plans')).data.filter((plan) => plan.integrations.some((item) => item.key === key)).map((plan) => plan.id)
+  const settings = (body) => call('PUT', '/api/vendor/integrations/whatsapp/settings', { token: happy, body })
+  const chat = async () => (await call('GET', '/api/stores/happyshop')).data.chat.whatsapp
+
+  assert.equal((await save('whatsapp', { enabled: false }, happy)).status, 403)
+  assert.equal((await save('nope', { enabled: false })).status, 404)
+  assert.equal((await save('cod', { enabled: false })).status, 400)
+  assert.equal((await save('whatsapp', { enabled: 'no' })).status, 400)
+  assert.equal((await save('whatsapp', { planIds: ['nope'] })).status, 400)
+  assert.deepEqual(await inPlans('whatsapp'), ['growth', 'business'])
+
+  await settings({ enabled: true, number: '+977 9800000000' })
+  assert.ok(await chat())
+  assert.equal((await board()).integrations.find((row) => row.key === 'whatsapp').stores, 1)
+  assert.equal((await save('whatsapp', { enabled: false })).status, 200)
+  assert.deepEqual([await chat(), await mine(happy, 'whatsapp'), await inPlans('whatsapp')], [null, undefined, []])
+  assert.equal((await settings({ enabled: true, number: '+977 9800000000' })).status, 403)
+  assert.equal((await call('POST', '/api/vendor/integrations/whatsapp/request', { token: tech })).status, 403)
+  // What the store set up comes back.
+  await save('whatsapp', { enabled: true })
+  assert.equal((await chat()).number, '+977 9800000000')
+
+  await save('whatsapp', { planIds: ['business'] })
+  assert.equal(await chat(), null)
+  assert.equal((await mine(happy, 'whatsapp')).minPlan.name, 'Business')
+
+  // Given on top of the plan, and taken back.
+  await call('POST', '/api/vendor/integrations/whatsapp/request', { token: happy })
+  const { id } = (await board()).requests.find((row) => row.key === 'whatsapp')
+  const review = (action) => call('PATCH', `/api/admin/integrations/${id}`, { token: admin, body: { action } })
+  assert.equal((await review('revoke')).status, 404)
+  await review('approve')
+  assert.ok(await chat())
+  assert.ok((await board()).grants.some((row) => row.id === id))
+  assert.equal((await review('revoke')).status, 200)
+  assert.deepEqual([await chat(), (await mine(happy, 'whatsapp')).requestStatus], [null, null])
+
+  await save('whatsapp', { planIds: ['growth', 'business'] })
+  await prisma.storeIntegration.deleteMany({ where: { id } })
+})
+
 test('WhatsApp and tawk.to show on the store page while they are on and the plan has them', async () => {
   const save = (key, body, token = happy) => call('PUT', `/api/vendor/integrations/${key}/settings`, { token, body })
   const chat = async () => (await call('GET', '/api/stores/happyshop')).data.chat

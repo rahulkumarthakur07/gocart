@@ -1000,11 +1000,12 @@ router.delete(
 )
 
 async function billing(storeId) {
-  const [subscription, effectivePlan, usage, plans] = await Promise.all([
-    getSubscription(storeId),
+  const subscription = await getSubscription(storeId)
+  const [effectivePlan, usage, plans] = await Promise.all([
     getEffectivePlan(storeId),
     getUsage(storeId),
-    listPlans(),
+    // An ended plan that is hidden cannot be asked for again.
+    listPlans(isLapsed(subscription) ? undefined : subscription.planId),
   ])
   return {
     plan: subscription.plan,
@@ -1035,7 +1036,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const storeId = req.store.id
     const plan = await prisma.plan.findUnique({ where: { id: String(req.body.planId || '') } })
-    if (!plan) throw new AppError(404, 'Plan not found')
+    if (!plan?.isActive) throw new AppError(404, 'Plan not found')
 
     await withStoreLock(storeId, async (tx) => {
       const subscription = await getSubscription(storeId, tx)

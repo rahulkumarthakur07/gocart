@@ -34,9 +34,9 @@ export default function PricingPage() {
             <div className="max-w-6xl mx-auto my-20">
                 <Title title="Seller Plans" description="Open your store on Yetiwize for free, and upgrade when your catalog grows." visibleButton={false} href="/pricing" />
 
-                <div className="mt-12 grid gap-6 md:grid-cols-3">
+                <div className={`mt-12 grid gap-6 ${{ 1: 'mx-auto max-w-sm', 2: 'mx-auto max-w-4xl md:grid-cols-2', 4: 'md:grid-cols-2 lg:grid-cols-4' }[plans.length] || 'md:grid-cols-3'}`}>
                     {plans.map((plan) => (
-                        <div key={plan.id} className={`flex flex-col rounded-xl border p-7 text-sm text-slate-600 ${plan.id === 'growth' ? 'border-green-500' : 'border-slate-200'}`}>
+                        <div key={plan.id} className={`flex flex-col rounded-xl border p-7 text-sm text-slate-600 ${plan.isFeatured ? 'border-green-500' : 'border-slate-200'}`}>
                             <h2 className="text-xl font-medium text-slate-800">{plan.name}</h2>
                             <p className="mt-1 text-slate-500">{plan.description}</p>
                             <p className="mt-6 text-3xl font-semibold text-slate-800">
@@ -58,7 +58,7 @@ export default function PricingPage() {
                 </div>
 
                 <p className="mt-8 text-center text-sm text-slate-500">
-                    Every store starts on Starter. Paid plans begin once our team approves your request.
+                    Every store starts on {plans[0]?.name}. Paid plans begin once our team approves your request.
                 </p>
                 <p className="mt-2 text-center text-xs text-slate-400">
                     Plans are for sellers. Plus is a separate membership for shoppers.

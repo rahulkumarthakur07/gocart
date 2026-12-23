@@ -96,8 +96,8 @@ export default function StoreAnalytics() {
             </div>
 
             <OtherCurrencyNote count={data.otherCurrencyOrders} currency={currency} />
-            {!features.salesReports ? <PlanNote>Orders and sales per day come with the Growth plan, and your most selling products with the Business plan.</PlanNote>
-                : !features.advancedReports && <PlanNote>Your most selling products come with the Business plan.</PlanNote>}
+            {!features.salesReports ? <PlanNote>Orders and sales per day, and your most selling products, come with a higher plan.</PlanNote>
+                : !features.advancedReports && <PlanNote>Your most selling products come with a higher plan.</PlanNote>}
         </div>
     )
 }

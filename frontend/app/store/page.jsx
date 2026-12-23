@@ -129,7 +129,7 @@ export default function Dashboard() {
 
             {owner && !features.salesReports && (
                 <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
-                    <p>Low stock alerts and sales reports come with the Growth plan.</p>
+                    <p>Low stock alerts and sales reports come with a higher plan.</p>
                     <Link href="/store/billing" className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800">See plans</Link>
                 </div>
             )}

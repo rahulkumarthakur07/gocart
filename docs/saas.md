@@ -8,7 +8,21 @@
 | Growth | $19 | 200 | 20 | 5 | Low stock alerts, sales reports | Playful, Loom |
 | Business | $49 | Unlimited | Unlimited | 25 | Growth extras, advanced reports, priority listing | Playful, Loom |
 
-The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` holds the values the seed writes, and the `multivendor_saas` migration inserts the same rows.
+These are the values a new database starts with (`backend/src/lib/plan-catalog.js` for the seed, and the migrations). The API reads the `Plan` table, and admins change it at `/admin/plans`: names, prices, limits, features, integrations and templates.
+
+- Changes count at once for the stores on the plan. A store over a new limit keeps what it has.
+- A plan that is not on offer (`isActive`) is gone from the pricing page and from billing. Stores on it keep it, an admin can still move a store to it, and once it has ended it cannot be requested again.
+- Starter (`STARTER_PLAN_ID`) can be renamed and edited, but stays free and on offer. A plan can be deleted while no store uses or asks for it.
+- Plans are listed by price. `sortOrder` follows from it on every save.
+
+## Integrations
+
+- The integrations are in code (`backend/src/lib/integrations.js`). An admin turns each on or off for all stores and picks its plans at `/admin/integrations` (`IntegrationSwitch`, `PlanIntegration`).
+- One that is off is hidden from stores and the pricing page and stops working. What stores set up is kept.
+- A store whose plan lacks one can ask for it. The answer, and taking it back later, is at `/admin/integrations/requests`.
+- Cash on delivery is the only way to pay, so it cannot be turned off. Card payments are not built yet: the switch only decides whether stores and shoppers see them mentioned.
+
+## Plan periods
 
 - Every new store starts on Starter.
 - Moving to a more expensive plan is a request. An admin approves it at `/admin/subscriptions`, which starts a 30-day period.
@@ -47,7 +61,7 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 
 ## Chat on store pages
 
-- From Growth up (or with an admin's grant), an owner can turn on WhatsApp and Tawk.to at `/store/integrations`. `StoreIntegration.enabled` and `settings` hold it, `backend/src/lib/chat.js` checks it.
+- With a plan that includes them (Growth and up at first), or an admin's grant, an owner can turn on WhatsApp and Tawk.to at `/store/integrations`. `StoreIntegration.enabled` and `settings` hold it, `backend/src/lib/chat.js` checks it.
 - WhatsApp is a round button that opens `wa.me` with a first message; on a product page the product's name and link are added. Tawk.to loads its own widget. With both, WhatsApp moves to the left.
 - They show on the store's own pages (`/b/...`), not on marketplace pages, and disappear while the plan has ended. Of a pasted Tawk.to code only the two ids are kept.
 

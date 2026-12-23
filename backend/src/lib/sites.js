@@ -1,4 +1,5 @@
 // Store pages made from templates: what a store may use, its drafts and its publish log.
+import { INTEGRATIONS, switchedOff } from './integrations.js'
 import { AppError } from './http.js'
 import { getEffectivePlan, withStoreLock } from './plans.js'
 import { prisma } from './prisma.js'
@@ -8,19 +9,28 @@ import { removeUnused } from './images.js'
 const byAge = [{ createdAt: 'asc' }, { id: 'asc' }]
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
-// Plans with the templates a store on them can choose.
-export async function listPlans() {
-  const plans = await prisma.plan.findMany({
+// The plans on offer, with the templates and integrations of each. alsoId: one that is listed
+// even if it is hidden, for a store that is on it.
+export async function listPlans(alsoId) {
+  const [plans, off] = await Promise.all([prisma.plan.findMany({
+    where: { OR: [{ isActive: true }, ...(alsoId ? [{ id: alsoId }] : [])] },
     orderBy: { sortOrder: 'asc' },
     include: {
+      integrations: { select: { key: true } },
       templates: {
         where: { template: { isPublished: true } },
         select: { template: { select: { id: true, name: true } } },
         orderBy: { template: { createdAt: 'asc' } },
       },
     },
-  })
-  return plans.map(({ templates, ...plan }) => ({ ...plan, templates: templates.map(({ template }) => template) }))
+  }), switchedOff()])
+  return plans.map(({ templates, integrations, ...plan }) => ({
+    ...plan,
+    templates: templates.map(({ template }) => template),
+    integrations: INTEGRATIONS
+      .filter(({ key, always }) => !off.has(key) && (always || integrations.some((row) => row.key === key)))
+      .map(({ key, name, description }) => ({ key, name, description })),
+  }))
 }
 
 const liveVersion = (storeId, client = prisma) =>
@@ -71,7 +81,7 @@ export async function siteState(storeId) {
     prisma.store.findUniqueOrThrow({ where: { id: storeId }, select: { templateId: true } }),
     allowedIds(storeId),
     prisma.template.findMany({
-      include: { plans: { select: { plan: { select: { id: true, name: true, sortOrder: true } } } } },
+      include: { plans: { select: { plan: { select: { id: true, name: true, sortOrder: true, isActive: true } } } } },
       orderBy: byAge,
     }),
     prisma.storeSiteDraft.findMany({ where: { storeId } }),
@@ -81,13 +91,15 @@ export async function siteState(storeId) {
   const draft = drafts.find((item) => item.templateId === templateId)
   const selected = draft && templates.find((template) => template.id === templateId)
   const started = new Set(drafts.map((item) => item.templateId))
+  // A hidden plan is no way to get a template, except for the store that is on it.
+  const plansOf = (template) => template.plans.map((row) => row.plan).filter((item) => item.isActive || item.id === plan.id)
 
   return {
     plan: { id: plan.id, name: plan.name },
     blocks: BLOCKS,
     // Those any plan includes, and those the store already worked on.
     templates: templates
-      .filter((template) => started.has(template.id) || (template.isPublished && template.plans.length))
+      .filter((template) => started.has(template.id) || (template.isPublished && plansOf(template).length))
       .map((template) => ({
         id: template.id,
         name: template.name,
@@ -95,7 +107,7 @@ export async function siteState(storeId) {
         thumbnail: template.thumbnail,
         page: template.published,
         available: template.isPublished,
-        plans: template.plans.map((row) => row.plan).sort((a, b) => a.sortOrder - b.sortOrder).map(({ id, name }) => ({ id, name })),
+        plans: plansOf(template).sort((a, b) => a.sortOrder - b.sortOrder).map(({ id, name }) => ({ id, name })),
         allowed: ids.has(template.id),
         selected: template.id === templateId,
       })),

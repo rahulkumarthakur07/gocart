@@ -11,6 +11,10 @@ const groups = {
         { name: 'All products', href: '/admin/products' },
         { name: 'Offers', href: '/admin/offers' },
     ],
+    Integrations: [
+        { name: 'All integrations', href: '/admin/integrations' },
+        { name: 'Store access', href: '/admin/integrations/requests' },
+    ],
     Settings: [
         { name: 'Email', href: '/admin/settings' },
         { name: 'Currencies', href: '/admin/settings/currencies' },

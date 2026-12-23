@@ -60,6 +60,11 @@ export function bool(value, label) {
   return value
 }
 
+export function idList(value, label) {
+  if (!Array.isArray(value)) throw new AppError(400, `${label} must be a list`)
+  return [...new Set(value.map(String))]
+}
+
 // A place on the map, { lat, lng } from the browser, as the columns of a store. null removes it.
 export function location(value) {
   if (value === null) return { latitude: null, longitude: null }

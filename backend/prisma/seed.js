@@ -61,8 +61,16 @@ async function main() {
   })
   await prisma.user.deleteMany()
 
-  for (const { id, ...plan } of PLANS) {
-    await prisma.plan.upsert({ where: { id }, create: { id, ...plan }, update: plan })
+  await prisma.integrationSwitch.deleteMany()
+  await prisma.plan.deleteMany({ where: { id: { notIn: PLANS.map((plan) => plan.id) } } })
+  for (const { id, integrations, ...plan } of PLANS) {
+    const data = { ...plan, isActive: true }
+    const create = integrations.map((key) => ({ key }))
+    await prisma.plan.upsert({
+      where: { id },
+      create: { id, ...data, integrations: { create } },
+      update: { ...data, integrations: { deleteMany: {}, create } },
+    })
   }
 
   for (const [index, { id, name, description, plans, page }] of TEMPLATES.entries()) {
