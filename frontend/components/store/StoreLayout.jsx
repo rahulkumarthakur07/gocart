@@ -2,20 +2,19 @@
 import { useEffect, useState } from "react"
 import Loading from "../Loading"
 import Link from "next/link"
-import { ArrowRightIcon, CreditCardIcon, HomeIcon, LayoutListIcon, PackageIcon, SettingsIcon, SquarePenIcon, SquarePlusIcon, TagIcon } from "lucide-react"
+import { ArrowRightIcon, CreditCardIcon, HomeIcon, LayoutListIcon, PackageIcon, SquarePenIcon, StoreIcon, TagIcon } from "lucide-react"
 import DashboardShell from "../dashboard/DashboardShell"
 import { fetchCurrentUser, getStoredUser } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
 
 const storeLinks = [
     { name: 'Dashboard', href: '/store', icon: HomeIcon },
-    { name: 'Add Product', href: '/store/add-product', icon: SquarePlusIcon },
-    { name: 'Manage Product', href: '/store/manage-product', icon: SquarePenIcon },
+    { name: 'My Store', href: '/store/settings', icon: StoreIcon },
+    { name: 'Products', href: '/store/manage-product', paths: ['/store/add-product'], icon: SquarePenIcon },
     { name: 'Inventory', href: '/store/inventory', icon: PackageIcon },
     { name: 'Orders', href: '/store/orders', icon: LayoutListIcon },
     { name: 'Offers', href: '/store/offers', icon: TagIcon },
-    { name: 'Billing', href: '/store/billing', icon: CreditCardIcon },
-    { name: 'Store Settings', href: '/store/settings', icon: SettingsIcon },
+    { name: 'Subscription', href: '/store/billing', icon: CreditCardIcon },
 ]
 
 const blockedMessage = (store) => {

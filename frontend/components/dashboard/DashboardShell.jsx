@@ -6,6 +6,9 @@ import Avatar from "../Avatar"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
 
+// A link stays active on its own page and on the pages listed in its `paths`.
+const isActive = (link, pathname) => link.href === pathname || Boolean(link.paths?.includes(pathname))
+
 const DashboardShell = ({ badge, links, profile, children }) => {
     const pathname = usePathname()
     const router = useRouter()
@@ -17,7 +20,7 @@ const DashboardShell = ({ badge, links, profile, children }) => {
         setUser(getStoredUser())
     }, [])
 
-    const current = links.find((link) => link.href === pathname) || links[0]
+    const current = links.find((link) => isActive(link, pathname)) || links[0]
     const filteredLinks = useMemo(() => {
         const term = query.trim().toLowerCase()
         if (!term) return links
@@ -56,7 +59,7 @@ const DashboardShell = ({ badge, links, profile, children }) => {
 
             <nav className="mt-4 flex-1 space-y-1 overflow-y-auto px-3">
                 {filteredLinks.map((link) => {
-                    const active = pathname === link.href
+                    const active = isActive(link, pathname)
                     return (
                         <Link
                             key={link.href}

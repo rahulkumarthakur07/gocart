@@ -107,8 +107,8 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 | `/b/[slug]` | Public store page, e.g. `/b/happyshop`. `/shop/[username]` redirects here |
 | `/cart`, `/orders` | Cart, checkout and the shopper's orders |
 | `/pricing`, `/create-store` | Seller plans and store application |
-| `/store` | Seller dashboard: products, inventory, orders, offers, billing, settings |
-| `/admin` | Admin dashboard: stores, approvals, subscriptions, offers, coupons, SMTP |
+| `/store` | Seller dashboard: my store, products, inventory, orders, offers, subscription |
+| `/admin` | Admin dashboard: vendors and approvals, offers, subscriptions, coupons, settings (SMTP) |
 
 Plan rules, pricing rules, where Stripe would plug in and the production steps are in [docs/saas.md](./docs/saas.md).
 

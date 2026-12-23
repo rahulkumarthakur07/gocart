@@ -19,6 +19,8 @@ const nextConfig = {
                 destination: 'https://yetiwize.com/',
                 permanent: true,
             },
+            // Email SMTP moved under admin Settings.
+            { source: '/admin/smtp', destination: '/admin/settings', permanent: false },
             { source: '/shop/:username', destination: '/b/:username', permanent: true },
         ]
     },

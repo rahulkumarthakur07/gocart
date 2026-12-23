@@ -2,19 +2,18 @@
 import { useEffect, useState } from "react"
 import Loading from "../Loading"
 import Link from "next/link"
-import { ArrowRightIcon, CreditCardIcon, HomeIcon, MailIcon, ShieldCheckIcon, StoreIcon, TagIcon, TicketPercentIcon } from "lucide-react"
+import { ArrowRightIcon, CreditCardIcon, HomeIcon, SettingsIcon, StoreIcon, TagIcon, TicketPercentIcon } from "lucide-react"
 import DashboardShell from "../dashboard/DashboardShell"
 import { fetchCurrentUser } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
 
 const adminLinks = [
     { name: 'Dashboard', href: '/admin', icon: HomeIcon },
-    { name: 'Stores', href: '/admin/stores', icon: StoreIcon },
-    { name: 'Approve Store', href: '/admin/approve', icon: ShieldCheckIcon },
-    { name: 'Subscriptions', href: '/admin/subscriptions', icon: CreditCardIcon },
+    { name: 'Vendors', href: '/admin/stores', paths: ['/admin/approve'], icon: StoreIcon },
     { name: 'Offers', href: '/admin/offers', icon: TagIcon },
+    { name: 'Subscriptions', href: '/admin/subscriptions', icon: CreditCardIcon },
     { name: 'Coupons', href: '/admin/coupons', icon: TicketPercentIcon },
-    { name: 'Email SMTP', href: '/admin/smtp', icon: MailIcon },
+    { name: 'Settings', href: '/admin/settings', icon: SettingsIcon },
 ]
 
 const AdminLayout = ({ children }) => {

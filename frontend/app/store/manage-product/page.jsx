@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from "react"
+import Link from "next/link"
 import { toast } from "react-hot-toast"
 import Loading from "@/components/Loading"
 import ProductImage from "@/components/ProductImage"
@@ -59,6 +60,7 @@ export default function StoreManageProducts() {
             noun="products"
             columns={columns}
             empty="No products found"
+            action={<Link href="/store/add-product" className="whitespace-nowrap rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Add Product</Link>}
             searchText={(product) => [product.name, product.category, product.description, product.sku].join(' ')}
             renderRow={(product) => (
                 <tr key={product.id} className="border-t border-slate-100 hover:bg-slate-50/70">
