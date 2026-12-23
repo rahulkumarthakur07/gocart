@@ -605,6 +605,12 @@ test('dashboard lists answer one page at a time, searched, filtered and sorted b
   const live = (await get('admin/products', admin)).filter((p) => p.isLive).length
   assert.equal((await get('admin/products?status=live&page=1', admin)).total, live)
 
+  const { stores } = await get('admin/subscriptions', admin)
+  for (const [status, test] of [['active', (s) => !s.lapsed && s.subscription.status === 'active'], ['expired', (s) => s.lapsed]]) {
+    assert.equal((await get(`admin/subscriptions?status=${status}&page=1`, admin)).total, stores.filter(test).length, status)
+  }
+  assert.ok(stores.some((s) => !s.subscription.currentPeriodEnd))
+
   const detail = await get(`vendor/inventory/${lamp.id}`)
   const brief = await get(`vendor/inventory/${lamp.id}?brief=1`)
   assert.deepEqual([brief.sales, brief.movements, brief.unitsSold], [undefined, undefined, detail.sales.reduce((n, s) => (s.status === 'CANCELLED' ? n : n + s.quantity), 0)])

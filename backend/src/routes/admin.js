@@ -407,9 +407,11 @@ router.get(
       filters: {
         plan: byPlan,
         status: (value) => {
-          const ended = { subscription: { currentPeriodEnd: { lte: new Date() } } }
-          if (value === 'expired') return ended
-          return ['trialing', 'active', 'past_due', 'canceled'].includes(value) ? { subscription: { status: value }, NOT: ended } : undefined
+          const now = new Date()
+          if (value === 'expired') return { subscription: { currentPeriodEnd: { lte: now } } }
+          // A free plan has no end.
+          const running = { OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: now } }] }
+          return ['trialing', 'active', 'past_due', 'canceled'].includes(value) ? { subscription: { status: value, ...running } } : undefined
         },
         request: yesNo({ subscription: { requestedPlanId: { not: null } } }, { NOT: { subscription: { requestedPlanId: { not: null } } } }),
       },
