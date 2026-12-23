@@ -30,7 +30,7 @@ router.get(
       where: {
         published: true,
         store: {
-          ...liveStoreWhere,
+          ...liveStoreWhere(),
           ...(store ? { username: String(store).toLowerCase() } : {}),
         },
         ...(category ? { category: String(category) } : {}),

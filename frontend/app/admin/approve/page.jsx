@@ -4,6 +4,7 @@ import { api } from "@/lib/api"
 import { dateFilter } from "@/lib/filters"
 import { useList } from "@/lib/list"
 import { notify } from "@/lib/notify"
+import { onTrial, trialLeft } from "@/lib/store-status"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import AdminTabs from "@/components/admin/AdminTabs"
@@ -11,12 +12,13 @@ import AdminTabs from "@/components/admin/AdminTabs"
 const columns = [
     { label: 'Store', sort: 'name' },
     { label: 'Status' },
+    { label: 'Trial', sort: 'trial' },
     { label: 'Contact person', sort: 'owner' },
     { label: 'Email', className: 'hidden xl:table-cell' },
     { label: 'Applied', className: 'hidden lg:table-cell', sort: 'created', desc: true },
     { label: 'Action' },
 ]
-const filters = [dateFilter]
+const filters = [{ name: 'trial', label: 'On trial or not', options: [{ value: 'yes', label: 'On trial' }, { value: 'no', label: 'Offline' }] }, dateFilter]
 
 export default function AdminApprove() {
 
@@ -48,6 +50,7 @@ export default function AdminApprove() {
                             </div>
                         </td>
                         <td className="px-4 py-3"><StatusPill value={store.status} /></td>
+                        <td className="whitespace-nowrap px-4 py-3">{onTrial(store) ? <span className="text-slate-800">Live, {trialLeft(store)} left</span> : store.trialEndsAt ? 'Ended, offline' : 'No trial, offline'}</td>
                         <td className="px-4 py-3">
                             <div className="flex items-center gap-2">
                                 <Avatar src={store.user.image} name={store.user.name} size={24} />

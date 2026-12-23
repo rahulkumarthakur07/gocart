@@ -19,12 +19,12 @@ router.post(
 
     const productId = req.body.productId ? String(req.body.productId) : null
     const product = productId && (await prisma.product.findFirst({
-      where: { id: productId, published: true, store: liveStoreWhere },
+      where: { id: productId, published: true, store: liveStoreWhere() },
       select: { storeId: true },
     }))
     const store = productId
       ? product && { id: product.storeId }
-      : await prisma.store.findFirst({ where: { id: String(req.body.storeId ?? ''), ...liveStoreWhere }, select: { id: true } })
+      : await prisma.store.findFirst({ where: { id: String(req.body.storeId ?? ''), ...liveStoreWhere() }, select: { id: true } })
     if (!store) throw new AppError(404, 'Page not found')
 
     const worksHere = [req.user?.store?.id, req.user?.staff?.store.id].includes(store.id)

@@ -7,6 +7,7 @@ import {
   publicStoreSelect,
   serializeProduct,
   serializeStore,
+  trialEnd,
 } from '../lib/catalog.js'
 import { currencySelect, getDefaultCurrency, lockActiveCurrency } from '../lib/currency.js'
 import { STARTER_PLAN_ID } from '../lib/plan-catalog.js'
@@ -27,7 +28,7 @@ router.get(
   '/',
   asyncHandler(async (_req, res) => {
     const stores = await prisma.store.findMany({
-      where: liveStoreWhere,
+      where: liveStoreWhere(),
       select: publicStoreSelect,
       orderBy: { createdAt: 'desc' },
     })
@@ -96,6 +97,8 @@ router.post(
         create: {
           ...data,
           userId: req.user.id,
+          // Not renewed by applying again.
+          trialEndsAt: trialEnd(),
           currencyId: await lockActiveCurrency(tx, code),
           subscription: { create: { planId: STARTER_PLAN_ID } },
         },
@@ -119,7 +122,7 @@ router.post(
   '/:slug/subscribe',
   asyncHandler(async (req, res) => {
     const address = email(req.body.email).toLowerCase()
-    const store = await prisma.store.findFirst({ where: { username: req.params.slug.toLowerCase(), ...liveStoreWhere }, select: { id: true } })
+    const store = await prisma.store.findFirst({ where: { username: req.params.slug.toLowerCase(), ...liveStoreWhere() }, select: { id: true } })
     if (!store) throw new AppError(404, 'Store not found')
     await prisma.storeSubscriber.createMany({ data: { storeId: store.id, email: address }, skipDuplicates: true })
     res.status(201).json({ ok: true })
@@ -130,7 +133,7 @@ router.get(
   '/:slug',
   asyncHandler(async (req, res) => {
     const store = await prisma.store.findFirst({
-      where: { username: req.params.slug.toLowerCase(), ...liveStoreWhere },
+      where: { username: req.params.slug.toLowerCase(), ...liveStoreWhere() },
       select: {
         ...publicStoreSelect,
         Product: {

@@ -803,12 +803,52 @@ test('store application: validate, reject, resubmit, approve', async () => {
   const made = await apply({ username: 'New-Shop' })
   assert.deepEqual([made.status, made.data.username, made.data.status], [201, 'new-shop', 'pending'])
   assert.equal((await apply()).status, 409)
-  assert.equal((await call('GET', '/api/vendor/products', { token: customer })).status, 403)
+
+  // Open for three days without an approval, to shoppers too.
+  const id = made.data.id
+  const vendor = (method, path, body) => call(method, `/api/vendor/${path}`, { token: customer, body })
+  const days = (new Date(made.data.trialEndsAt) - Date.now()) / 86400000
+  assert.ok(days > 2.99 && days <= 3, String(days))
+  const item = (await vendor('POST', 'products', product({ name: 'Trial item' }))).data
+  const page = async () => (await call('GET', '/api/stores/new-shop')).status
+  const listed = async () => (await call('GET', '/api/products?store=new-shop')).data.length
+  const open = async () => [(await vendor('GET', 'products')).status, await page(), (await call('GET', `/api/products/${item.id}`)).status, await listed()]
+  assert.deepEqual(await open(), [200, 200, 200, 1])
+  assert.ok(!('trialEndsAt' in (await call('GET', '/api/stores/new-shop')).data))
+  assert.ok(!('trialEndsAt' in (await call('GET', `/api/products/${item.id}`)).data.store))
+  assert.equal((await call('POST', '/api/cart/items', { token: happy, body: { productId: item.id } })).status, 200)
+  const waiting = async (trial) => (await call('GET', `/api/admin/stores/pending?trial=${trial}&page=1`, { token: admin })).data.items.map((s) => s.username)
+  assert.deepEqual([(await waiting('yes')).includes('new-shop'), (await waiting('no')).includes('new-shop')], [true, false])
+
+  // Then it is offline until an admin approves it. What it has stays.
+  await prisma.store.update({ where: { id }, data: { trialEndsAt: new Date(Date.now() - 1000) } })
+  assert.deepEqual(await open(), [403, 404, 404, 0])
+  assert.match((await vendor('GET', 'products')).data.error, /trial has ended/)
+  assert.equal((await call('POST', '/api/cart/items', { token: happy, body: { productId: item.id } })).status, 404)
+  assert.deepEqual((await waiting('no')).sort(), ['new-shop', 'pending-gadgets'])
+  // The admin's product filter agrees, also for a store that never had a trial.
+  const count = async (query) => (await call('GET', `/api/admin/products?${query}`, { token: admin })).data
+  for (const trialEndsAt of [new Date(Date.now() - 1000), null]) {
+    await prisma.store.update({ where: { id }, data: { trialEndsAt } })
+    const everything = await count('')
+    assert.equal((await count('status=offline&page=1')).total, everything.filter((p) => p.published && !p.isLive).length)
+    assert.equal((await count('status=live&page=1')).total, everything.filter((p) => p.isLive).length)
+  }
+  await call('PUT', '/api/cart', { token: happy, body: { cart: {} } })
+  await prisma.store.update({ where: { id }, data: { trialEndsAt: new Date(Date.now() + 86400000) } })
+  assert.deepEqual(await open(), [200, 200, 200, 1])
+
+  // A rejection closes it at once, and applying again does not start another trial.
   const decide = (status) => call('PATCH', `/api/admin/stores/${made.data.id}/status`, { token: admin, body: { status } })
   await decide('rejected')
-  assert.equal((await apply({ name: 'Better' })).data.status, 'pending')
+  assert.deepEqual(await open(), [403, 404, 404, 0])
+  const again = await apply({ name: 'Better' })
+  assert.deepEqual([again.data.status, again.data.trialEndsAt], ['pending', null])
+  assert.deepEqual(await open(), [403, 404, 404, 0])
   await decide('approved')
   assert.equal((await call('GET', '/api/stores/new-shop')).data.name, 'Better')
+  assert.deepEqual(await open(), [200, 200, 200, 1])
+  await prisma.product.delete({ where: { id: item.id } })
   assert.equal((await call('GET', '/api/vendor/billing', { token: customer })).data.plan.id, 'starter')
 })
 

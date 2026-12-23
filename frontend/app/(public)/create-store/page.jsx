@@ -7,6 +7,7 @@ import { useNavigate } from "@/lib/navigation"
 import { api } from "@/lib/api"
 import { getToken } from "@/lib/auth-client"
 import { thumbUrl } from "@/lib/images"
+import { isOpen, onTrial, TRIAL_DAYS, trialEnd } from "@/lib/store-status"
 import { uploadImage } from "@/lib/upload"
 import { useImageCropper } from "@/components/ImageCropper"
 import Loading from "@/components/Loading"
@@ -19,6 +20,8 @@ export default function CreateStore() {
     const [status, setStatus] = useState("")
     const [loading, setLoading] = useState(true)
     const [message, setMessage] = useState("")
+    // The store can be used now, so its dashboard opens.
+    const [open, setOpen] = useState(false)
 
     const [storeInfo, setStoreInfo] = useState({
         name: "",
@@ -43,6 +46,15 @@ export default function CreateStore() {
         if (cropped) setStoreInfo((info) => ({ ...info, image: cropped }))
     }
 
+    const showStore = (store) => {
+        setStatus(store.status)
+        setOpen(isOpen(store))
+        setAlreadySubmitted(true)
+        if (onTrial(store)) setMessage(`Your store is open. You can use it until ${trialEnd(store)} without approval. After that it goes offline until an admin approves it.`)
+        else if (store.status === 'pending') setMessage(`${store.trialEndsAt ? 'Your trial has ended. ' : ''}Your store is waiting for admin approval. You can open your dashboard once it is approved.`)
+        else setMessage(store.isActive ? 'Your store is live.' : 'Your store has been disabled by an admin.')
+    }
+
     const fetchSellerStatus = async () => {
         if (!getToken()) {
             navigate('/login?next=/create-store', { replace: true })
@@ -50,16 +62,13 @@ export default function CreateStore() {
         }
         try {
             const store = await api('/api/stores/me')
-            setStatus(store.status)
             if (store.status === 'rejected') {
+                setStatus(store.status)
                 // Let them correct the details and apply again
                 const { name, username, description, email, contact, address, logo } = store
                 setStoreInfo({ name, username, description, email, contact, address, logo, image: "" })
             } else {
-                setAlreadySubmitted(true)
-                setMessage(store.status !== 'approved'
-                    ? 'Your store application is waiting for admin review. You can open your dashboard once it is approved.'
-                    : store.isActive ? 'Your store is live.' : 'Your store has been disabled by an admin.')
+                showStore(store)
             }
         } catch (error) {
             // 404 means no application yet, so show the form
@@ -71,13 +80,10 @@ export default function CreateStore() {
     const onSubmitHandler = async (e) => {
         e.preventDefault()
         const { image, logo, ...details } = storeInfo
-        await api('/api/stores', {
+        showStore(await api('/api/stores', {
             method: 'POST',
             body: { ...details, logo: image ? await uploadImage(image) : logo },
-        })
-        setStatus('pending')
-        setAlreadySubmitted(true)
-        setMessage('Your store application is waiting for admin review. You can open your dashboard once it is approved.')
+        }))
     }
 
     useEffect(() => {
@@ -85,21 +91,21 @@ export default function CreateStore() {
     }, [])
 
     useEffect(() => {
-        if (status !== 'approved') return
+        if (!open) return
         const timer = setTimeout(() => navigate('/store', { replace: true }), 5000)
         return () => clearTimeout(timer)
-    }, [status, navigate])
+    }, [open, navigate])
 
     return !loading ? (
         <>
             {!alreadySubmitted ? (
                 <div className="mx-6 min-h-[70vh] my-16">
-                    <form onSubmit={e => toast.promise(onSubmitHandler(e), { loading: "Submitting data...", success: "Application submitted", error: (error) => error.message })} className="max-w-7xl mx-auto flex flex-col items-start gap-3 text-slate-500">
+                    <form onSubmit={e => toast.promise(onSubmitHandler(e), { loading: "Submitting data...", success: status === "rejected" ? "Application submitted" : "Store created", error: (error) => error.message })} className="max-w-7xl mx-auto flex flex-col items-start gap-3 text-slate-500">
                         {/* Title */}
                         <div>
                             <h1 className="text-3xl ">Add Your <span className="text-slate-800 font-medium">Store</span></h1>
-                            <p className="max-w-lg">To become a seller on Yetiwize, submit your store details for review. Your store will be activated after admin verification.</p>
-                            {status === "rejected" && <p className="max-w-lg mt-3 text-red-500">Your last application was rejected. Correct the details and submit it again.</p>}
+                            <p className="max-w-lg">Submit your store details and start right away. You can use your store for {TRIAL_DAYS} days without approval. After that it goes offline until an admin approves it.</p>
+                            {status === "rejected" && <p className="max-w-lg mt-3 text-red-500">Your last application was rejected. Correct the details and submit it again. Your store opens once an admin approves it.</p>}
                         </div>
 
                         <label className="mt-10 cursor-pointer">
@@ -134,7 +140,7 @@ export default function CreateStore() {
             ) : (
                 <div className="min-h-[80vh] flex flex-col items-center justify-center">
                     <p className="sm:text-2xl lg:text-3xl mx-5 font-semibold text-slate-500 text-center max-w-2xl">{message}</p>
-                    {status === "approved" && <p className="mt-5 text-slate-400">redirecting to dashboard in <span className="font-semibold">5 seconds</span></p>}
+                    {open && <p className="mt-5 text-slate-400">redirecting to dashboard in <span className="font-semibold">5 seconds</span></p>}
                 </div>
             )}
         </>

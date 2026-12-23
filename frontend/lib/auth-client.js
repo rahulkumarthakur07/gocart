@@ -1,4 +1,5 @@
 import { api } from './api'
+import { isOpen } from './store-status'
 
 const TOKEN_KEY = 'gocart_token'
 const USER_KEY = 'gocart_user'
@@ -72,7 +73,7 @@ export function redirectAfterAuth(user, navigate) {
         return
     }
     const store = user?.role === 'VENDOR' ? user.store : user?.staff?.store
-    if (store?.status === 'approved' && store.isActive) {
+    if (isOpen(store)) {
         navigate('/store')
         return
     }

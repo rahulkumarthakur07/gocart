@@ -357,6 +357,8 @@ model Store {
   address     String
   status      String   @default("pending")
   isActive    Boolean  @default(false)
+  // A pending store is open until then. Set once, with the first application.
+  trialEndsAt DateTime?
   logo        String
   email       String
   contact     String

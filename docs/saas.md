@@ -17,6 +17,14 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - Unpublished products count towards the product limit. Paused and ended offers do not count towards the offer limit.
 - `User.isPlus` is a shopper membership for member coupons. It has nothing to do with these plans.
 
+## New stores and the trial
+
+- A new store opens as soon as the owner sends the form at `/create-store`. For 3 days (`TRIAL_DAYS` in `backend/src/lib/catalog.js`, and in `frontend/lib/store-status.js` for the texts) it works like any other: dashboard, public page, orders.
+- It is still `pending`, with `Store.trialEndsAt`. An admin sees it at `/admin/approve` with the time that is left, and can approve or reject it at any moment.
+- Without an approval by then, the store page, its products and its dashboard are closed. Nothing is deleted, and approving opens everything again. No job has to run: every request checks the time (`isLiveStore`, `liveStoreWhere()`).
+- While it is closed nobody can handle orders placed during the trial, except that shoppers can still cancel. An admin should decide before the trial ends.
+- Rejecting closes the store at once. Applying again does not start a new trial. Stores that were waiting before the `store_trial` migration have none either.
+
 ## Store templates
 
 - A template is a page made of sections, stored as JSON. `backend/src/lib/site-blocks.js` lists the section types and their fields, and rejects anything else. `frontend/components/site/StoreSite.jsx` draws them, so a new type needs both. Products, prices, offers and contact details are not part of the page: they are read when it is shown.

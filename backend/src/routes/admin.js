@@ -4,7 +4,7 @@ import { AppError, asyncHandler, requireFields } from '../lib/http.js'
 import { requireAdmin } from '../middleware/auth.js'
 import { encryptSecret } from '../lib/secret.js'
 import { currencySelect, getDefaultCurrency, orderCurrencySelect, roundMoney, serializeOrder } from '../lib/currency.js'
-import { isLiveStore, liveStoreWhere, serializeVendorProduct } from '../lib/catalog.js'
+import { closedStoreWhere, isLiveStore, liveStoreWhere, serializeVendorProduct, trialWhere } from '../lib/catalog.js'
 import { isOfferLive } from '../lib/pricing.js'
 import { getSubscription, isLapsed, periodEndFrom, withStoreLock } from '../lib/plans.js'
 import { listCustomers } from '../lib/customers.js'
@@ -111,8 +111,9 @@ router.get(
       args: { include: storeInclude },
       where: { status: 'pending' },
       search: storeSearch,
+      filters: { trial: yesNo(trialWhere(true), trialWhere(false)) },
       dates: 'createdAt',
-      sorts: byStore,
+      sorts: { ...byStore, trial: (dir) => ({ trialEndsAt: { sort: dir, nulls: 'last' } }) },
       sort: ['created', 'desc'],
     })
   }),
@@ -131,6 +132,8 @@ router.patch(
       data: {
         status,
         isActive: status === 'approved',
+        // A rejected store closes at once, and stays closed when they apply again.
+        ...(status === 'rejected' && { trialEndsAt: null }),
       },
       include: storeInclude,
     })
@@ -184,7 +187,7 @@ router.get(
       args: {
         include: {
           store: {
-            select: { id: true, name: true, username: true, status: true, isActive: true, currency: { select: currencySelect } },
+            select: { id: true, name: true, username: true, status: true, isActive: true, trialEndsAt: true, currency: { select: currencySelect } },
           },
         },
       },
@@ -193,8 +196,8 @@ router.get(
         stock: byStock,
         category: (category) => ({ category }),
         status: (value) => ({
-          live: { published: true, store: liveStoreWhere },
-          offline: { published: true, NOT: { store: liveStoreWhere } },
+          live: { published: true, store: liveStoreWhere() },
+          offline: { published: true, store: closedStoreWhere() },
           unpublished: { published: false },
         })[value],
       },

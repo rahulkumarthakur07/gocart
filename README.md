@@ -104,7 +104,7 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 | Route | What it is |
 |---|---|
-| `/`, `/shop`, `/product/[productId]` | Marketplace, live approved stores only. `/shop?category=...` filters by category |
+| `/`, `/shop`, `/product/[productId]` | Marketplace, live stores only: approved, or in their 3-day trial. `/shop?category=...` filters by category |
 | `/b/[slug]` | Public store page, e.g. `/b/happyshop`. `/shop/[username]` redirects here |
 | `/cart` | Cart and checkout |
 | `/orders`, `/addresses`, `/reviews`, `/profile` | The shopper's account, signed in only |

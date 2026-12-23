@@ -6,6 +6,7 @@ import { ArrowRightIcon, ChartNoAxesColumnIcon, CircleDollarSignIcon, CircleUser
 import DashboardShell, { isActive } from "../dashboard/DashboardShell"
 import { fetchCurrentUser, getStoredUser, getToken, loginPath } from "@/lib/auth-client"
 import { isStaff, permissionNames } from "@/lib/permissions"
+import { isOpen, onTrial, trialEnd, trialLeft } from "@/lib/store-status"
 import { usePathname, useRouter } from "next/navigation"
 
 // `needs` lists the permissions that open a page to staff; any one is enough. Without it
@@ -34,11 +35,9 @@ const staffLinks = (staff) => [
     profileLink,
 ]
 
-const isOpen = (store) => store?.status === 'approved' && store.isActive
-
 const blockedMessage = (store) => {
     if (!store) return 'You do not have a store yet'
-    if (store.status === 'pending') return 'Your store is waiting for admin approval'
+    if (store.status === 'pending') return store.trialEndsAt ? 'Your trial has ended. Your store is offline until an admin approves it' : 'Your store is waiting for admin approval'
     if (store.status === 'rejected') return 'Your store application was rejected'
     return 'Your store has been disabled by an admin'
 }
@@ -101,6 +100,11 @@ const StoreLayout = ({ children }) => {
                 image: storeInfo?.logo,
             }}
         >
+            {onTrial(storeInfo) && (
+                <p className="mb-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-600">
+                    Trial: {trialLeft(storeInfo)} left. An admin has to approve your store by {trialEnd(storeInfo)}. After that it goes offline until it is approved.
+                </p>
+            )}
             {/* Permissions that changed since the last visit: the page starts again with them. */}
             {allowed ? <Fragment key={String(staffUser?.staff.permissions)}>{children}</Fragment> : <p className="py-20 text-center text-slate-400">You do not have access to this page</p>}
         </DashboardShell>
