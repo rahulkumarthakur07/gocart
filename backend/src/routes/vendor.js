@@ -25,7 +25,9 @@ import {
   requestIntegration,
 } from '../lib/integrations.js'
 import { allows, can, ownerOnly, parseStaffAccess, PERMISSIONS, ROLE_PERMISSIONS } from '../lib/staff.js'
-import { bool, date, email, image, integer, money, text } from '../lib/validate.js'
+import { daySeries, periodStart, storeTraffic, visitorsPerDay } from '../lib/analytics.js'
+import { optionLabel, optionsInclude, parseDetails, parseOptions, saveProduct } from '../lib/variants.js'
+import { bool, date, email, image, imageList, integer, money, text } from '../lib/validate.js'
 import { requireVendorStore } from '../middleware/auth.js'
 
 const router = Router()
@@ -63,22 +65,28 @@ function parseProduct({ body, store }, existing) {
   }
   if (body.sku !== undefined) data.sku = String(body.sku ?? '').trim().slice(0, 60) || null
   if (body.published !== undefined) data.published = bool(body.published, 'published')
-  if (body.images !== undefined) {
-    if (!Array.isArray(body.images) || body.images.length > 4) {
-      throw new AppError(400, 'A product can have up to 4 images')
-    }
-    data.images = body.images.map((value) => image(value))
-  }
+  if (body.images !== undefined) data.images = imageList(body.images, 'A product')
+  if (body.details !== undefined) data.details = parseDetails(body.details)
   if ((data.price ?? existing?.price) > (data.mrp ?? existing?.mrp)) {
     throw new AppError(400, 'Offer price cannot be higher than the actual price')
   }
   return data
 }
 
-async function assertCategory(name) {
-  if (name !== undefined && !(await prisma.category.findUnique({ where: { name } }))) {
-    throw new AppError(400, 'Choose a category from the list')
-  }
+// Sizes come from the product's category. A size the product already has may stay, even if an
+// admin took it off the list since. Puts the sizes in the category's order.
+async function assertCategory(data, options, existing) {
+  if (data.category === undefined && !options.sizes) return
+  const category = await prisma.category.findUnique({ where: { name: data.category ?? existing.category } })
+  if (!category) throw new AppError(400, 'Choose a category from the list')
+
+  const moved = category.name !== existing?.category
+  const kept = moved ? [] : (existing?.sizes ?? [])
+  const allowed = [...category.sizes, ...kept.filter((size) => !category.sizes.includes(size))]
+  const sizes = options.sizes ?? existing?.sizes ?? []
+  const wrong = sizes.find((size) => !allowed.includes(size))
+  if (wrong) throw new AppError(400, `${category.name} has no size ${wrong}`)
+  if (options.sizes) options.sizes = allowed.filter((size) => sizes.includes(size))
 }
 
 async function findOwned(model, req, label) {
@@ -89,24 +97,10 @@ async function findOwned(model, req, label) {
   return record
 }
 
-// Saves a product and records the stock change, if any. The row stays locked in between,
-// so a sale at the same moment cannot make the recorded change wrong.
-function saveProduct(id, data, adjust = 0) {
-  return prisma.$transaction(async (tx) => {
-    const [current] = await tx.$queryRaw`SELECT "quantity" FROM "Product" WHERE "id" = ${id} FOR UPDATE`
-    if (!current) throw new AppError(404, 'Product not found')
-    const quantity = (data.quantity ?? current.quantity) + adjust
-    if (quantity < 0) throw new AppError(409, 'Stock cannot go below 0')
+const inTransaction = (fn) => prisma.$transaction(fn, { maxWait: 10_000, timeout: 20_000 })
 
-    const product = await tx.product.update({ where: { id }, data: { ...data, quantity } })
-    if (quantity !== current.quantity) {
-      await tx.stockMovement.create({
-        data: { productId: id, type: 'ADJUSTMENT', change: quantity - current.quantity, quantityAfter: quantity },
-      })
-    }
-    return product
-  })
-}
+// Visitors and orders of the last 30 days, for the dashboard cards.
+const DASHBOARD_DAYS = 30
 
 // Open to all staff, but a part they have no permission for is null.
 router.get(
@@ -116,7 +110,8 @@ router.get(
     const storeId = req.store.id
     const owner = !req.staff
     const seesProducts = allows(req, 'products.read', 'inventory.read')
-    const [products, totalOrders, revenue, otherCurrencyOrders, ratings, plan] = await Promise.all([
+    const seesOrders = allows(req, 'orders.read')
+    const [products, totalOrders, revenue, otherCurrencyOrders, ratings, plan, traffic] = await Promise.all([
       prisma.product.findMany({
         where: { storeId },
         select: { id: true, name: true, quantity: true, lowStockThreshold: true, published: true },
@@ -134,12 +129,14 @@ router.get(
         orderBy: { createdAt: 'desc' },
       }),
       getEffectivePlan(storeId),
+      seesOrders ? storeTraffic(storeId, periodStart(DASHBOARD_DAYS)) : null,
     ])
     const low = products.filter((p) => p.quantity <= p.lowStockThreshold)
 
     res.json({
       totalProducts: seesProducts ? products.length : null,
-      totalOrders: allows(req, 'orders.read') ? totalOrders : null,
+      totalOrders: seesOrders ? totalOrders : null,
+      traffic: traffic && { days: DASHBOARD_DAYS, ...traffic },
       totalEarnings: owner ? roundMoney(revenue._sum.total, req.store.currency.decimalPlaces) : null,
       otherCurrencyOrders: owner ? otherCurrencyOrders : null,
       currency: req.store.currency,
@@ -204,9 +201,80 @@ router.get(
   }),
 )
 
+// Visitors and orders, for everyone who may see orders. Sales figures are for the owner only.
+// The daily orders and sales need the plan's sales reports, the best sellers its advanced
+// reports; without them they are null.
+router.get(
+  '/analytics',
+  can('orders.read'),
+  asyncHandler(async (req, res) => {
+    const days = integer(req.query.days ?? 30, 'days', { min: 1, max: 90 })
+    const storeId = req.store.id
+    const { currency } = req.store
+    const owner = !req.staff
+    const since = periodStart(days)
+    const plan = await getEffectivePlan(storeId)
+    const [traffic, daily, orders] = await Promise.all([
+      storeTraffic(storeId, since),
+      visitorsPerDay(storeId, since),
+      plan.salesReports
+        ? prisma.order.findMany({
+            where: { storeId, status: { not: 'CANCELLED' }, createdAt: { gte: since } },
+            select: {
+              createdAt: true,
+              total: true,
+              currencyCode: true,
+              orderItems: {
+                select: { productId: true, quantity: true, price: true, product: { select: { name: true, images: true } } },
+              },
+            },
+          })
+        : [],
+    ])
+
+    const series = daySeries(since)
+    const products = new Map()
+    let otherCurrencyOrders = 0
+    for (const { day, visitors } of daily) {
+      const row = series.get(day.toISOString().slice(0, 10))
+      if (row) row.visitors = visitors
+    }
+    for (const order of orders) {
+      const counted = order.currencyCode === currency.code
+      if (!counted) otherCurrencyOrders += 1
+      const row = series.get(order.createdAt.toISOString().slice(0, 10))
+      if (row) {
+        row.orders += 1
+        if (counted) row.sales = roundMoney(row.sales + order.total, currency.decimalPlaces)
+      }
+      for (const { productId, quantity, price, product } of order.orderItems) {
+        const entry = products.get(productId) || { id: productId, name: product.name, image: product.images[0] ?? null, units: 0, sales: 0 }
+        entry.units += quantity
+        if (counted) entry.sales = roundMoney(entry.sales + price * quantity, currency.decimalPlaces)
+        products.set(productId, entry)
+      }
+    }
+    const visible = ({ sales, ...rest }) => ({ ...rest, sales: owner ? sales : null })
+
+    res.json({
+      days,
+      currency,
+      features: { salesReports: plan.salesReports, advancedReports: plan.advancedReports },
+      ...traffic,
+      otherCurrencyOrders: owner ? otherCurrencyOrders : null,
+      series: [...series.values()].map((row) =>
+        plan.salesReports ? visible(row) : { date: row.date, visitors: row.visitors, orders: null, sales: null }),
+      topProducts: plan.advancedReports
+        ? [...products.values()].sort((a, b) => b.units - a.units || b.sales - a.sales).slice(0, 5).map(visible)
+        : null,
+    })
+  }),
+)
+
 const listProducts = asyncHandler(async (req, res) => {
   const products = await prisma.product.findMany({
     where: { storeId: req.store.id },
+    include: optionsInclude,
     orderBy: { createdAt: 'desc' },
   })
   res.json(products.map((product) => serializeVendorProduct(product, req.store.currency)))
@@ -218,20 +286,13 @@ router.post(
   '/products',
   can('products.write'),
   asyncHandler(async (req, res) => {
-    const data = parseProduct(req)
-    await assertCategory(data.category)
+    const { quantity, ...data } = parseProduct(req)
+    const options = parseOptions(req.body)
+    await assertCategory(data, options)
     const product = await withStoreLock(req.store.id, async (tx) => {
       await assertCanAddProduct(req.store.id, tx)
-      return tx.product.create({
-        data: {
-          images: [],
-          ...data,
-          storeId: req.store.id,
-          ...(data.quantity
-            ? { movements: { create: { type: 'ADJUSTMENT', change: data.quantity, quantityAfter: data.quantity } } }
-            : {}),
-        },
-      })
+      const { id } = await tx.product.create({ data: { images: [], ...data, storeId: req.store.id } })
+      return saveProduct(tx, id, { quantity }, { options })
     })
     res.status(201).json(serializeVendorProduct(product, req.store.currency))
   }),
@@ -243,12 +304,15 @@ router.patch(
   asyncHandler(async (req, res) => {
     const product = await findOwned('product', req, 'Product')
     const data = parseProduct(req, product)
-    const movesStock = ['quantity', 'lowStockThreshold'].some((key) => data[key] !== undefined && data[key] !== product[key])
-    if (movesStock && !allows(req, 'inventory.write')) {
+    const options = parseOptions(req.body)
+    const mayMoveStock = allows(req, 'inventory.write')
+    if (!mayMoveStock && data.lowStockThreshold !== undefined && data.lowStockThreshold !== product.lowStockThreshold) {
       throw new AppError(403, 'You do not have permission to change stock')
     }
-    await assertCategory(data.category)
-    const updated = await saveProduct(product.id, data)
+    await assertCategory(data, options, product)
+    // Like on the inventory route: adjust moves the count of a product without options.
+    const adjust = integer(req.body.adjust ?? 0, 'Adjustment', { min: -1_000_000 })
+    const updated = await inTransaction((tx) => saveProduct(tx, product.id, data, { options, adjust, mayMoveStock }))
     res.json(serializeVendorProduct(updated, req.store.currency))
   }),
 )
@@ -260,21 +324,25 @@ router.get(
   '/inventory/:id',
   can('inventory.read'),
   asyncHandler(async (req, res) => {
-    const product = await findOwned('product', req, 'Product')
+    const { id } = await findOwned('product', req, 'Product')
+    const product = await prisma.product.findUniqueOrThrow({ where: { id }, include: optionsInclude })
     const storeId = req.store.id
     const [items, movements, plan] = await Promise.all([
       prisma.orderItem.findMany({
         where: { productId: product.id, order: { storeId } },
         select: {
+          id: true,
           quantity: true,
           price: true,
+          color: true,
+          size: true,
           order: { select: { id: true, createdAt: true, status: true, user: { select: { name: true } }, ...orderCurrencySelect } },
         },
         orderBy: { order: { createdAt: 'desc' } },
       }),
       prisma.stockMovement.findMany({
         where: { productId: product.id, product: { storeId } },
-        select: { id: true, type: true, change: true, quantityAfter: true, orderId: true, createdAt: true },
+        select: { id: true, type: true, change: true, quantityAfter: true, variant: true, orderId: true, createdAt: true },
         orderBy: { id: 'desc' },
       }),
       getEffectivePlan(storeId),
@@ -283,10 +351,12 @@ router.get(
     res.json({
       product: serialized,
       lowStockAlert: plan.inventoryAlerts && serialized.lowStock,
-      sales: !allows(req, 'orders.read') ? null : items.map(({ quantity, price, order }) => ({
+      sales: !allows(req, 'orders.read') ? null : items.map(({ id: itemId, quantity, price, color, size, order }) => ({
+        id: itemId,
         orderId: order.id,
         createdAt: order.createdAt,
         customer: order.user.name,
+        variant: optionLabel(color, size),
         quantity,
         price,
         currency: serializeOrder(order).currency,
@@ -297,8 +367,9 @@ router.get(
   }),
 )
 
-// Sets an exact count ({ quantity }) or moves it ({ adjust }). Prefer adjust when
-// orders may be arriving at the same time.
+// Sets an exact count ({ quantity }) or moves it ({ adjust }). A product with colors or sizes
+// takes the same per option: { stock: [{ color, size, adjust }] }. Prefer adjust when orders
+// may be arriving at the same time.
 router.patch(
   '/inventory/:id',
   can('inventory.write'),
@@ -314,7 +385,9 @@ router.patch(
     } else if (req.body.quantity !== undefined) {
       data.quantity = integer(req.body.quantity, 'Quantity')
     }
-    res.json(serializeVendorProduct(await saveProduct(product.id, data, adjust), req.store.currency))
+    const { stock } = parseOptions({ stock: req.body.stock })
+    const updated = await inTransaction((tx) => saveProduct(tx, product.id, data, { options: { stock }, adjust }))
+    res.json(serializeVendorProduct(updated, req.store.currency))
   }),
 )
 
@@ -341,7 +414,7 @@ function orderFor(req, order) {
     status,
     createdAt,
     address,
-    orderItems: orderItems.map(({ productId, quantity, product }) => ({ productId, quantity, product: { name: product.name } })),
+    orderItems: orderItems.map(({ id, productId, quantity, color, size, product }) => ({ id, productId, quantity, color, size, product: { name: product.name } })),
   }
 }
 
@@ -355,6 +428,16 @@ router.get(
       orderBy: { createdAt: 'desc' },
     })
     res.json(orders.map((order) => orderFor(req, order)))
+  }),
+)
+
+router.get(
+  '/orders/:id',
+  can('orders.read', 'shipping.write'),
+  asyncHandler(async (req, res) => {
+    const order = await prisma.order.findFirst({ where: { id: req.params.id, storeId: req.store.id }, include: orderInclude })
+    if (!order) throw new AppError(404, 'Order not found')
+    res.json(orderFor(req, order))
   }),
 )
 
@@ -417,6 +500,28 @@ router.get(
         }))
         .sort((a, b) => b.lastOrderAt - a.lastOrderAt),
     )
+  }),
+)
+
+// One customer's latest orders here, and the phone number they gave with the last one. Both
+// come from orders, so they need orders.read and are null without it.
+router.get(
+  '/customers/:id',
+  can('customers.read'),
+  asyncHandler(async (req, res) => {
+    const orders = await prisma.order.findMany({
+      where: { userId: req.params.id, storeId: req.store.id },
+      select: { id: true, createdAt: true, status: true, total: true, address: true, ...orderCurrencySelect },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+    })
+    if (!orders.length) throw new AppError(404, 'Customer not found')
+    const seesOrders = allows(req, 'orders.read')
+    const { phone, city, country } = orders[0].address
+    res.json({
+      contact: seesOrders ? { phone, city, country } : null,
+      recentOrders: seesOrders ? orders.map(({ address, ...order }) => serializeOrder(order)) : null,
+    })
   }),
 )
 

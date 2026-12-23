@@ -99,6 +99,8 @@ model OtpCode {
 model Category {
   id        String   @id @default(cuid())
   name      String   @unique
+  // The sizes a product in this category can offer, in display order. Empty: no sizes.
+  sizes     String[] @default([])
   createdAt DateTime @default(now())
 
   products Product[]
@@ -123,15 +125,54 @@ model Product {
   lowStockThreshold Int     @default(5)
   published         Boolean @default(true)
 
+  // The sizes this product comes in. With colors or sizes there is one ProductVariant per
+  // combination, and quantity is their sum (see lib/variants.js).
+  sizes   String[] @default([])
+  // Short facts for the product page. The keys are in lib/variants.js.
+  details Json     @default("{}")
+
   store      Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
   listedIn   Category        @relation(fields: [category], references: [name], onDelete: Restrict, onUpdate: Cascade)
   orderItems OrderItem[]
   rating     Rating[]
   offers     Offer[]
   movements  StockMovement[]
+  colors     ProductColor[]
+  variants   ProductVariant[]
 
   @@unique([storeId, sku])
   @@index([category])
+}
+
+/// A color of a product, with its own images.
+model ProductColor {
+  id        String   @id @default(cuid())
+  productId String
+  name      String
+  hex       String
+  images    String[]
+  position  Int      @default(0)
+
+  product  Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variants ProductVariant[]
+
+  @@index([productId])
+}
+
+/// What a shopper buys when a product has colors, sizes or both, with its own stock. The
+/// database allows one per combination (see the product_options migration).
+model ProductVariant {
+  id        String  @id @default(cuid())
+  productId String
+  colorId   String?
+  size      String?
+  quantity  Int     @default(0)
+
+  product    Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  color      ProductColor? @relation(fields: [colorId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+
+  @@index([productId])
 }
 
 model Order {
@@ -169,6 +210,7 @@ model Order {
 }
 
 model OrderItem {
+  id        Int    @id @default(autoincrement())
   orderId   String
   productId String
   quantity  Int
@@ -178,10 +220,18 @@ model OrderItem {
   originalPrice Float?
   offer         Json?
 
-  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product Product @relation(fields: [productId], references: [id])
+  // What the shopper chose. color, size and image are copies, so they outlive the variant.
+  variantId String?
+  color     String?
+  size      String?
+  image     String?
 
-  @@id([orderId, productId])
+  order   Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product         @relation(fields: [productId], references: [id])
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([productId])
 }
 
 /// One change to Product.quantity. Written in the same transaction as the change, while
@@ -193,6 +243,8 @@ model StockMovement {
   type          StockMovementType
   change        Int
   quantityAfter Int
+  // The color and size that changed, such as "Red / M". quantityAfter is the whole product.
+  variant       String?
   createdAt     DateTime          @default(now())
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
@@ -310,6 +362,7 @@ model Store {
   subscription  Subscription?
   staff         StaffMember[]
   integrations  StoreIntegration[]
+  visits        StoreVisit[]
   smtp          StoreSmtp?
   user          User          @relation(fields: [userId], references: [id])
   currency      Currency      @relation(fields: [currencyId], references: [id])
@@ -349,15 +402,29 @@ model StoreSmtp {
   store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
 }
 
+/// One visitor who saw a store page (no productId) or a product, counted once a day. visitorId
+/// is a random id kept in their browser. Nothing else about them is stored.
+model StoreVisit {
+  id        Int      @id @default(autoincrement())
+  storeId   String
+  productId String?
+  visitorId String
+  day       DateTime @db.Date
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, day])
+}
+
 /// Someone who works for a store without owning it, or an invite when userId is null.
 /// An account can be staff in one store only. The permission names are in lib/staff.js;
-/// role is the preset they started from.
+/// role is the preset they started from, or null when the owner picked them one by one.
 model StaffMember {
   id          String    @id @default(cuid())
   storeId     String
   userId      String?   @unique
   email       String
-  role        StaffRole
+  role        StaffRole?
   permissions String[]
   createdAt   DateTime  @default(now())
   joinedAt    DateTime?

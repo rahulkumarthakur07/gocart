@@ -307,13 +307,18 @@ async function main() {
     },
   ]
 
-  // The first ten are the ones the categories migration adds.
+  // The first ten are the ones the categories migration adds, Shoes and the sizes come from
+  // the product_options migration.
+  const SIZES = {
+    Clothing: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+    Shoes: ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46'],
+  }
   const categories = [
     'Electronics', 'Clothing', 'Home & Kitchen', 'Beauty & Health', 'Toys & Games',
-    'Sports & Outdoors', 'Books & Media', 'Food & Drink', 'Hobbies & Crafts', 'Others',
+    'Sports & Outdoors', 'Books & Media', 'Food & Drink', 'Hobbies & Crafts', 'Others', 'Shoes',
     ...products.map((product) => product.category),
   ]
-  await prisma.category.createMany({ data: [...new Set(categories)].map((name) => ({ name })) })
+  await prisma.category.createMany({ data: [...new Set(categories)].map((name) => ({ name, sizes: SIZES[name] || [] })) })
 
   const created = []
   for (const product of products) {

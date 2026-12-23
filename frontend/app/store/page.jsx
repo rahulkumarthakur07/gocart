@@ -9,7 +9,7 @@ import { formatMoney } from "@/lib/money"
 import { can, isStaff } from "@/lib/permissions"
 import DashboardPagination, { paginate } from "@/components/dashboard/DashboardPagination"
 import Loading from "@/components/Loading"
-import { CircleDollarSignIcon, PackageIcon, ShoppingBasketIcon, StarIcon, TagsIcon } from "lucide-react"
+import { ChartNoAxesColumnIcon, CircleDollarSignIcon, EyeIcon, PackageIcon, PercentIcon, ShoppingBasketIcon, StarIcon, TagsIcon, UsersIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
@@ -35,7 +35,7 @@ export default function Dashboard() {
     if (!dashboardData) return failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />
 
     const { lowStockProducts } = dashboardData
-    const { ratings } = dashboardData
+    const { ratings, traffic } = dashboardData
     const paged = paginate(ratings || [], page, 5)
     const owner = !isStaff(getStoredUser())
     // The API sends null for what this staff member may not see.
@@ -44,6 +44,12 @@ export default function Dashboard() {
         { title: 'Total Earnings', value: dashboardData.totalEarnings === null ? null : formatMoney(dashboardData.totalEarnings, dashboardData.currency), icon: CircleDollarSignIcon },
         { title: 'Total Orders', value: dashboardData.totalOrders, icon: TagsIcon },
         { title: 'Low Stock', value: dashboardData.lowStock, icon: PackageIcon },
+        ...(traffic ? [
+            { title: `Visitors (${traffic.days} days)`, value: traffic.visitors, icon: UsersIcon },
+            { title: `Product Views (${traffic.days} days)`, value: traffic.productViews, icon: EyeIcon },
+            { title: `Orders (${traffic.days} days)`, value: traffic.orders, icon: ChartNoAxesColumnIcon },
+            { title: 'Orders per 100 Visitors', value: traffic.conversion ?? '—', icon: PercentIcon },
+        ] : []),
     ].filter((card) => card.value !== null)
 
     return (

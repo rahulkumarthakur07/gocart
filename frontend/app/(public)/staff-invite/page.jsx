@@ -73,7 +73,7 @@ export default function StaffInvite() {
                             <Avatar src={invite.store.logo} name={invite.store.name} size={44} />
                             <div>
                                 <p className="text-base font-medium text-slate-800">{invite.store.name}</p>
-                                <p>Role: {roleNames[invite.role]}</p>
+                                {invite.role && <p>Role: {roleNames[invite.role]}</p>}
                             </div>
                         </div>
                         <p className="mt-4">You will be able to:</p>

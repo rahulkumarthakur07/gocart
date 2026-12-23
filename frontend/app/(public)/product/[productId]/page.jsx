@@ -3,6 +3,7 @@ import Loading from "@/components/Loading";
 import ProductDescription from "@/components/ProductDescription";
 import ProductDetails from "@/components/ProductDetails";
 import { api } from "@/lib/api";
+import { recordVisit } from "@/lib/visits";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -17,7 +18,11 @@ export default function Product() {
         setProduct(null);
         setMessage('');
         api(`/api/products/${productId}`)
-            .then((data) => current && setProduct(data))
+            .then((data) => {
+                if (!current) return;
+                setProduct(data);
+                recordVisit({ productId: data.id });
+            })
             .catch((error) => current && setMessage(error.status === 404 ? 'This product is not available' : 'Could not load this product'));
         scrollTo(0, 0)
         return () => { current = false };

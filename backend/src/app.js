@@ -20,6 +20,7 @@ import vendorRouter from './routes/vendor.js'
 import adminRouter from './routes/admin.js'
 import plansRouter from './routes/plans.js'
 import staffInvitesRouter from './routes/staff-invites.js'
+import visitsRouter from './routes/visits.js'
 import uploadsRouter, { uploadDir } from './routes/uploads.js'
 import { errorHandler, notFound } from './middleware/error.js'
 
@@ -61,6 +62,7 @@ app.get('/', (_req, res) => {
       plans: '/api/plans',
       staffInvites: '/api/staff-invites',
       uploads: '/api/uploads',
+      visits: '/api/visits',
       vendor: '/api/vendor',
       admin: '/api/admin',
       smtp: '/api/admin/smtp',
@@ -86,6 +88,7 @@ app.use('/api/coupons', couponsRouter)
 app.use('/api/plans', plansRouter)
 app.use('/api/staff-invites', staffInvitesRouter)
 app.use('/api/uploads', uploadsRouter)
+app.use('/api/visits', visitsRouter)
 app.use('/api/vendor', vendorRouter)
 app.use('/api/admin', adminRouter)
 

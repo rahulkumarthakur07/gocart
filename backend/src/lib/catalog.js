@@ -1,5 +1,6 @@
 import { currencySelect, fromMinor } from './currency.js'
 import { offerSnapshot, priceProduct } from './pricing.js'
+import { optionsInclude } from './variants.js'
 
 export const liveStoreWhere = {
   status: 'approved',
@@ -31,6 +32,7 @@ export const publicStoreSelect = {
 }
 
 export const productInclude = {
+  ...optionsInclude,
   store: { select: publicStoreSelect },
   rating: {
     select: {

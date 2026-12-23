@@ -6,6 +6,7 @@ import { useState } from "react";
 import RatingModal from "./RatingModal";
 import ProductImage from "./ProductImage";
 import { formatMoney } from "@/lib/money";
+import { optionText } from "@/lib/options";
 
 const OrderItem = ({ order, onCancel }) => {
 
@@ -23,21 +24,22 @@ const OrderItem = ({ order, onCancel }) => {
                                 <div className="w-20 aspect-square bg-slate-100 flex items-center justify-center rounded-md">
                                     <ProductImage
                                         className="h-14 w-auto"
-                                        src={item.product.images[0]}
+                                        src={item.image || item.product.images[0]}
                                         width={50}
                                         height={50}
                                     />
                                 </div>
                                 <div className="flex flex-col justify-center text-sm">
                                     <p className="font-medium text-slate-600 text-base">{item.product.name}</p>
+                                    {optionText(item) && <p>{optionText(item)}</p>}
                                     <p>{formatMoney(item.price, order.currency)} Qty : {item.quantity} </p>
                                     <p className="mb-1">{new Date(order.createdAt).toDateString()}</p>
                                     <div>
                                         {ratings.find(rating => order.id === rating.orderId && item.product.id === rating.productId)
                                             ? <Rating value={ratings.find(rating => order.id === rating.orderId && item.product.id === rating.productId).rating} />
-                                            : <button onClick={() => setRatingModal({ orderId: order.id, productId: item.product.id })} className={`text-green-500 hover:bg-green-50 transition ${order.status !== "DELIVERED" && 'hidden'}`}>Rate Product</button>
+                                            : <button onClick={() => setRatingModal({ orderId: order.id, productId: item.product.id, itemId: item.id })} className={`text-green-500 hover:bg-green-50 transition ${order.status !== "DELIVERED" && 'hidden'}`}>Rate Product</button>
                                         }</div>
-                                    {ratingModal?.productId === item.product.id && <RatingModal ratingModal={ratingModal} setRatingModal={setRatingModal} />}
+                                    {ratingModal?.itemId === item.id && <RatingModal ratingModal={ratingModal} setRatingModal={setRatingModal} />}
                                 </div>
                             </div>
                         ))}

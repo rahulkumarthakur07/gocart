@@ -30,10 +30,11 @@ const REQUIRES = {
   'reviews.reply': 'reviews.read',
 }
 
-// { role, permissions? }. A role without permissions brings its own.
+// { role?, permissions? }. A role without permissions brings its own. Without a role the
+// permissions are picked one by one, and role is null.
 export function parseStaffAccess(body, existing) {
-  const role = String(body.role ?? existing?.role ?? '').toUpperCase()
-  if (!Object.hasOwn(ROLE_PERMISSIONS, role)) {
+  const role = String((body.role === undefined ? existing?.role : body.role) ?? '').toUpperCase() || null
+  if (role && !Object.hasOwn(ROLE_PERMISSIONS, role)) {
     throw new AppError(400, 'Role must be MANAGER, INVENTORY, ORDERS or SUPPORT')
   }
   const unchanged = body.role === undefined && existing?.permissions

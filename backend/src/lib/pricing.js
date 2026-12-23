@@ -61,10 +61,12 @@ export function offerSnapshot(offer) {
     : null
 }
 
-// lines: [{ product, quantity }]. Returns one priced group per store.
+// lines: [{ product, quantity }]. Anything else on a line is passed on to the group's items.
+// Returns one priced group per store.
 export function priceLines(lines, offers, coupon) {
   const stores = new Map()
-  for (const { product, quantity } of lines) {
+  for (const line of lines) {
+    const { product, quantity } = line
     const priced = priceProduct(product, offers)
     const group = stores.get(product.storeId) || {
       storeId: product.storeId,
@@ -73,7 +75,7 @@ export function priceLines(lines, offers, coupon) {
       subtotalMinor: 0,
       offerDiscountMinor: 0,
     }
-    group.items.push({ product, quantity, ...priced })
+    group.items.push({ ...line, ...priced })
     group.subtotalMinor += priced.baseMinor * quantity
     group.offerDiscountMinor += (priced.baseMinor - priced.saleMinor) * quantity
     stores.set(product.storeId, group)

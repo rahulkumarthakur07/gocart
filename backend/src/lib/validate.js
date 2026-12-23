@@ -56,3 +56,8 @@ export function image(value, label = 'Image') {
   }
   return result
 }
+
+export function imageList(value, owner) {
+  if (!Array.isArray(value) || value.length > 4) throw new AppError(400, `${owner} can have up to 4 images`)
+  return value.map((entry) => image(entry))
+}

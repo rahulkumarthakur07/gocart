@@ -432,6 +432,7 @@ test('vendor customers, reviews and earnings cover their own store only', async 
 const STAFF_ACCESS = {
   'GET /dashboard': PERMISSIONS,
   'GET /reports': null,
+  'GET /analytics': ['orders.read'],
   'GET /products': ['products.read'],
   'POST /products': ['products.write'],
   'PATCH /products/:id': ['products.write'],
@@ -440,8 +441,10 @@ const STAFF_ACCESS = {
   'GET /inventory/:id': ['inventory.read'],
   'PATCH /inventory/:id': ['inventory.write'],
   'GET /orders': ['orders.read', 'shipping.write'],
+  'GET /orders/:id': ['orders.read', 'shipping.write'],
   'PATCH /orders/:id/status': ['orders.write', 'shipping.write'],
   'GET /customers': ['customers.read'],
+  'GET /customers/:id': ['customers.read'],
   'GET /reviews': ['reviews.read'],
   'PATCH /reviews/:id': ['reviews.reply'],
   'GET /earnings': null,
@@ -982,4 +985,197 @@ test('the storefront offer banner is public, and only an admin can change its te
     token: admin,
     body: { enabled: true, text: 'Get 20% OFF on Your First Order!', href: '/shop' },
   })
+})
+
+test('colors and sizes: each option has its own images and stock, and quantity is the sum', async () => {
+  const save = (method, path, body, token = happy) => call(method, `/api/vendor/${path}`, { token, body })
+  const red = { name: 'Red', hex: '#FF0000', images: ['/uploads/red-1.png', '/uploads/red-2.png'] }
+  const blue = { name: 'Blue', hex: '#0000ff', images: ['/uploads/blue-1.png'] }
+  const shirt = (over = {}) => save('POST', 'products', product({ name: 'Shirt', category: 'Clothing', quantity: undefined, ...over }))
+
+  assert.deepEqual((await call('GET', '/api/categories')).data.find((c) => c.name === 'Clothing').sizes, ['XS', 'S', 'M', 'L', 'XL', 'XXL'])
+  assert.equal((await shirt({ sizes: ['42'] })).status, 400, 'a shoe size')
+  assert.equal((await shirt({ category: 'Others', sizes: ['M'] })).status, 400, 'a category without sizes')
+  assert.equal((await shirt({ colors: [{ ...red, hex: 'red' }] })).status, 400)
+  assert.equal((await shirt({ colors: [red, { ...blue, name: 'RED' }] })).status, 400)
+  assert.equal((await shirt({ colors: [{ ...red, images: ['javascript:alert(1)'] }] })).status, 400)
+  assert.equal((await shirt({ sizes: ['M'], stock: [{ size: 'L', quantity: 1 }] })).status, 409)
+
+  const { status, data: made } = await shirt({
+    colors: [red, blue], sizes: ['L', 'M'], details: { brand: ' Yeti ', material: 'Cotton', weight: '', other: 'x' },
+    stock: [{ color: 'Red', size: 'M', quantity: 2 }, { color: 'red', size: 'L', quantity: 1 }, { color: 'Blue', size: 'M', quantity: 4 }],
+  })
+  assert.equal(status, 201)
+  assert.deepEqual([made.quantity, made.sizes, made.variants.length], [7, ['M', 'L'], 4])
+  assert.deepEqual(made.details, { brand: 'Yeti', material: 'Cotton' })
+  assert.deepEqual(made.images, ['/uploads/red-1.png'], 'borrows a color image for lists')
+
+  const shown = (await call('GET', `/api/products/${made.id}`)).data
+  assert.deepEqual(shown.colors.map((c) => [c.name, c.images.length]), [['Red', 2], ['Blue', 1]])
+  assert.deepEqual([shown.details.brand, shown.variants.length, shown.quantity], ['Yeti', 4, 7])
+
+  // Cart and checkout keep the choice.
+  const pick = (from, color, size) => from.variants.find((v) => v.size === size && v.colorId === from.colors.find((c) => c.name === color).id)
+  const [redM, blueM, blueL] = [pick(made, 'Red', 'M'), pick(made, 'Blue', 'M'), pick(made, 'Blue', 'L')]
+  const quote = async (cart) => (await call('POST', '/api/cart/quote', { body: { cart } })).data
+  const issue = async (key, n = 1) => (await quote({ [key]: n })).items[0].issue
+  assert.equal(await issue(made.id), 'choose_options')
+  assert.equal(await issue(`${made.id}:gone`), 'unavailable')
+  assert.equal(await issue(`${made.id}:${blueL.id}`), 'out_of_stock')
+  assert.equal(await issue(`${made.id}:${redM.id}`, 3), 'insufficient_stock')
+  assert.deepEqual((await quote({ [`${made.id}:${redM.id}:x`]: 1 })).items, [])
+  const cart = { [`${made.id}:${redM.id}`]: 2, [`${made.id}:${blueM.id}`]: 1, [lamp.id]: 1 }
+  await prisma.product.update({ where: { id: lamp.id }, data: { quantity: 5 } })
+  const both = await quote(cart)
+  assert.deepEqual(both.cart, cart)
+  assert.ok(both.canCheckout)
+  const line = both.items.find((i) => i.key === `${made.id}:${redM.id}`)
+  assert.deepEqual([line.id, line.variant.color, line.variant.size, line.variant.image, line.availableQuantity], [made.id, 'Red', 'M', '/uploads/red-1.png', 2])
+
+  await setCart({ [made.id]: 1 })
+  assert.match((await checkout()).data.error, /Choose a color or size/)
+  const add = (body) => call('POST', '/api/cart/items', { token: customer, body: { productId: made.id, ...body } })
+  await setCart({})
+  assert.equal((await add({})).status, 400)
+  assert.equal((await add({ variantId: redM.id, quantity: 3 })).status, 409)
+  assert.equal((await add({ variantId: redM.id })).data.items[0].variant.size, 'M')
+
+  await setCart(cart)
+  const placed = await checkout({ expectedTotal: both.total })
+  assert.equal(placed.status, 201)
+  const [order] = placed.data.orders
+  const chosen = order.orderItems.filter((i) => i.productId === made.id).map((i) => [i.color, i.size, i.quantity, i.image])
+  assert.deepEqual(chosen.sort(), [['Blue', 'M', 1, '/uploads/blue-1.png'], ['Red', 'M', 2, '/uploads/red-1.png']])
+  assert.equal(order.orderItems.find((i) => i.productId === lamp.id).color, null)
+
+  const detail = async () => (await call('GET', `/api/vendor/inventory/${made.id}`, { token: happy })).data
+  const consistent = async () => {
+    const { product: now, movements } = await detail()
+    if (now.variants.length) assert.equal(now.variants.reduce((n, v) => n + v.quantity, 0), now.quantity)
+    let running = 0
+    for (const m of [...movements].reverse()) assert.equal((running += m.change), m.quantityAfter)
+    assert.equal(running, now.quantity)
+    return now
+  }
+  assert.equal((await consistent()).quantity, 4)
+  const { sales } = await detail()
+  assert.deepEqual(sales.map((s) => s.variant).sort(), ['Blue / M', 'Red / M'])
+
+  // Stock is adjusted per option. The plain count is refused.
+  assert.equal((await save('PATCH', `inventory/${made.id}`, { adjust: 1 })).status, 400)
+  assert.equal((await save('PATCH', `inventory/${made.id}`, { stock: [{ color: 'Red', size: 'M', adjust: -1 }] })).status, 409)
+  assert.equal((await save('PATCH', `inventory/${made.id}`, { stock: [{ color: 'Red', size: 'M', adjust: 3 }] })).data.quantity, 7)
+  assert.equal((await save('PATCH', `inventory/${made.id}`, { stock: [] }, tech)).status, 404)
+
+  // Rename one color, remove the other: its variants and stock go, the renamed one's stay.
+  const colors = [{ ...red, id: pick(made, 'Red', 'M').colorId, name: 'Crimson' }]
+  const edited = (await save('PATCH', `products/${made.id}`, { colors })).data
+  assert.deepEqual([edited.colors.map((c) => c.name), edited.quantity, edited.variants.length], [['Crimson'], 4, 2])
+  assert.ok(edited.variants.some((v) => v.id === redM.id))
+  await consistent()
+
+  // Cancelling puts the kept option back, and leaves out the one that no longer exists.
+  assert.equal((await call('PATCH', `/api/orders/${order.id}/cancel`, { token: customer })).status, 200)
+  assert.equal((await consistent()).variants.find((v) => v.id === redM.id).quantity, 5)
+
+  // Another category without those sizes needs new sizes.
+  assert.equal((await save('PATCH', `products/${made.id}`, { category: 'Shoes' })).status, 400)
+  const plain = (await save('PATCH', `products/${made.id}`, { category: 'Shoes', colors: [], sizes: [] })).data
+  assert.deepEqual([plain.variants, plain.quantity], [[], 6])
+  await consistent()
+})
+
+test('the last unit of a size is sold once, and options need the stock permission', async () => {
+  const shoe = (await call('POST', '/api/vendor/products', {
+    token: happy, body: product({ name: 'Shoe', category: 'Shoes', quantity: undefined, sizes: ['41', '42'], stock: [{ size: '41', quantity: 1 }, { size: '42', quantity: 9 }] }),
+  })).data
+  const key = `${shoe.id}:${shoe.variants.find((v) => v.size === '41').id}`
+  const owner = await prisma.user.findUnique({ where: { email: 'happyshop@gocart.local' } })
+  const other = await prisma.address.findFirst({ where: { userId: owner.id } })
+  await setCart({ [key]: 1 })
+  await setCart({ [key]: 1 }, happy)
+  const race = await Promise.all([checkout(), checkout({ addressId: other.id }, happy)])
+  assert.deepEqual(race.map((r) => r.status).sort(), [201, 409])
+  assert.match(race.find((r) => r.status === 409).data.error, /Shoe \(41\) is out of stock/)
+  assert.equal(await stock(shoe.id), 9)
+  await setCart({}, happy)
+  await setCart({})
+
+  const staff = await login('staff@gocart.local', 'Staff123!')
+  const { id } = await prisma.staffMember.findFirst({ where: { email: 'staff@gocart.local' } })
+  const patch = (body) => call('PATCH', `/api/vendor/products/${shoe.id}`, { token: staff, body })
+  await prisma.staffMember.update({ where: { id }, data: { permissions: ['products.read', 'products.write'] } })
+  assert.equal((await patch({ sizes: ['41', '42', '43'] })).status, 200, 'an empty size moves no stock')
+  assert.equal((await patch({ sizes: ['41'] })).status, 403)
+  assert.equal((await patch({ stock: [{ size: '42', adjust: 1 }] })).status, 403)
+  assert.equal(await stock(shoe.id), 9)
+  await prisma.staffMember.update({ where: { id }, data: { permissions: ROLE_PERMISSIONS.ORDERS } })
+})
+
+test('staff can be invited without a role preset', async () => {
+  const store = await prisma.store.findUnique({ where: { username: 'happyshop' } })
+  const invite = (body) => call('POST', '/api/vendor/staff', { token: happy, body: { email: 'custom@gocart.local', ...body } })
+  assert.equal((await invite({})).status, 400, 'no role and no permissions')
+  const { status, data } = await invite({ role: '', permissions: ['orders.write'] })
+  assert.deepEqual([status, data.role, data.permissions, data.emailSent], [201, null, ['orders.read', 'orders.write'], false])
+  const edit = async (body) => (await call('PATCH', `/api/vendor/staff/${data.id}`, { token: happy, body })).data
+  assert.deepEqual([(await edit({ permissions: ['reviews.read'] })).role, (await edit({ role: 'SUPPORT' })).role], [null, 'SUPPORT'])
+  assert.equal((await edit({ role: null, permissions: ['reviews.read'] })).role, null)
+  await prisma.staffMember.deleteMany({ where: { storeId: store.id, email: 'custom@gocart.local' } })
+})
+
+test('analytics count real visits once a day, and hide sales from staff', async () => {
+  const store = await prisma.store.findUnique({ where: { username: 'happyshop' } })
+  const get = async (token = happy, path = 'analytics') => (await call('GET', `/api/vendor/${path}`, { token })).data
+  const visit = (visitorId, page, token) => call('POST', '/api/visits', { token, body: { visitorId, ...page } })
+  const [ann, bob] = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222']
+
+  const empty = await get()
+  assert.deepEqual([empty.visitors, empty.productViews, empty.conversion, empty.trackedSince], [0, 0, null, null])
+  assert.equal(empty.series.length, 30)
+
+  assert.equal((await visit('ann', { storeId: store.id })).status, 400)
+  assert.equal((await visit(ann, { storeId: 'none' })).status, 404)
+  await Promise.all([1, 2, 3].map(() => visit(ann, { storeId: store.id })))
+  await visit(ann, { productId: lamp.id })
+  await visit(bob, { productId: lamp.id }, customer)
+  await visit(bob, { productId: headphones.id }) // Tech Bazaar
+  await visit('33333333-3333-4333-8333-333333333333', { storeId: store.id }, happy) // the owner
+  const seen = await get()
+  assert.deepEqual([seen.visitors, seen.productVisitors, seen.productViews], [2, 2, 2])
+  assert.equal(seen.series.at(-1).visitors, 2)
+  const placed = await prisma.order.count({ where: { storeId: store.id, status: { not: 'CANCELLED' } } })
+  assert.deepEqual([seen.orders, seen.series.reduce((n, d) => n + d.orders, 0)], [placed, placed])
+  assert.equal((await get(happy, 'dashboard')).traffic.visitors, 2)
+  assert.equal((await get(happy, 'analytics?days=7')).series.length, 7)
+
+  // Best sellers come with advanced reports, daily orders with sales reports.
+  const subscription = await prisma.subscription.findUnique({ where: { storeId: store.id } })
+  const plan = (planId) => prisma.subscription.update({ where: { storeId: store.id }, data: { planId } })
+  assert.equal(seen.topProducts, null)
+  await plan('business')
+  const { topProducts } = await get()
+  assert.ok(topProducts.length && topProducts[0].units >= topProducts.at(-1).units && topProducts[0].sales > 0)
+  const staff = await login('staff@gocart.local', 'Staff123!')
+  const limited = await get(staff)
+  assert.deepEqual([limited.visitors, limited.topProducts[0].sales, limited.series.at(-1).sales], [2, null, null])
+  await plan('starter')
+  const starter = await get()
+  assert.deepEqual([starter.visitors, starter.series.at(-1).orders, starter.topProducts], [2, null, null])
+  await plan(subscription.planId)
+})
+
+test('a customer opens with their orders from this store only', async () => {
+  const { id } = await prisma.user.findUnique({ where: { email: 'customer@gocart.local' } })
+  const open = (token, who = id) => call('GET', `/api/vendor/customers/${who}`, { token })
+  const { data } = await open(happy)
+  const own = await prisma.order.findMany({ where: { userId: id, store: { username: 'happyshop' } }, select: { id: true } })
+  assert.ok(data.contact.phone && data.recentOrders.length <= 5)
+  assert.ok(data.recentOrders.every((order) => own.some((o) => o.id === order.id) && order.currency.code))
+  const techOnly = await prisma.user.findUnique({ where: { email: 'techonly@gocart.local' } })
+  assert.equal((await open(happy, techOnly.id)).status, 404)
+  const techOrder = await prisma.order.findFirst({ where: { store: { username: 'techbazaar' } } })
+  assert.equal((await call('GET', `/api/vendor/orders/${techOrder.id}`, { token: happy })).status, 404)
+  const { data: order } = await call('GET', `/api/vendor/orders/${own[0].id}`, { token: happy })
+  assert.ok(order.id === own[0].id && order.total >= 0 && order.address)
 })

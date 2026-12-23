@@ -2,9 +2,13 @@
 import Avatar from "@/components/Avatar"
 import ProductCard from "@/components/ProductCard"
 import { offerLabel } from "@/lib/money"
+import { recordVisit } from "@/lib/visits"
 import { MailIcon, MapPinIcon, PhoneIcon, StarIcon, TagIcon } from "lucide-react"
+import { useEffect } from "react"
 
 export default function StorePage({ store }) {
+
+    useEffect(() => recordVisit({ storeId: store.id }), [store.id])
 
     return (
         <div className="min-h-[70vh] mx-6">

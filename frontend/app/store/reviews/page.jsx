@@ -45,6 +45,15 @@ export default function StoreReviews() {
         setDraft(null)
     }
 
+    const products = [...new Map(reviews.map(({ product }) => [product.id, product.name]))]
+    const filters = [
+        { label: 'Any rating', options: [5, 4, 3, 2, 1].map((stars) => ({ label: stars === 1 ? '1 star' : `${stars} stars`, test: (review) => review.rating === stars })) },
+        { label: 'Any reply', options: [
+            { label: 'Not replied', test: (review) => !review.reply },
+            { label: 'Replied', test: (review) => Boolean(review.reply) },
+        ] },
+        ...(products.length > 1 ? [{ label: 'Any product', options: products.map(([id, name]) => ({ label: name, test: (review) => review.product.id === id })) }] : []),
+    ]
     const average = reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
 
     return (
@@ -57,7 +66,8 @@ export default function StoreReviews() {
                 items={reviews}
                 noun="reviews"
                 columns={columns}
-                empty="No reviews found"
+                empty="No reviews yet"
+                filters={filters}
                 searchText={(review) => [review.product.name, review.user.name, review.review].join(' ')}
                 renderRow={(review) => (
                     <tr key={review.id} className="border-t border-slate-100 hover:bg-slate-50/70">

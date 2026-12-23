@@ -7,6 +7,7 @@ import ProductImage from "@/components/ProductImage"
 import { api } from "@/lib/api"
 import { formatMoney } from "@/lib/money"
 import { notify } from "@/lib/notify"
+import { optionText } from "@/lib/options"
 import { can } from "@/lib/permissions"
 import DashboardPagination, { paginate } from "@/components/dashboard/DashboardPagination"
 import StatusPill from "@/components/dashboard/StatusPill"
@@ -171,7 +172,7 @@ export default function StoreOrders() {
                                 {selectedOrder.orderItems.map((item, i) => (
                                     <div key={i} className="flex items-center gap-4 border border-slate-100 shadow rounded p-2">
                                         <ProductImage
-                                            src={item.product.images?.[0]}
+                                            src={item.image || item.product.images?.[0]}
                                             alt={item.product?.name}
                                             width={64}
                                             height={64}
@@ -179,6 +180,7 @@ export default function StoreOrders() {
                                         />
                                         <div className="flex-1">
                                             <p className="text-slate-800">{item.product?.name}</p>
+                                            {optionText(item) && <p>{optionText(item)}</p>}
                                             <p>Qty: {item.quantity}</p>
                                             <p>Price: {formatMoney(item.price, selectedOrder.currency)}{item.offer && ` (${item.offer.name}, was ${formatMoney(item.originalPrice, selectedOrder.currency)})`}</p>
                                         </div>

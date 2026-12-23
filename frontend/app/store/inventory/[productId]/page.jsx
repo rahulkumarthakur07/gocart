@@ -2,14 +2,22 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import { ArrowLeftIcon, BellIcon, PackageIcon, ShoppingBagIcon, TriangleAlertIcon } from "lucide-react"
+import { ArrowLeftIcon, BellIcon, PackageIcon, PencilIcon, PrinterIcon, ShoppingBagIcon, TriangleAlertIcon } from "lucide-react"
 import Loading from "@/components/Loading"
 import ProductImage from "@/components/ProductImage"
+import InventoryDrawer from "@/components/store/InventoryDrawer"
+import IconButton from "@/components/dashboard/IconButton"
+import RowMenu from "@/components/dashboard/RowMenu"
 import StatCards from "@/components/dashboard/StatCards"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import { api } from "@/lib/api"
+import { getStoredUser } from "@/lib/auth-client"
 import { formatMoney } from "@/lib/money"
+import { can } from "@/lib/permissions"
+import { printOrder } from "@/lib/print-order"
+import { stockRows } from "@/components/store/StockFields"
+import toast from "react-hot-toast"
 
 const salesColumns = [
     { label: 'Date' },
@@ -18,6 +26,7 @@ const salesColumns = [
     { label: 'Quantity' },
     { label: 'Price' },
     { label: 'Status' },
+    { label: 'Action' },
 ]
 const stockColumns = [
     { label: 'Date' },
@@ -25,12 +34,25 @@ const stockColumns = [
     { label: 'Change' },
     { label: 'Stock after' },
     { label: 'Order ID' },
+    { label: 'Action' },
 ]
 const movementLabels = {
     ADJUSTMENT: 'Manual adjustment',
     SALE: 'Sale',
     CANCEL_RESTOCK: 'Cancelled order',
 }
+
+const orderStatuses = ['ORDER_PLACED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED']
+const statusLabel = (status) => status.charAt(0) + status.slice(1).replaceAll('_', ' ').toLowerCase()
+const dateFilter = { label: 'Date', date: (row) => row.createdAt }
+const salesFilters = [
+    { label: 'Any status', options: orderStatuses.map((status) => ({ label: statusLabel(status), test: (sale) => sale.status === status })) },
+    dateFilter,
+]
+const stockFilters = [
+    { label: 'Any type', options: Object.entries(movementLabels).map(([type, label]) => ({ label, test: (movement) => movement.type === type })) },
+    dateFilter,
+]
 
 const formatDate = (value) => new Date(value).toLocaleString()
 
@@ -40,9 +62,11 @@ export default function StoreInventoryProduct() {
     const [data, setData] = useState(null)
     const [failed, setFailed] = useState('')
 
-    useEffect(() => {
-        api(`/api/vendor/inventory/${productId}`).then(setData).catch((error) => setFailed(error.message))
-    }, [productId])
+    const [editing, setEditing] = useState(false)
+
+    const load = () => api(`/api/vendor/inventory/${productId}`).then(setData).catch((error) => setFailed(error.message))
+
+    useEffect(() => { load() }, [productId])
 
     if (failed) return <p className="py-20 text-center text-slate-400">{failed}</p>
     if (!data) return <Loading />
@@ -50,6 +74,19 @@ export default function StoreInventoryProduct() {
     const { product, lowStockAlert, sales, movements } = data
     // sales is null for staff who may not see orders.
     const unitsSold = sales?.reduce((sum, sale) => sale.status === 'CANCELLED' ? sum : sum + sale.quantity, 0)
+
+    const canEdit = can('inventory.write')
+    const adjustStock = canEdit && { label: 'Adjust stock', icon: PencilIcon, onClick: () => setEditing(true) }
+    const print = async (orderId) => {
+        try {
+            const user = getStoredUser()
+            printOrder(await api(`/api/vendor/orders/${orderId}`), (user?.store || user?.staff?.store)?.name)
+        } catch (error) {
+            toast.error(error.message)
+        }
+    }
+    // The summary has prices, so it is for people who may see orders.
+    const printSale = (orderId) => Boolean(orderId && sales) && { label: 'Print order', icon: PrinterIcon, onClick: () => print(orderId) }
 
     return (
         <div className="flex flex-col gap-6 text-slate-500">
@@ -88,7 +125,13 @@ export default function StoreInventoryProduct() {
                             </div>
                         ))}
                     </dl>
+                    {product.variants.length > 0 && (
+                        <ul className="mt-4 flex flex-wrap gap-2">
+                            {stockRows(product).map((row) => <li key={row.key} className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600">{row.label}: <span className="font-medium text-slate-800">{row.was}</span></li>)}
+                        </ul>
+                    )}
                 </div>
+                {canEdit && <div className="shrink-0"><IconButton icon={PencilIcon} label="Adjust stock" onClick={() => setEditing(true)} /></div>}
             </div>
 
             <StatCards cards={[
@@ -104,15 +147,17 @@ export default function StoreInventoryProduct() {
                     noun={sales.length === 1 ? 'order' : 'orders'}
                     columns={salesColumns}
                     empty="No sales found"
-                    searchText={(sale) => [sale.orderId, sale.customer, sale.status.replaceAll('_', ' ')].join(' ')}
+                    filters={salesFilters}
+                    searchText={(sale) => [sale.orderId, sale.customer, sale.variant, sale.status.replaceAll('_', ' ')].join(' ')}
                     renderRow={(sale) => (
-                        <tr key={sale.orderId} className="border-t border-slate-100 hover:bg-slate-50/70">
+                        <tr key={sale.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                             <td className="whitespace-nowrap px-4 py-3">{formatDate(sale.createdAt)}</td>
                             <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600">{sale.orderId}</td>
                             <td className="px-4 py-3 font-medium text-slate-800">{sale.customer}</td>
-                            <td className="px-4 py-3 text-slate-800">{sale.quantity}</td>
+                            <td className="px-4 py-3 text-slate-800">{sale.quantity}{sale.variant && <p className="text-xs text-slate-400">{sale.variant}</p>}</td>
                             <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(sale.price, sale.currency)}</td>
                             <td className="px-4 py-3"><StatusPill value={sale.status} /></td>
+                            <td className="px-4 py-3"><RowMenu label={`Actions for order ${sale.orderId}`} items={[printSale(sale.orderId), adjustStock]} /></td>
                         </tr>
                     )}
                 />
@@ -125,18 +170,22 @@ export default function StoreInventoryProduct() {
                     noun={movements.length === 1 ? 'change' : 'changes'}
                     columns={stockColumns}
                     empty="No stock changes recorded yet"
-                    searchText={(movement) => [movementLabels[movement.type], movement.orderId].join(' ')}
+                    filters={stockFilters}
+                    searchText={(movement) => [movementLabels[movement.type], movement.variant, movement.orderId].join(' ')}
                     renderRow={(movement) => (
                         <tr key={movement.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                             <td className="whitespace-nowrap px-4 py-3">{formatDate(movement.createdAt)}</td>
-                            <td className="whitespace-nowrap px-4 py-3 text-slate-800">{movementLabels[movement.type]}</td>
+                            <td className="whitespace-nowrap px-4 py-3 text-slate-800">{movementLabels[movement.type]}{movement.variant && <p className="text-xs text-slate-400">{movement.variant}</p>}</td>
                             <td className={`px-4 py-3 font-medium ${movement.change > 0 ? 'text-emerald-600' : 'text-slate-800'}`}>{movement.change > 0 ? `+${movement.change}` : movement.change}</td>
                             <td className="px-4 py-3 text-slate-800">{movement.quantityAfter}</td>
                             <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600">{movement.orderId || '—'}</td>
+                            <td className="px-4 py-3"><RowMenu label="Actions for this change" items={[adjustStock, printSale(movement.orderId)]} /></td>
                         </tr>
                     )}
                 />
             </section>
+
+            {editing && <InventoryDrawer product={product} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load() }} />}
         </div>
     )
 }

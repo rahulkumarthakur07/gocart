@@ -4,9 +4,15 @@ import Link from "next/link"
 import { useState } from "react"
 import Avatar from "./Avatar"
 
+const detailLabels = [
+    ['brand', 'Brand'], ['material', 'Material'], ['weight', 'Weight'],
+    ['dimensions', 'Dimensions'], ['care', 'Care'], ['inTheBox', "What's in the box"],
+]
+
 const ProductDescription = ({ product }) => {
 
     const [selectedTab, setSelectedTab] = useState('Description')
+    const facts = detailLabels.filter(([key]) => product.details?.[key])
 
     return (
         <div className="my-18 text-sm text-slate-600">
@@ -22,7 +28,19 @@ const ProductDescription = ({ product }) => {
 
             {/* Description */}
             {selectedTab === "Description" && (
-                <p className="max-w-xl">{product.description}</p>
+                <>
+                    <p className="max-w-xl">{product.description}</p>
+                    {facts.length > 0 && (
+                        <dl className="mt-8 max-w-xl divide-y divide-slate-200 border-y border-slate-200">
+                            {facts.map(([key, label]) => (
+                                <div key={key} className="flex gap-6 py-3">
+                                    <dt className="w-32 shrink-0 text-slate-400">{label}</dt>
+                                    <dd className="min-w-0 break-words text-slate-800">{product.details[key]}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                    )}
+                </>
             )}
 
             {/* Reviews */}
