@@ -13,7 +13,7 @@ const Avatar = ({ src, name, size = 32, className = "rounded-full" }) => {
 
     return (
         <span
-            className={`inline-flex shrink-0 items-center justify-center bg-violet-100 font-medium text-violet-700 ${className}`}
+            className={`inline-flex shrink-0 items-center justify-center bg-green-100 font-medium text-green-700 ${className}`}
             style={{ ...style, fontSize: Math.max(12, size / 3) }}
         >
             {(name || 'Y').slice(0, 1).toUpperCase()}

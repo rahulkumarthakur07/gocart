@@ -70,20 +70,20 @@ export default function AdminCoupons() {
             <form onSubmit={(e) => toast.promise(handleAddCoupon(e), { loading: "Adding coupon...", success: "Coupon added", error: (error) => error.message })} className="rounded-xl border border-slate-100 p-5 text-sm">
                 <h2 className="text-base font-medium text-slate-800">Add Coupons</h2>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <input type="text" placeholder="Coupon Code" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-violet-400"
+                    <input type="text" placeholder="Coupon Code" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
                         name="code" value={newCoupon.code} onChange={handleChange} required
                     />
-                    <input type="number" placeholder="Coupon Discount (%)" min={1} max={100} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-violet-400"
+                    <input type="number" placeholder="Coupon Discount (%)" min={1} max={100} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
                         name="discount" value={newCoupon.discount} onChange={handleChange} required
                     />
                 </div>
-                <input type="text" placeholder="Coupon Description" className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-violet-400"
+                <input type="text" placeholder="Coupon Description" className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
                     name="description" value={newCoupon.description} onChange={handleChange} required
                 />
 
                 <label>
                     <p className="mt-3">Coupon Expiry Date</p>
-                    <input type="date" placeholder="Coupon Expires At" className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-violet-400"
+                    <input type="date" placeholder="Coupon Expires At" className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
                         name="expiresAt" value={format(newCoupon.expiresAt, 'yyyy-MM-dd')} onChange={handleChange}
                     />
                 </label>
@@ -143,7 +143,7 @@ export default function AdminCoupons() {
                                     <td className="px-4 py-3 font-medium text-slate-800">{coupon.code}</td>
                                     <td className="hidden px-4 py-3 text-slate-700 md:table-cell">{coupon.description}</td>
                                     <td className="px-4 py-3">
-                                        <span className="rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-600">{coupon.discount}%</span>
+                                        <span className="rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700">{coupon.discount}%</span>
                                     </td>
                                     <td className="hidden px-4 py-3 text-slate-600 lg:table-cell">{format(coupon.expiresAt, 'yyyy-MM-dd')}</td>
                                     <td className="hidden px-4 py-3 xl:table-cell"><StatusPill value={coupon.forNewUser ? 'Yes' : 'No'} /></td>

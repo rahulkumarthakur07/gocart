@@ -10,7 +10,7 @@ import { imageUrl } from "@/lib/images"
 import { notify } from "@/lib/notify"
 import { uploadImage } from "@/lib/upload"
 
-const field = "w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-violet-400"
+const field = "w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
 
 export default function StoreSettings() {
 

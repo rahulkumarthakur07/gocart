@@ -12,7 +12,7 @@ const tones = {
     trialing: 'bg-sky-50 text-sky-600',
     scheduled: 'bg-sky-50 text-sky-600',
     shipped: 'bg-sky-50 text-sky-600',
-    order_placed: 'bg-violet-50 text-violet-600',
+    order_placed: 'bg-slate-200 text-slate-800',
     rejected: 'bg-slate-100 text-slate-500',
     inactive: 'bg-slate-100 text-slate-500',
     no: 'bg-slate-100 text-slate-500',

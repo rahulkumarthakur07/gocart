@@ -65,9 +65,9 @@ const DashboardShell = ({ badge, links, profile, children }) => {
                             key={link.href}
                             href={link.href}
                             onClick={() => setMobileOpen(false)}
-                            className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${active ? 'bg-violet-600 text-white' : 'text-slate-600 hover:bg-white'}`}
+                            className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${active ? 'bg-green-600 text-white' : 'text-slate-600 hover:bg-white'}`}
                         >
-                            <link.icon size={18} className={active ? 'text-white' : 'text-violet-500'} />
+                            <link.icon size={18} className={active ? 'text-white' : 'text-green-600'} />
                             {link.name}
                         </Link>
                     )
@@ -125,7 +125,7 @@ const DashboardShell = ({ badge, links, profile, children }) => {
                             </span>
                             <button
                                 onClick={handleLogout}
-                                className="inline-flex items-center gap-2 rounded-full bg-indigo-500 px-3 py-2 text-sm text-white transition hover:bg-indigo-600 sm:px-4"
+                                className="inline-flex items-center gap-2 rounded-full bg-green-600 px-3 py-2 text-sm text-white transition hover:bg-green-700 sm:px-4"
                             >
                                 <LogOut size={14} />
                                 Logout

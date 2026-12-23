@@ -47,7 +47,7 @@ export default function Dashboard() {
                 <div className="mt-6 rounded-xl border border-slate-100 p-5 text-sm">
                     <div className="flex items-center justify-between">
                         <h2 className="font-medium text-slate-800">Low stock alerts</h2>
-                        <Link href="/store/inventory" className="font-medium text-violet-600">Update stock</Link>
+                        <Link href="/store/inventory" className="font-medium text-green-700">Update stock</Link>
                     </div>
                     <ul className="mt-3 space-y-2">
                         {lowStockProducts.slice(0, 5).map((product) => (

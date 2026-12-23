@@ -101,12 +101,12 @@ export default function AdminSmtpPage() {
 
                 <label className="flex flex-col gap-2 mt-5">
                     Host
-                    <input name="host" value={form.host} onChange={onChange} type="text" placeholder="smtp.example.com" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-violet-400" />
+                    <input name="host" value={form.host} onChange={onChange} type="text" placeholder="smtp.example.com" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400" />
                 </label>
 
                 <label className="flex flex-col gap-2 mt-5">
                     Port
-                    <input name="port" value={form.port} onChange={onChange} type="number" min={1} max={65535} placeholder="587" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-violet-400" />
+                    <input name="port" value={form.port} onChange={onChange} type="number" min={1} max={65535} placeholder="587" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400" />
                 </label>
 
                 <div className="flex gap-2 mt-5">
@@ -120,22 +120,22 @@ export default function AdminSmtpPage() {
 
                 <label className="flex flex-col gap-2 mt-5">
                     Username
-                    <input name="username" value={form.username} onChange={onChange} type="text" placeholder="SMTP username" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-violet-400" />
+                    <input name="username" value={form.username} onChange={onChange} type="text" placeholder="SMTP username" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400" />
                 </label>
 
                 <label className="flex flex-col gap-2 mt-5">
                     Password
-                    <input name="password" value={form.password} onChange={onChange} type="password" placeholder={hasPassword ? 'Leave blank to keep current password' : 'SMTP password'} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-violet-400" />
+                    <input name="password" value={form.password} onChange={onChange} type="password" placeholder={hasPassword ? 'Leave blank to keep current password' : 'SMTP password'} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400" />
                 </label>
 
                 <label className="flex flex-col gap-2 mt-5">
                     From email
-                    <input name="fromEmail" value={form.fromEmail} onChange={onChange} type="email" placeholder="noreply@gocart.local" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-violet-400" />
+                    <input name="fromEmail" value={form.fromEmail} onChange={onChange} type="email" placeholder="noreply@gocart.local" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400" />
                 </label>
 
                 <label className="flex flex-col gap-2 mt-5">
                     From name
-                    <input name="fromName" value={form.fromName} onChange={onChange} type="text" placeholder="Yetiwize" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-violet-400" />
+                    <input name="fromName" value={form.fromName} onChange={onChange} type="text" placeholder="Yetiwize" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400" />
                 </label>
 
                 <button className="mt-6 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Save SMTP</button>
@@ -145,7 +145,7 @@ export default function AdminSmtpPage() {
                 <h2 className="text-base font-medium text-slate-800">Send Test Email</h2>
                 <label className="flex flex-col gap-2 mt-5">
                     Recipient
-                    <input value={testTo} onChange={(e) => setTestTo(e.target.value)} type="email" placeholder="Enter your email" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-violet-400" />
+                    <input value={testTo} onChange={(e) => setTestTo(e.target.value)} type="email" placeholder="Enter your email" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400" />
                 </label>
                 <button type="button" onClick={() => toast.promise(sendTest(), { loading: 'Sending test email...' })} className="mt-4 rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-900">
                     Send test

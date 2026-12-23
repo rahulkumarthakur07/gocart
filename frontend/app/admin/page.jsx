@@ -34,8 +34,8 @@ export default function AdminDashboard() {
             {pendingStores + planRequests > 0 && (
                 <div className="mt-6 flex flex-wrap gap-x-8 gap-y-2 rounded-xl border border-slate-100 p-5 text-sm">
                     <p className="font-medium text-slate-800">Waiting for you</p>
-                    {pendingStores > 0 && <Link href="/admin/approve" className="text-violet-600">{pendingStores} store {pendingStores === 1 ? 'application' : 'applications'}</Link>}
-                    {planRequests > 0 && <Link href="/admin/subscriptions" className="text-violet-600">{planRequests} plan {planRequests === 1 ? 'request' : 'requests'}</Link>}
+                    {pendingStores > 0 && <Link href="/admin/approve" className="text-green-700">{pendingStores} store {pendingStores === 1 ? 'application' : 'applications'}</Link>}
+                    {planRequests > 0 && <Link href="/admin/subscriptions" className="text-green-700">{planRequests} plan {planRequests === 1 ? 'request' : 'requests'}</Link>}
                 </div>
             )}
 

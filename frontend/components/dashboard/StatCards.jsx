@@ -8,7 +8,7 @@ const StatCards = ({ cards }) => (
                     <p className="text-sm text-slate-500">{card.title}</p>
                     <b className="text-2xl font-semibold text-slate-800">{card.value}</b>
                 </div>
-                <card.icon size={18} className="h-10 w-10 rounded-lg bg-violet-50 p-2.5 text-violet-600" />
+                <card.icon size={18} className="h-10 w-10 rounded-lg bg-green-50 p-2.5 text-green-600" />
             </div>
         ))}
     </div>

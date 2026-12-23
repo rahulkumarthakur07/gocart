@@ -17,7 +17,7 @@ const columns = [
     { label: 'Low stock level' },
     { label: 'Action' },
 ]
-const field = "w-24 rounded-lg border border-slate-200 px-3 py-1.5 outline-none focus:border-violet-400"
+const field = "w-24 rounded-lg border border-slate-200 px-3 py-1.5 outline-none focus:border-green-400"
 
 const InventoryRow = ({ product, onSaved }) => {
     const [quantity, setQuantity] = useState(product.quantity)
@@ -42,7 +42,7 @@ const InventoryRow = ({ product, onSaved }) => {
             <td className="px-4 py-3">
                 <div className="flex items-center gap-3">
                     <ProductImage width={28} height={28} className="h-7 w-7 rounded-md object-cover" src={product.images[0]} />
-                    <Link href={`/store/inventory/${product.id}`} className="font-medium text-slate-800 hover:text-violet-600">{product.name}</Link>
+                    <Link href={`/store/inventory/${product.id}`} className="font-medium text-slate-800 hover:text-green-700">{product.name}</Link>
                 </div>
             </td>
             <td className="hidden px-4 py-3 text-slate-600 md:table-cell">{product.sku || '—'}</td>

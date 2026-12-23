@@ -8,7 +8,7 @@ import Image from "next/image"
 import { useState } from "react"
 
 const categories = ['Electronics', 'Clothing', 'Home & Kitchen', 'Beauty & Health', 'Toys & Games', 'Sports & Outdoors', 'Books & Media', 'Food & Drink', 'Hobbies & Crafts', 'Others']
-const field = "w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-violet-400"
+const field = "w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
 const blank = { name: "", description: "", mrp: "", price: "", category: "", quantity: "", sku: "", lowStockThreshold: 5 }
 
 // Adds a product, or edits the one passed in.

@@ -50,7 +50,7 @@ export default function AdminProducts() {
                             <div className="flex items-center gap-3">
                                 <ProductImage width={28} height={28} className="h-7 w-7 rounded-md object-cover" src={product.images[0]} />
                                 {product.isLive
-                                    ? <Link href={`/product/${product.id}`} className="font-medium text-slate-800 hover:text-violet-600">{product.name}</Link>
+                                    ? <Link href={`/product/${product.id}`} className="font-medium text-slate-800 hover:text-green-700">{product.name}</Link>
                                     : <span className="font-medium text-slate-800">{product.name}</span>}
                             </div>
                         </td>

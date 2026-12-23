@@ -25,7 +25,7 @@ export default function OrdersAreaChart({ allOrders }) {
                     <XAxis dataKey="date" tick={{ fill: '#64748B' }} />
                     <YAxis allowDecimals={false} tick={{ fill: '#64748B' }} />
                     <Tooltip />
-                    <Area type="monotone" dataKey="orders" stroke="#7C3AED" fill="#C4B5FD" strokeWidth={2} />
+                    <Area type="monotone" dataKey="orders" stroke="#00A63E" fill="#B9F8CF" strokeWidth={2} />
                 </AreaChart>
             </ResponsiveContainer>
         </div>

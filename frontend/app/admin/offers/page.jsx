@@ -54,7 +54,7 @@ export default function AdminOffers() {
                         <td className="px-4 py-3 text-slate-600">{offer.store.name}</td>
                         <td className="px-4 py-3">
                             <div className="flex flex-wrap gap-2">
-                                <span className="whitespace-nowrap rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-600">{offerLabel(offer)}</span>
+                                <span className="whitespace-nowrap rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700">{offerLabel(offer)}</span>
                                 {offer.needsReview && <StatusPill value="Review" tone="pending" />}
                             </div>
                         </td>

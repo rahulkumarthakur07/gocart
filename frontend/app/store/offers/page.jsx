@@ -19,7 +19,7 @@ const columns = [
     { label: 'Status' },
     { label: 'Action' },
 ]
-const field = "mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-violet-400"
+const field = "mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
 const day = (date) => format(date, 'yyyy-MM-dd')
 const newOffer = () => ({
     name: '', type: 'PERCENT', value: '', productId: '', maxUses: '',
@@ -135,7 +135,7 @@ export default function StoreOffers() {
                     renderRow={(offer) => (
                         <tr key={offer.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                             <td className="px-4 py-3 font-medium text-slate-800">{offer.name}</td>
-                            <td className="px-4 py-3"><span className="whitespace-nowrap rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-600">{offerLabel(offer)}</span></td>
+                            <td className="px-4 py-3"><span className="whitespace-nowrap rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700">{offerLabel(offer)}</span></td>
                             <td className="hidden px-4 py-3 text-slate-600 md:table-cell">{offer.product?.name || 'Whole store'}</td>
                             <td className="hidden px-4 py-3 text-slate-600 lg:table-cell">{day(offer.startsAt)} to {day(offer.endsAt)}</td>
                             <td className="hidden px-4 py-3 text-slate-600 md:table-cell">{offer.usedCount}{offer.maxUses ? ` / ${offer.maxUses}` : ''}</td>
