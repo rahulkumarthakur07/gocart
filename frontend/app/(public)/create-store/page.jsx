@@ -3,9 +3,16 @@ import { assets } from "@/assets/assets"
 import { useEffect, useState } from "react"
 import Image from "next/image"
 import toast from "react-hot-toast"
+import { useRouter } from "next/navigation"
+import { api } from "@/lib/api"
+import { getToken } from "@/lib/auth-client"
+import { imageUrl } from "@/lib/images"
+import { uploadImage } from "@/lib/upload"
 import Loading from "@/components/Loading"
 
 export default function CreateStore() {
+
+    const router = useRouter()
 
     const [alreadySubmitted, setAlreadySubmitted] = useState(false)
     const [status, setStatus] = useState("")
@@ -19,6 +26,7 @@ export default function CreateStore() {
         email: "",
         contact: "",
         address: "",
+        logo: "",
         image: ""
     })
 
@@ -27,42 +35,73 @@ export default function CreateStore() {
     }
 
     const fetchSellerStatus = async () => {
-        // Logic to check if the store is already submitted
-
-
+        if (!getToken()) {
+            router.replace('/login?next=/create-store')
+            return
+        }
+        try {
+            const store = await api('/api/stores/me')
+            setStatus(store.status)
+            if (store.status === 'rejected') {
+                // Let them correct the details and apply again
+                const { name, username, description, email, contact, address, logo } = store
+                setStoreInfo({ name, username, description, email, contact, address, logo, image: "" })
+            } else {
+                setAlreadySubmitted(true)
+                setMessage(store.status !== 'approved'
+                    ? 'Your store application is waiting for admin review. You can open your dashboard once it is approved.'
+                    : store.isActive ? 'Your store is live.' : 'Your store has been disabled by an admin.')
+            }
+        } catch (error) {
+            // 404 means no application yet, so show the form
+            if (error.status !== 404) toast.error(error.message)
+        }
         setLoading(false)
     }
 
     const onSubmitHandler = async (e) => {
         e.preventDefault()
-        // Logic to submit the store details
-
-
+        const { image, logo, ...details } = storeInfo
+        await api('/api/stores', {
+            method: 'POST',
+            body: { ...details, logo: image ? await uploadImage(image) : logo },
+        })
+        setStatus('pending')
+        setAlreadySubmitted(true)
+        setMessage('Your store application is waiting for admin review. You can open your dashboard once it is approved.')
     }
 
     useEffect(() => {
         fetchSellerStatus()
     }, [])
 
+    useEffect(() => {
+        if (status !== 'approved') return
+        const timer = setTimeout(() => router.push('/store'), 5000)
+        return () => clearTimeout(timer)
+    }, [status, router])
+
     return !loading ? (
         <>
             {!alreadySubmitted ? (
                 <div className="mx-6 min-h-[70vh] my-16">
-                    <form onSubmit={e => toast.promise(onSubmitHandler(e), { loading: "Submitting data..." })} className="max-w-7xl mx-auto flex flex-col items-start gap-3 text-slate-500">
+                    <form onSubmit={e => toast.promise(onSubmitHandler(e), { loading: "Submitting data...", success: "Application submitted", error: (error) => error.message })} className="max-w-7xl mx-auto flex flex-col items-start gap-3 text-slate-500">
                         {/* Title */}
                         <div>
                             <h1 className="text-3xl ">Add Your <span className="text-slate-800 font-medium">Store</span></h1>
                             <p className="max-w-lg">To become a seller on Yetiwize, submit your store details for review. Your store will be activated after admin verification.</p>
+                            {status === "rejected" && <p className="max-w-lg mt-3 text-red-500">Your last application was rejected. Correct the details and submit it again.</p>}
                         </div>
 
                         <label className="mt-10 cursor-pointer">
                             Store Logo
-                            <Image src={storeInfo.image ? URL.createObjectURL(storeInfo.image) : assets.upload_area} className="rounded-lg mt-2 h-16 w-auto" alt="" width={150} height={100} />
-                            <input type="file" accept="image/*" onChange={(e) => setStoreInfo({ ...storeInfo, image: e.target.files[0] })} hidden />
+                            <Image src={storeInfo.image ? URL.createObjectURL(storeInfo.image) : imageUrl(storeInfo.logo) || assets.upload_area} className="rounded-lg mt-2 h-16 w-auto" alt="" width={150} height={100} />
+                            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setStoreInfo({ ...storeInfo, image: e.target.files[0] || "" })} hidden />
                         </label>
 
                         <p>Username</p>
                         <input name="username" onChange={onChangeHandler} value={storeInfo.username} type="text" placeholder="Enter your store username" className="border border-slate-300 outline-slate-400 w-full max-w-lg p-2 rounded" />
+                        <p className="text-xs text-slate-400">Your store page: /b/{storeInfo.username.trim().toLowerCase() || "your-store"}. Use lowercase letters, numbers and hyphens.</p>
 
                         <p>Name</p>
                         <input name="name" onChange={onChangeHandler} value={storeInfo.name} type="text" placeholder="Enter your store name" className="border border-slate-300 outline-slate-400 w-full max-w-lg p-2 rounded" />

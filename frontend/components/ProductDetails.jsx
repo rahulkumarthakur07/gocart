@@ -4,14 +4,14 @@ import { addToCart } from "@/lib/features/cart/cartSlice";
 import { StarIcon, TagIcon, EarthIcon, CreditCardIcon, UserIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import Image from "next/image";
 import Counter from "./Counter";
+import ProductImage from "./ProductImage";
+import { formatMoney, offerLabel } from "@/lib/money";
 import { useDispatch, useSelector } from "react-redux";
 
 const ProductDetails = ({ product }) => {
 
     const productId = product.id;
-    const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '$';
 
     const cart = useSelector(state => state.cart.cartItems);
     const dispatch = useDispatch();
@@ -24,7 +24,7 @@ const ProductDetails = ({ product }) => {
         dispatch(addToCart({ productId }))
     }
 
-    const averageRating = product.rating.reduce((acc, item) => acc + item.rating, 0) / product.rating.length;
+    const averageRating = product.rating.length ? product.rating.reduce((acc, item) => acc + item.rating, 0) / product.rating.length : 0;
     
     return (
         <div className="flex max-lg:flex-col gap-12">
@@ -32,12 +32,12 @@ const ProductDetails = ({ product }) => {
                 <div className="flex sm:flex-col gap-3">
                     {product.images.map((image, index) => (
                         <div key={index} onClick={() => setMainImage(product.images[index])} className="bg-slate-100 flex items-center justify-center size-26 rounded-lg group cursor-pointer">
-                            <Image src={image} className="group-hover:scale-103 group-active:scale-95 transition" alt="" width={45} height={45} />
+                            <ProductImage src={image} className="group-hover:scale-103 group-active:scale-95 transition" width={45} height={45} />
                         </div>
                     ))}
                 </div>
                 <div className="flex justify-center items-center h-100 sm:size-113 bg-slate-100 rounded-lg ">
-                    <Image src={mainImage} alt="" width={250} height={250} />
+                    <ProductImage src={mainImage} width={250} height={250} />
                 </div>
             </div>
             <div className="flex-1">
@@ -49,24 +49,34 @@ const ProductDetails = ({ product }) => {
                     <p className="text-sm ml-3 text-slate-500">{product.rating.length} Reviews</p>
                 </div>
                 <div className="flex items-start my-6 gap-3 text-2xl font-semibold text-slate-800">
-                    <p> {currency}{product.price} </p>
-                    <p className="text-xl text-slate-500 line-through">{currency}{product.mrp}</p>
+                    <p> {formatMoney(product.price)} </p>
+                    {product.mrp > product.price && <p className="text-xl text-slate-500 line-through">{formatMoney(product.mrp)}</p>}
                 </div>
-                <div className="flex items-center gap-2 text-slate-500">
-                    <TagIcon size={14} />
-                    <p>Save {((product.mrp - product.price) / product.mrp * 100).toFixed(0)}% right now</p>
-                </div>
+                {product.mrp > product.price && (
+                    <div className="flex items-center gap-2 text-slate-500">
+                        <TagIcon size={14} />
+                        <p>Save {((product.mrp - product.price) / product.mrp * 100).toFixed(0)}% right now</p>
+                    </div>
+                )}
+                {product.offer && (
+                    <p className="mt-2 text-sm text-green-600">{product.offer.name}: {offerLabel(product.offer)}, was {formatMoney(product.basePrice)}. Ends {new Date(product.offer.endsAt).toLocaleDateString()}</p>
+                )}
+                {!product.inStock ? (
+                    <p className="mt-2 text-sm text-slate-500">Out of stock</p>
+                ) : product.quantity <= 5 && (
+                    <p className="mt-2 text-sm text-slate-500">Only {product.quantity} left in stock</p>
+                )}
                 <div className="flex items-end gap-5 mt-10">
                     {
                         cart[productId] && (
                             <div className="flex flex-col gap-3">
                                 <p className="text-lg text-slate-800 font-semibold">Quantity</p>
-                                <Counter productId={productId} />
+                                <Counter productId={productId} max={product.quantity} />
                             </div>
                         )
                     }
-                    <button onClick={() => !cart[productId] ? addToCartHandler() : router.push('/cart')} className="bg-slate-800 text-white px-10 py-3 text-sm font-medium rounded hover:bg-slate-900 active:scale-95 transition">
-                        {!cart[productId] ? 'Add to Cart' : 'View Cart'}
+                    <button disabled={!product.inStock && !cart[productId]} onClick={() => !cart[productId] ? addToCartHandler() : router.push('/cart')} className="bg-slate-800 text-white px-10 py-3 text-sm font-medium rounded hover:bg-slate-900 active:scale-95 transition disabled:bg-slate-300 disabled:cursor-not-allowed disabled:active:scale-100">
+                        {cart[productId] ? 'View Cart' : product.inStock ? 'Add to Cart' : 'Out of Stock'}
                     </button>
                 </div>
                 <hr className="border-gray-300 my-5" />

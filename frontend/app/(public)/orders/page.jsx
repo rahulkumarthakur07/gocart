@@ -2,15 +2,45 @@
 import PageTitle from "@/components/PageTitle"
 import { useEffect, useState } from "react";
 import OrderItem from "@/components/OrderItem";
-import { orderDummyData } from "@/assets/assets";
+import Loading from "@/components/Loading";
+import { api } from "@/lib/api";
+import { getToken } from "@/lib/auth-client";
+import { fetchProducts } from "@/lib/features/product/productSlice";
+import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
+import { useDispatch } from "react-redux";
 
 export default function Orders() {
 
+    const router = useRouter();
+    const dispatch = useDispatch();
     const [orders, setOrders] = useState([]);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        setOrders(orderDummyData)
-    }, []);
+        if (!getToken()) {
+            router.replace('/login?next=/orders');
+            return;
+        }
+        api('/api/orders')
+            .then(setOrders)
+            .catch((error) => toast.error(error.message))
+            .finally(() => setLoading(false));
+    }, [router]);
+
+    const cancelOrder = async (order) => {
+        if (!confirm('Cancel this order?')) return;
+        try {
+            const updated = await api(`/api/orders/${order.id}/cancel`, { method: 'PATCH' });
+            setOrders((current) => current.map((item) => item.id === updated.id ? updated : item));
+            dispatch(fetchProducts());
+            toast.success('Order cancelled');
+        } catch (error) {
+            toast.error(error.message);
+        }
+    };
+
+    if (loading) return <Loading />;
 
     return (
         <div className="min-h-[70vh] mx-6">
@@ -30,7 +60,7 @@ export default function Orders() {
                             </thead>
                             <tbody>
                                 {orders.map((order) => (
-                                    <OrderItem order={order} key={order.id} />
+                                    <OrderItem order={order} key={order.id} onCancel={cancelOrder} />
                                 ))}
                             </tbody>
                         </table>

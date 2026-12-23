@@ -1,8 +1,8 @@
 'use client'
 import { ArrowRight, StarIcon } from "lucide-react"
-import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
+import Avatar from "./Avatar"
 
 const ProductDescription = ({ product }) => {
 
@@ -28,9 +28,10 @@ const ProductDescription = ({ product }) => {
             {/* Reviews */}
             {selectedTab === "Reviews" && (
                 <div className="flex flex-col gap-3 mt-14">
+                    {!product.rating.length && <p className="text-slate-400">No reviews yet</p>}
                     {product.rating.map((item,index) => (
                         <div key={index} className="flex gap-5 mb-10">
-                            <Image src={item.user.image} alt="" className="size-10 rounded-full" width={100} height={100} />
+                            <Avatar src={item.user.image} name={item.user.name} size={40} />
                             <div>
                                 <div className="flex items-center" >
                                     {Array(5).fill('').map((_, index) => (
@@ -48,10 +49,10 @@ const ProductDescription = ({ product }) => {
 
             {/* Store Page */}
             <div className="flex gap-3 mt-14">
-                <Image src={product.store.logo} alt="" className="size-11 rounded-full ring ring-slate-400" width={100} height={100} />
+                <Avatar src={product.store.logo} name={product.store.name} size={44} className="rounded-full ring ring-slate-400" />
                 <div>
                     <p className="font-medium text-slate-600">Product by {product.store.name}</p>
-                    <Link href={`/shop/${product.store.username}`} className="flex items-center gap-1.5 text-green-500"> view store <ArrowRight size={14} /></Link>
+                    <Link href={`/b/${product.store.slug}`} className="flex items-center gap-1.5 text-green-500"> view store <ArrowRight size={14} /></Link>
                 </div>
             </div>
         </div>

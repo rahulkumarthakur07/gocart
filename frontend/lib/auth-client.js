@@ -1,3 +1,5 @@
+import { api } from './api'
+
 const TOKEN_KEY = 'gocart_token'
 const USER_KEY = 'gocart_user'
 
@@ -27,7 +29,34 @@ export function getStoredUser() {
     }
 }
 
+// The stored user can be out of date (a store gets approved, a role changes), so
+// protected pages ask the API who is signed in. Returns null when nobody is.
+export async function fetchCurrentUser() {
+    if (!getToken()) return null
+    try {
+        const { user } = await api('/api/auth/me')
+        localStorage.setItem(USER_KEY, JSON.stringify(user))
+        return user
+    } catch (error) {
+        if (error.status !== 401) throw error
+        clearSession()
+        return null
+    }
+}
+
+export function homePathFor(user) {
+    if (user?.role === 'ADMIN') return '/admin'
+    if (user?.role === 'VENDOR') return '/store'
+    return '/orders'
+}
+
 export function redirectAfterAuth(user, router) {
+    // ?next=/cart returns the shopper to where they were. Only paths on this site are followed.
+    const next = new URLSearchParams(window.location.search).get('next')
+    if (next && /^\/(?![\/\\])/.test(next)) {
+        router.push(next)
+        return
+    }
     if (user?.role === 'ADMIN') {
         router.push('/admin')
         return

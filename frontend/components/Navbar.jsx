@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { clearSession, getStoredUser } from "@/lib/auth-client";
+import { clearSession, getStoredUser, homePathFor } from "@/lib/auth-client";
 
 const Navbar = () => {
 
@@ -16,7 +16,7 @@ const Navbar = () => {
 
     const handleSearch = (e) => {
         e.preventDefault()
-        router.push(`/shop?search=${search}`)
+        router.push(`/shop?search=${encodeURIComponent(search)}`)
     }
 
     useEffect(() => {
@@ -67,7 +67,7 @@ const Navbar = () => {
 
                         {user ? (
                             <div className="flex items-center gap-3">
-                                <p className="text-sm">Hi, {user.name.split(' ')[0]}</p>
+                                <Link href={homePathFor(user)} className="text-sm">Hi, {user.name.split(' ')[0]}</Link>
                                 <button onClick={handleLogout} className="px-8 py-2 bg-indigo-500 hover:bg-indigo-600 transition text-white rounded-full">
                                     Logout
                                 </button>

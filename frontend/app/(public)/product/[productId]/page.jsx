@@ -1,27 +1,34 @@
 'use client'
+import Loading from "@/components/Loading";
 import ProductDescription from "@/components/ProductDescription";
 import ProductDetails from "@/components/ProductDetails";
+import { api } from "@/lib/api";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
 
 export default function Product() {
 
     const { productId } = useParams();
-    const [product, setProduct] = useState();
-    const products = useSelector(state => state.product.list);
-
-    const fetchProduct = async () => {
-        const product = products.find((product) => product.id === productId);
-        setProduct(product);
-    }
+    const [product, setProduct] = useState(null);
+    const [message, setMessage] = useState('');
 
     useEffect(() => {
-        if (products.length > 0) {
-            fetchProduct()
-        }
+        let current = true;
+        setProduct(null);
+        setMessage('');
+        api(`/api/products/${productId}`)
+            .then((data) => current && setProduct(data))
+            .catch((error) => current && setMessage(error.status === 404 ? 'This product is not available' : 'Could not load this product'));
         scrollTo(0, 0)
-    }, [productId,products]);
+        return () => { current = false };
+    }, [productId]);
+
+    if (message) return (
+        <div className="min-h-[70vh] mx-6 flex items-center justify-center text-center text-slate-400">
+            <h1 className="text-2xl sm:text-4xl font-semibold">{message}</h1>
+        </div>
+    );
+    if (!product) return <Loading />;
 
     return (
         <div className="mx-6">
@@ -29,14 +36,14 @@ export default function Product() {
 
                 {/* Breadcrums */}
                 <div className="  text-gray-600 text-sm mt-8 mb-5">
-                    Home / Products / {product?.category}
+                    Home / Products / {product.category}
                 </div>
 
                 {/* Product Details */}
-                {product && (<ProductDetails product={product} />)}
+                <ProductDetails product={product} />
 
                 {/* Description & Reviews */}
-                {product && (<ProductDescription product={product} />)}
+                <ProductDescription product={product} />
             </div>
         </div>
     );

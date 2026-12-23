@@ -7,6 +7,10 @@ const cartSlice = createSlice({
         cartItems: {},
     },
     reducers: {
+        setCart: (state, action) => {
+            state.cartItems = action.payload
+            state.total = Object.values(action.payload).reduce((sum, quantity) => sum + quantity, 0)
+        },
         addToCart: (state, action) => {
             const { productId } = action.payload
             if (state.cartItems[productId]) {
@@ -18,11 +22,10 @@ const cartSlice = createSlice({
         },
         removeFromCart: (state, action) => {
             const { productId } = action.payload
-            if (state.cartItems[productId]) {
-                state.cartItems[productId]--
-                if (state.cartItems[productId] === 0) {
-                    delete state.cartItems[productId]
-                }
+            if (!state.cartItems[productId]) return
+            state.cartItems[productId]--
+            if (state.cartItems[productId] === 0) {
+                delete state.cartItems[productId]
             }
             state.total -= 1
         },
@@ -38,6 +41,6 @@ const cartSlice = createSlice({
     }
 })
 
-export const { addToCart, removeFromCart, clearCart, deleteItemFromCart } = cartSlice.actions
+export const { setCart, addToCart, removeFromCart, clearCart, deleteItemFromCart } = cartSlice.actions
 
 export default cartSlice.reducer
