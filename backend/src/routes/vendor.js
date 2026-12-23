@@ -550,6 +550,26 @@ router.get(
   }),
 )
 
+// Marks a cash order as paid or not. Card payments must come from the payment provider.
+router.patch(
+  '/orders/:id',
+  can('orders.write'),
+  asyncHandler(async (req, res) => {
+    const isPaid = bool(req.body.isPaid, 'isPaid')
+    const scope = { id: req.params.id, storeId: req.store.id }
+    const { count } = await prisma.order.updateMany({
+      where: { ...scope, paymentMethod: 'COD', ...(isPaid && { status: { not: 'CANCELLED' } }) },
+      data: { isPaid },
+    })
+    const order = await prisma.order.findFirst({ where: scope, include: orderInclude })
+    if (!order) throw new AppError(404, 'Order not found')
+    if (!count) {
+      throw new AppError(409, order.paymentMethod === 'COD' ? 'A cancelled order cannot be marked as paid' : 'Only cash orders can be marked by hand')
+    }
+    res.json(orderFor(req, order))
+  }),
+)
+
 // Shipping staff can move an order forward. Cancelling needs orders.write.
 router.patch(
   '/orders/:id/status',
@@ -666,7 +686,7 @@ router.patch(
 )
 
 // What the store's orders are worth. It says nothing about money received: there are no
-// payouts yet, and nothing marks a cash order as paid.
+// payouts yet, and isPaid is not counted.
 // Every order, or those of the chosen dates. The totals cover the same orders.
 router.get(
   '/earnings',

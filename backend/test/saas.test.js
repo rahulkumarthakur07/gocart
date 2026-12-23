@@ -272,6 +272,7 @@ test('vendors cannot reach another store', async () => {
     ['DELETE', `/api/vendor/products/${headphones.id}`],
     ['PATCH', `/api/vendor/offers/${techOffer.id}`, { value: 90 }],
     ['DELETE', `/api/vendor/offers/${techOffer.id}`],
+    ['PATCH', `/api/vendor/orders/${techOrder.id}`, { isPaid: true }],
     ['PATCH', `/api/vendor/orders/${techOrder.id}/status`, { status: 'SHIPPED' }],
     ['PATCH', `/api/vendor/orders/${techOrder.id}/status`, { status: 'CANCELLED' }],
     ['POST', '/api/vendor/offers', offer({ productId: headphones.id })],
@@ -297,6 +298,23 @@ test('orders move forward only, and cannot be cancelled once shipped', async () 
   assert.equal(rate.status, 201)
   assert.equal((await call('GET', '/api/ratings/me', { token: customer })).data.length, 1)
   assert.equal((await call('DELETE', `/api/vendor/products/${lamp.id}`, { token: happy })).status, 409)
+})
+
+test('vendors mark cash orders as paid, but not cancelled or card orders', async () => {
+  await prisma.product.update({ where: { id: lamp.id }, data: { quantity: 5 } })
+  await setCart({ [lamp.id]: 1 })
+  const { id, status } = (await checkout()).data.orders[0]
+  const mark = (isPaid) => call('PATCH', `/api/vendor/orders/${id}`, { token: happy, body: { isPaid } })
+  const paid = await mark(true)
+  assert.deepEqual([paid.status, paid.data.isPaid, paid.data.status, paid.data.user.email], [200, true, status, 'customer@gocart.local'])
+  assert.equal((await mark('yes')).status, 400)
+  assert.equal((await call('PATCH', `/api/vendor/orders/${id}/status`, { token: happy, body: { status: 'CANCELLED' } })).status, 200)
+  // The money was given back.
+  assert.equal((await mark(false)).data.isPaid, false)
+  assert.equal((await mark(true)).status, 409)
+  await prisma.order.update({ where: { id }, data: { status: 'PROCESSING', paymentMethod: 'STRIPE' } })
+  assert.equal((await mark(true)).status, 409)
+  await prisma.order.update({ where: { id }, data: { status: 'CANCELLED', paymentMethod: 'COD' } })
 })
 
 test('shoppers manage only their own addresses, reviews and profile', async () => {
@@ -447,6 +465,7 @@ const STAFF_ACCESS = {
   'PATCH /inventory/:id': ['inventory.write'],
   'GET /orders': ['orders.read', 'shipping.write'],
   'GET /orders/:id': ['orders.read', 'shipping.write'],
+  'PATCH /orders/:id': ['orders.write'],
   'PATCH /orders/:id/status': ['orders.write', 'shipping.write'],
   'GET /customers': ['customers.read'],
   'GET /customers/:id': ['customers.read'],

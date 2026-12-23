@@ -139,6 +139,7 @@ Every link uses `frontend/components/Link.jsx`, and code that opens a page uses 
 - Checkout takes stock in the same transaction that creates the orders, one order per store.
 - Shoppers can cancel until the vendor starts processing. Vendors can cancel until the order ships. Both put the stock back.
 - Orders only move forward.
+- Clicking an order in `/store/orders` opens it in the right sidebar, where its status and payment are changed. `PATCH /api/vendor/orders/:id` marks a cash order as paid or not and needs `orders.write`. It is a note for the vendor: no total depends on it.
 - A product that has orders cannot be deleted, only unpublished.
 - Every stock change writes a `StockMovement` (`ADJUSTMENT`, `SALE` or `CANCEL_RESTOCK`) in the same transaction. Code that changes `Product.quantity` must do the same. `variant` names the color and size, if any. `/store/inventory/[productId]` shows them next to the product's sales.
 - Stock history starts when the `stock_movements` migration runs. Earlier orders appear under sales, but have no movements.
@@ -149,7 +150,7 @@ Every link uses `frontend/components/Link.jsx`, and code that opens a page uses 
 ## Adding Stripe later
 
 - **Plans:** `POST /api/vendor/billing/plan` in `backend/src/routes/vendor.js` records a request for a paid plan. Create a Stripe Checkout session there instead. A webhook then sets `planId`, `status` and `currentPeriodEnd`, as the admin approve and renew actions do now. The statuses already use Stripe's names. Store the Stripe customer and subscription ids on `Subscription`.
-- **Orders:** checkout rejects `STRIPE` because nothing can charge a card. Set `isPaid` from a webhook, never from the browser.
+- **Orders:** checkout rejects `STRIPE` because nothing can charge a card. Set `isPaid` from a webhook, never from the browser. Vendors can only mark cash orders as paid.
 
 ## Before this goes to production
 
