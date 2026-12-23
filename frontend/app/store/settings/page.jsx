@@ -7,6 +7,7 @@ import Link from "@/components/Link"
 import { useDispatch, useSelector } from "react-redux"
 import { useImageCropper } from "@/components/ImageCropper"
 import Loading from "@/components/Loading"
+import LocationField from "@/components/store/LocationField"
 import { api } from "@/lib/api"
 import { fetchCurrentUser } from "@/lib/auth-client"
 import { productsChanged } from "@/lib/features/product/productSlice"
@@ -44,7 +45,7 @@ export default function StoreSettings() {
 
     const show = (data) => {
         setStore(data)
-        setDraft({ ...Object.fromEntries(FIELDS.map((name) => [name, data[name] ?? ''])), currency: data.currency.code })
+        setDraft({ ...Object.fromEntries(FIELDS.map((name) => [name, data[name] ?? ''])), currency: data.currency.code, location: data.location })
         setLogoFile(null)
     }
 
@@ -85,7 +86,7 @@ export default function StoreSettings() {
     if (failed) return <p className="py-20 text-center text-slate-400">{failed}</p>
     if (!store) return <Loading />
 
-    const dirty = Boolean(logoFile) || draft.currency !== store.currency.code || FIELDS.some((name) => draft[name] !== (store[name] ?? ''))
+    const dirty = Boolean(logoFile) || draft.currency !== store.currency.code || FIELDS.some((name) => draft[name] !== (store[name] ?? '')) || JSON.stringify(draft.location) !== JSON.stringify(store.location)
     const path = `/b/${store.slug}`
     const logo = newLogo || thumbUrl(store.logo)
     const copyLink = async () => {
@@ -129,6 +130,7 @@ export default function StoreSettings() {
                             <div><label htmlFor="store-phone">Phone<Required /></label><PhoneInput id="store-phone" name="contact" value={draft.contact} onChange={(contact) => setDraft({ ...draft, contact })} className="mt-1 h-9.5 rounded-lg border border-slate-200 focus-within:border-green-400" required /></div>
                         </div>
                         <label className="block">Address<Required /><textarea name="address" value={draft.address} onChange={onChange} rows={2} maxLength={300} className={`${field} resize-none`} required /></label>
+                        <LocationField value={draft.location} onChange={(location) => setDraft({ ...draft, location })} />
                     </Section>
                 </div>
 

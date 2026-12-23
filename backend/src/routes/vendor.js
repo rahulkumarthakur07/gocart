@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../lib/prisma.js'
 import { AppError, asyncHandler } from '../lib/http.js'
-import { serializeVendorProduct } from '../lib/catalog.js'
+import { locationOf, serializeVendorProduct } from '../lib/catalog.js'
 import { currencySelect, lockActiveCurrency, orderCurrencySelect, roundMoney, serializeOrder } from '../lib/currency.js'
 import { addStoreCategory, changeStoreCategory, listStoreCategories, removeStoreCategory } from '../lib/categories.js'
 import { cancelOrder } from '../lib/orders.js'
@@ -32,7 +32,7 @@ import { listCustomers } from '../lib/customers.js'
 import { byOfferStatus, byOfferType, byPayment, byRating, byStatus, byStock, has, oneOf, sendList, yesNo } from '../lib/lists.js'
 import { listPlans } from '../lib/sites.js'
 import { optionLabel, optionsInclude, parseDetails, parseOptions, saveProduct } from '../lib/variants.js'
-import { bool, date, email, image, imageList, integer, money, text } from '../lib/validate.js'
+import { bool, date, email, image, imageList, integer, location, money, text } from '../lib/validate.js'
 import { requireVendorStore } from '../middleware/auth.js'
 import { addSiteRoutes } from './vendor-site.js'
 
@@ -1001,7 +1001,7 @@ router.get('/currency', can(...PERMISSIONS), (req, res) => {
 })
 
 router.get('/store', ownerOnly, (req, res) => {
-  res.json({ ...req.store, slug: req.store.username })
+  res.json({ ...req.store, slug: req.store.username, location: locationOf(req.store) })
 })
 
 // The username is the public URL, so it cannot be changed here. A new currency changes no
@@ -1017,6 +1017,7 @@ router.patch(
     if (body.email !== undefined) data.email = email(body.email)
     if (body.contact !== undefined) data.contact = text(body.contact, 'Contact', 40)
     if (body.address !== undefined) data.address = text(body.address, 'Address', 300)
+    if (body.location !== undefined) Object.assign(data, location(body.location))
     if (body.logo !== undefined) data.logo = body.logo ? image(body.logo, 'Logo') : ''
     const store = await prisma.$transaction(async (tx) => {
       if (body.currency !== undefined) data.currencyId = await lockActiveCurrency(tx, String(body.currency))
@@ -1027,7 +1028,7 @@ router.patch(
       })
     })
     await removeUnused([req.store.logo], [store.logo])
-    res.json({ ...store, slug: store.username })
+    res.json({ ...store, slug: store.username, location: locationOf(store) })
   }),
 )
 

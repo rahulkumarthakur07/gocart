@@ -5,6 +5,7 @@ import toast from "react-hot-toast"
 import { useImageCropper } from "@/components/ImageCropper"
 import PhoneInput from "@/components/PhoneInput"
 import Required from "@/components/Required"
+import LocationField from "@/components/store/LocationField"
 import { api } from "@/lib/api"
 import { thumbUrl } from "@/lib/images"
 import { TRIAL_DAYS } from "@/lib/store-status"
@@ -212,6 +213,7 @@ const StoreWizard = ({ initial, rejected, draftKey, onSubmit }) => {
                                 <div><label htmlFor="store-phone">Phone number<Required /></label><PhoneInput id="store-phone" name="contact" value={info.contact} onChange={(contact) => set({ contact })} className="mt-2 h-11.5 rounded-lg border border-slate-200 transition focus-within:border-green-500 focus-within:ring-2 focus-within:ring-green-100" required /></div>
                             </div>
                             <label className="block">Address<Required /><textarea name="address" value={info.address} onChange={onChange} rows={3} maxLength={300} placeholder="Street, city and country" className={`${field} resize-none`} required /></label>
+                            <LocationField value={info.location} onChange={(location) => set({ location })} />
                         </>}
 
                         {step === last && (
@@ -224,6 +226,7 @@ const StoreWizard = ({ initial, rejected, draftKey, onSubmit }) => {
                                     ['Email', info.email, 2],
                                     ['Phone number', info.contact, 2],
                                     ['Address', info.address, 2],
+                                    ['Location', info.location ? 'Selected on the map' : 'None', 2],
                                 ].map(([label, value, index]) => (
                                     <div key={label} className="flex items-start gap-4 py-3.5">
                                         <dt className="w-24 shrink-0 text-slate-400">{label}</dt>

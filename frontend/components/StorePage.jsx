@@ -1,6 +1,7 @@
 'use client'
 import Avatar from "@/components/Avatar"
 import ProductCard from "@/components/ProductCard"
+import ViewLocation from "@/components/ViewLocation"
 import { offerLabel } from "@/lib/money"
 import { recordVisit } from "@/lib/visits"
 import { MailIcon, MapPinIcon, PhoneIcon, StarIcon, TagIcon } from "lucide-react"
@@ -41,6 +42,7 @@ export default function StorePage({ store }) {
                             <span>{store.contact}</span>
                         </div>
                     </div>
+                    <ViewLocation store={store} className="mt-5 rounded bg-slate-800 px-5 py-2 text-sm text-white transition hover:bg-slate-900 active:scale-95" />
                 </div>
             </div>
 

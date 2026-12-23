@@ -1,6 +1,7 @@
 'use client'
 import { useContext, useEffect, useState } from "react"
 import Image from "next/image"
+import ViewLocation from "@/components/ViewLocation"
 import Link from "@/components/Link"
 import { ImagePlusIcon, MailIcon, MapPinIcon, PhoneIcon, ShoppingCartIcon, StarIcon, TagIcon } from "lucide-react"
 import { useSelector } from "react-redux"
@@ -170,6 +171,7 @@ const Contact = ({ section, store }) => (
                 <a href={`mailto:${store.email}`} className="flex items-center gap-2 hover:underline"><MailIcon size={16} className="shrink-0 text-slate-400" /> {store.email}</a>
                 <a href={`tel:${store.contact}`} className="flex items-center gap-2 hover:underline"><PhoneIcon size={16} className="shrink-0 text-slate-400" /> {store.contact}</a>
             </div>
+            <ViewLocation store={store} className="mt-6 rounded bg-slate-800 px-5 py-2 text-sm text-white transition hover:bg-slate-900 active:scale-95" />
         </div>
     </div>
 )

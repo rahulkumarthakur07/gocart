@@ -47,6 +47,17 @@ export function bool(value, label) {
   return value
 }
 
+// A place on the map, { lat, lng } from the browser, as the columns of a store. null removes it.
+export function location(value) {
+  if (value === null) return { latitude: null, longitude: null }
+  const { lat, lng } = Object(value)
+  const valid = [[lat, 90], [lng, 180]].every(([number, max]) => typeof number === 'number' && Math.abs(number) <= max)
+  if (!valid) throw new AppError(400, 'Location must be a place on the map')
+  // Six decimals are about 10 cm.
+  const [latitude, longitude] = [lat, lng].map((number) => Number(number.toFixed(6)))
+  return { latitude, longitude }
+}
+
 // An image is a file from POST /api/uploads or an http(s) link.
 export function image(value, label = 'Image') {
   const result = String(value ?? '').trim()

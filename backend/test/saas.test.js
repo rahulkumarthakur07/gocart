@@ -889,6 +889,21 @@ test('admins manage categories, and products can only use those', async () => {
   await call('DELETE', `/api/vendor/products/${made.data.id}`, { token: happy })
 })
 
+test('an owner puts the store on the map, and shoppers see it on the store page', async () => {
+  const patch = (location) => call('PATCH', '/api/vendor/store', { token: happy, body: { location } })
+  const page = async () => (await call('GET', '/api/stores/happyshop')).data
+  assert.equal((await page()).location, null)
+  assert.deepEqual((await patch({ lat: 27.71724512, lng: 85.32396 })).data.location, { lat: 27.717245, lng: 85.32396 })
+  const shown = await page()
+  assert.deepEqual(shown.location, { lat: 27.717245, lng: 85.32396 })
+  assert.ok(!('latitude' in shown))
+  for (const wrong of [{ lat: 91, lng: 0 }, { lat: 0, lng: 181 }, { lat: '27', lng: 85 }, { lat: 27 }, 'here', {}]) assert.equal((await patch(wrong)).status, 400)
+  // Other changes leave it alone.
+  assert.deepEqual((await call('PATCH', '/api/vendor/store', { token: happy, body: { name: 'Happy Shop' } })).data.location, shown.location)
+  assert.equal((await patch(null)).data.location, null)
+  assert.equal((await page()).location, null)
+})
+
 test('store application: validate, reject, resubmit, approve', async () => {
   const body = { name: 'New', username: 'new-shop', description: 'd', email: 'n@example.com', contact: '1', address: 'a' }
   const apply = (over) => call('POST', '/api/stores', { token: customer, body: { ...body, ...over } })
@@ -903,7 +918,9 @@ test('store application: validate, reject, resubmit, approve', async () => {
   assert.equal((await free('happyshop', happy)).data.available, true)
   assert.equal((await free('bad slug')).status, 400)
   assert.equal((await free('new-shop', null)).status, 401)
-  const made = await apply({ username: 'New-Shop' })
+  assert.equal((await apply({ location: { lat: 100, lng: 0 } })).status, 400)
+  const made = await apply({ username: 'New-Shop', location: { lat: 27.7, lng: 85.3 } })
+  assert.deepEqual([made.data.latitude, made.data.longitude], [27.7, 85.3])
   assert.deepEqual([made.status, made.data.username, made.data.status], [201, 'new-shop', 'pending'])
   assert.equal((await apply()).status, 409)
 

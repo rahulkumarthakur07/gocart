@@ -372,6 +372,9 @@ model Store {
   description String
   username    String   @unique
   address     String
+  // Picked on a map by the owner. Both or neither.
+  latitude    Float?
+  longitude   Float?
   status      String   @default("pending")
   isActive    Boolean  @default(false)
   // A pending store is open until then. Set once, with the first application.

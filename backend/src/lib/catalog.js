@@ -66,6 +66,9 @@ export const productInclude = {
   },
 }
 
+// Where the owner put the store on the map: { lat, lng }, or null.
+export const locationOf = ({ latitude, longitude }) => (latitude == null || longitude == null ? null : { lat: latitude, lng: longitude })
+
 export function serializeStore(store) {
   const { status, isActive, trialEndsAt, ...rest } = store
   return { ...rest, slug: store.username }

@@ -1,6 +1,7 @@
 'use client'
 import { startTransition, useContext, useOptimistic, useState } from "react"
 import Image from "next/image"
+import ViewLocation from "@/components/ViewLocation"
 import Link from "@/components/Link"
 import { useSearchParams } from "next/navigation"
 import { ArrowRightIcon, ImagePlusIcon, MenuIcon, PlusIcon, SearchIcon, ShoppingBagIcon, XIcon } from "lucide-react"
@@ -390,6 +391,7 @@ const Footer = ({ section }) => {
                         <li><a href={`mailto:${store.email}`} className="[overflow-wrap:anywhere]">{store.email}</a></li>
                         <li><a href={`tel:${store.contact}`}>{store.contact}</a></li>
                         <li>{store.address}</li>
+                        {store.location && <li><ViewLocation store={store} /></li>}
                     </Column>
                     <Column name="Store">
                         {menu.map(([name, label]) => <li key={name}><Go to={{ name }}>{label}</Go></li>)}

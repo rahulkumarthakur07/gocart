@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma.js'
 import { AppError, asyncHandler, requireFields } from '../lib/http.js'
 import {
   liveStoreWhere,
+  locationOf,
   productInclude,
   publicStoreSelect,
   serializeProduct,
@@ -14,7 +15,7 @@ import { STARTER_PLAN_ID } from '../lib/plan-catalog.js'
 import { loadLiveOffers, offerSnapshot } from '../lib/pricing.js'
 import { removeUnused } from '../lib/images.js'
 import { publicSite } from '../lib/sites.js'
-import { email, image, text } from '../lib/validate.js'
+import { email, image, location, text } from '../lib/validate.js'
 import { requireAuth } from '../middleware/auth.js'
 
 const router = Router()
@@ -45,7 +46,7 @@ router.get(
       include: storeInclude,
     })
     if (!store) throw new AppError(404, 'No store application found')
-    res.json(store)
+    res.json({ ...store, location: locationOf(store) })
   }),
 )
 
@@ -109,6 +110,7 @@ router.post(
       address: text(req.body.address, 'Address', 300),
       // '' removes the logo of an earlier application.
       logo: req.body.logo ? image(req.body.logo, 'Logo') : req.body.logo === '' ? '' : existing?.logo || '',
+      ...(req.body.location === undefined ? {} : location(req.body.location)),
       status: 'pending',
       isActive: false,
     }
@@ -158,6 +160,8 @@ router.get(
       where: { username: req.params.slug.toLowerCase(), ...liveStoreWhere() },
       select: {
         ...publicStoreSelect,
+        latitude: true,
+        longitude: true,
         categories: { where: { image: { not: '' } }, select: { name: true, image: true } },
         Product: {
           where: { published: true },
@@ -168,7 +172,7 @@ router.get(
     })
     if (!store) throw new AppError(404, 'Store not found')
 
-    const { Product: rows, categories, ...info } = store
+    const { Product: rows, categories, latitude, longitude, ...info } = store
     const [offers, site] = await Promise.all([loadLiveOffers([store.id]), publicSite(store.id)])
     const products = rows.map((product) => serializeProduct(product, offers))
     const ratings = products.flatMap((product) => product.rating)
@@ -176,6 +180,7 @@ router.get(
 
     res.json({
       ...serializeStore(info),
+      location: locationOf(store),
       // The published page, or null for the standard one.
       site,
       products,

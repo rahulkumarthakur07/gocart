@@ -10,7 +10,7 @@ import Link from "@/components/Link"
 import Loading from "@/components/Loading"
 import StoreWizard from "@/components/store/StoreWizard"
 
-const empty = { name: '', username: '', description: '', email: '', contact: '', address: '', logo: '' }
+const empty = { name: '', username: '', description: '', email: '', contact: '', address: '', logo: '', location: null }
 
 export default function CreateStore() {
 
@@ -46,8 +46,8 @@ export default function CreateStore() {
             if (store.status === 'rejected') {
                 setStatus(store.status)
                 // Let them correct the details and apply again
-                const { name, username, description, email, contact, address, logo } = store
-                setDetails({ name, username, description, email, contact, address, logo })
+                const { name, username, description, email, contact, address, logo, location } = store
+                setDetails({ name, username, description, email, contact, address, logo, location })
             } else {
                 showStore(store)
             }
