@@ -20,6 +20,7 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 ## New stores and the trial
 
 - A new store opens as soon as the owner sends the form at `/create-store`. For 3 days (`TRIAL_DAYS` in `backend/src/lib/catalog.js`, and in `frontend/lib/store-status.js` for the texts) it works like any other: dashboard, public page, orders.
+- The form asks one thing at a time (`frontend/components/store/StoreWizard.jsx`): name and link, logo and description, contact, then a review. `GET /api/stores/username/:username` says whether a link is free. What is typed stays in the browser tab until the form is sent, except the logo.
 - It is still `pending`, with `Store.trialEndsAt`. An admin sees it at `/admin/approve` with the time that is left, and can approve or reject it at any moment.
 - Without an approval by then, the store page, its products and its dashboard are closed. Nothing is deleted, and approving opens everything again. No job has to run: every request checks the time (`isLiveStore`, `liveStoreWhere()`).
 - While it is closed nobody can handle orders placed during the trial, except that shoppers can still cancel. An admin should decide before the trial ends.

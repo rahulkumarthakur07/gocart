@@ -49,6 +49,30 @@ router.get(
   }),
 )
 
+// The address of the store page: /b/<username>.
+function storeUsername(value) {
+  const username = text(value, 'Store link', 40).toLowerCase()
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(username)) {
+    throw new AppError(400, 'The store link may only contain lowercase letters, numbers, and single hyphens')
+  }
+  if (username === 'me') throw new AppError(400, 'That store link is reserved')
+  return username
+}
+
+// Someone who applies again may keep their own.
+const isTaken = async (username, userId) =>
+  (await prisma.store.count({ where: { username, userId: { not: userId } } })) > 0
+
+// So the form can say it before everything else is filled in.
+router.get(
+  '/username/:username',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const username = storeUsername(req.params.username)
+    res.json({ username, available: !(await isTaken(username, req.user.id)) })
+  }),
+)
+
 router.post(
   '/',
   requireAuth,
@@ -73,11 +97,8 @@ router.post(
       throw new AppError(409, 'You already submitted a store application')
     }
 
-    const username = text(req.body.username, 'Username', 40).toLowerCase()
-    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(username)) {
-      throw new AppError(400, 'Username may only contain lowercase letters, numbers, and single hyphens')
-    }
-    if (username === 'me') throw new AppError(400, 'That username is reserved')
+    const username = storeUsername(req.body.username)
+    if (await isTaken(username, req.user.id)) throw new AppError(409, 'That store link is taken. Choose another one.')
 
     const data = {
       username,
@@ -86,7 +107,8 @@ router.post(
       email: email(req.body.email),
       contact: text(req.body.contact, 'Contact', 40),
       address: text(req.body.address, 'Address', 300),
-      logo: req.body.logo ? image(req.body.logo, 'Logo') : existing?.logo || '',
+      // '' removes the logo of an earlier application.
+      logo: req.body.logo ? image(req.body.logo, 'Logo') : req.body.logo === '' ? '' : existing?.logo || '',
       status: 'pending',
       isActive: false,
     }
