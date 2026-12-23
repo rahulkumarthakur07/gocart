@@ -56,8 +56,12 @@ export default function StoreInventoryProduct() {
     const path = `/api/vendor/inventory/${productId}`
     const { data, failed } = useLoaded(`${path}?brief=1`)
     const seesOrders = can('orders.read')
-    const sales = useList(seesOrders && `${path}/sales`, { sort: 'created', dir: 'desc' }, { inAddress: false })
-    const movements = useList(`${path}/movements`, { sort: 'created', dir: 'desc' }, { inAddress: false })
+    // Someone who may not see orders has only the stock history, without tabs.
+    const [tab, setTab] = useState(seesOrders ? 'Sales history' : 'Stock history')
+    const showsSales = tab === 'Sales history'
+    // Only the open tab loads. The other keeps its search, filters and page.
+    const sales = useList(showsSales && `${path}/sales`, { sort: 'created', dir: 'desc' }, { inAddress: false })
+    const movements = useList(!showsSales && `${path}/movements`, { sort: 'created', dir: 'desc' }, { inAddress: false })
 
     const [editing, setEditing] = useState(false)
 
@@ -131,9 +135,16 @@ export default function StoreInventoryProduct() {
                 ...(seesOrders ? [{ title: 'Units Sold', value: unitsSold, icon: ShoppingBagIcon }] : []),
             ]} />
 
-            {seesOrders && <section>
-                <h2 className="mb-3 text-base font-medium text-slate-800">Sales history</h2>
-                <TableCard
+            <section>
+                {seesOrders ? (
+                    <div role="tablist" aria-label="History" className="mb-4 flex gap-2">
+                        {['Sales history', 'Stock history'].map((name) => (
+                            <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)} className={`rounded-lg px-3 py-2 text-sm transition ${tab === name ? 'bg-green-50 font-medium text-green-700' : 'text-slate-600 hover:bg-slate-50'}`}>{name}</button>
+                        ))}
+                    </div>
+                ) : <h2 className="mb-3 text-base font-medium text-slate-800">Stock history</h2>}
+                {showsSales ? <TableCard
+                    key="sales"
                     list={sales}
                     noun={sales.data?.total === 1 ? 'order' : 'orders'}
                     columns={salesColumns}
@@ -150,12 +161,8 @@ export default function StoreInventoryProduct() {
                             <td className="px-4 py-3"><RowMenu label={`Actions for order ${sale.orderId}`} items={[printSale(sale.orderId), adjustStock]} /></td>
                         </tr>
                     )}
-                />
-            </section>}
-
-            <section>
-                <h2 className="mb-3 text-base font-medium text-slate-800">Stock history</h2>
-                <TableCard
+                /> : <TableCard
+                    key="stock"
                     list={movements}
                     noun={movements.data?.total === 1 ? 'change' : 'changes'}
                     columns={stockColumns}
@@ -171,7 +178,7 @@ export default function StoreInventoryProduct() {
                             <td className="px-4 py-3"><RowMenu label="Actions for this change" items={[adjustStock, printSale(movement.orderId)]} /></td>
                         </tr>
                     )}
-                />
+                />}
             </section>
 
             {editing && <InventoryDrawer product={product} onClose={() => setEditing(false)} onSaved={() => setEditing(false)} />}
