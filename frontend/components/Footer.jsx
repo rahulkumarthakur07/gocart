@@ -24,7 +24,9 @@ const Footer = () => {
             title: "WEBSITE?",
             links: [
                 { text: "Home", path: '/', icon: null },
-                { text: "Privacy Policy", path: '/', icon: null },
+                { text: "Features", path: '/#features', icon: null },
+                { text: "Integrations", path: '/#integrations', icon: null },
+                { text: "Stores", path: '/stores', icon: null },
                 { text: "Seller Plans", path: '/pricing', icon: null },
                 { text: "Create Your Store", path: '/create-store', icon: null },
             ]
@@ -55,7 +57,7 @@ const Footer = () => {
                             <span className="text-green-600">yeti</span>wize<span className="text-green-600 text-5xl leading-0">.</span>
                             <span className="absolute text-xs font-semibold -top-1 -right-8 px-3 py-0.5 rounded-full text-white bg-green-500">com</span>
                         </Link>
-                        <p className="max-w-[410px] mt-6 text-sm">Welcome to Yetiwize, your ultimate destination for the latest and smartest gadgets. From smartphones and smartwatches to essential accessories, we bring you the best in innovation — all in one place.</p>
+                        <p className="max-w-[410px] mt-6 text-sm">Yetiwize gives businesses an online store, with products, offers, and checkout in one place. Shoppers can still browse every live store from the marketplace.</p>
                         <div className="flex items-center gap-3 mt-5">
                             {socialIcons.map((item, i) => (
                                 <Link href={item.link} key={i} className="flex items-center justify-center w-10 h-10 bg-slate-100 hover:scale-105 hover:border border-slate-300 transition rounded-full">

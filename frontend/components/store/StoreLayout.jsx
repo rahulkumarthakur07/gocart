@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"
 import Loading from "../Loading"
 import Link from "next/link"
-import { ArrowRightIcon, CircleDollarSignIcon, CircleUserIcon, CreditCardIcon, HomeIcon, LayoutListIcon, PackageIcon, SquarePenIcon, StarIcon, StoreIcon, TagIcon, TruckIcon, UserCogIcon, UsersIcon } from "lucide-react"
+import { ArrowRightIcon, CircleDollarSignIcon, CircleUserIcon, CreditCardIcon, HomeIcon, LayoutListIcon, PackageIcon, PlugIcon, SquarePenIcon, StarIcon, StoreIcon, TagIcon, TruckIcon, UserCogIcon, UsersIcon } from "lucide-react"
 import DashboardShell, { isActive } from "../dashboard/DashboardShell"
 import { fetchCurrentUser, getStoredUser } from "@/lib/auth-client"
 import { isStaff, permissionNames } from "@/lib/permissions"
@@ -13,18 +13,19 @@ import { usePathname, useRouter } from "next/navigation"
 const storeLinks = [
     { name: 'Dashboard', href: '/store', needs: Object.keys(permissionNames), icon: HomeIcon },
     { name: 'My Store', href: '/store/settings', icon: StoreIcon },
-    { name: 'Products', href: '/store/manage-product', paths: ['/store/add-product'], needs: ['products.read'], icon: SquarePenIcon },
-    { name: 'Inventory', href: '/store/inventory', paths: ['/store/inventory/'], needs: ['inventory.read'], icon: PackageIcon },
-    { name: 'Orders', href: '/store/orders', needs: ['orders.read'], icon: LayoutListIcon },
-    { name: 'Customers', href: '/store/customers', needs: ['customers.read'], icon: UsersIcon },
-    { name: 'Shipping', href: '/store/shipping', needs: ['shipping.write', 'orders.write'], icon: TruckIcon },
-    { name: 'Offers', href: '/store/offers', icon: TagIcon },
-    { name: 'Reviews', href: '/store/reviews', needs: ['reviews.read'], icon: StarIcon },
-    { name: 'Earnings', href: '/store/earnings', icon: CircleDollarSignIcon },
-    { name: 'Subscription', href: '/store/billing', icon: CreditCardIcon },
-    { name: 'Staff', href: '/store/staff', icon: UserCogIcon },
+    { name: 'Products', href: '/store/manage-product', paths: ['/store/add-product'], needs: ['products.read'], icon: SquarePenIcon, group: 'Catalog' },
+    { name: 'Inventory', href: '/store/inventory', paths: ['/store/inventory/'], needs: ['inventory.read'], icon: PackageIcon, group: 'Catalog' },
+    { name: 'Orders', href: '/store/orders', needs: ['orders.read'], icon: LayoutListIcon, group: 'Sales' },
+    { name: 'Shipping', href: '/store/shipping', needs: ['shipping.write', 'orders.write'], icon: TruckIcon, group: 'Sales' },
+    { name: 'Customers', href: '/store/customers', needs: ['customers.read'], icon: UsersIcon, group: 'Sales' },
+    { name: 'Offers', href: '/store/offers', icon: TagIcon, group: 'Growth' },
+    { name: 'Reviews', href: '/store/reviews', needs: ['reviews.read'], icon: StarIcon, group: 'Growth' },
+    { name: 'Earnings', href: '/store/earnings', icon: CircleDollarSignIcon, group: 'Growth' },
+    { name: 'Subscription', href: '/store/billing', icon: CreditCardIcon, group: 'Account' },
+    { name: 'Staff', href: '/store/staff', icon: UserCogIcon, group: 'Account' },
+    { name: 'Integrations', href: '/store/integrations', icon: PlugIcon, group: 'Account' },
 ]
-const profileLink = { name: 'Profile', href: '/profile', icon: CircleUserIcon }
+const profileLink = { name: 'Profile', href: '/profile', icon: CircleUserIcon, group: 'Account' }
 
 const staffLinks = (staff) => [
     ...storeLinks.filter((link) => link.needs?.some((name) => staff.permissions.includes(name))),
@@ -77,7 +78,7 @@ const StoreLayout = ({ children }) => {
         <Loading />
     ) : storeInfo?.status === 'approved' && storeInfo.isActive ? (
         <DashboardShell
-            badge={staffUser ? "Staff" : "Store"}
+            badge={staffUser ? "Staff" : "com"}
             links={links}
             profile={staffUser ? { name: staffUser.name, email: storeInfo.name, image: staffUser.image } : {
                 name: storeInfo?.name,

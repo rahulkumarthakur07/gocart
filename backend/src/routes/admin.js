@@ -8,45 +8,12 @@ import { isLiveStore, serializeVendorProduct } from '../lib/catalog.js'
 import { isOfferLive } from '../lib/pricing.js'
 import { getSubscription, isLapsed, periodEndFrom, withStoreLock } from '../lib/plans.js'
 import { date, money, text } from '../lib/validate.js'
-import { getSmtpRecord, publicSmtpSettings, sendMail } from '../lib/mail.js'
+import { getSmtpRecord, parseSmtpBody, publicSmtpSettings, sendMail } from '../lib/mail.js'
+import { adminIntegrationBoard, reviewIntegrationRequest } from '../lib/integrations.js'
+import { getBannerRecord, parseBannerBody, publicBanner, BANNER_ID } from '../lib/banner.js'
 import currenciesRouter from './admin-currencies.js'
 
 const SMTP_ID = 'default'
-
-function parseSmtpBody(body, existing) {
-  const port = Number(body.port ?? existing?.port ?? 587)
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new AppError(400, 'SMTP port must be between 1 and 65535')
-  }
-
-  const enabled = Boolean(body.enabled)
-  const host = String(body.host ?? '').trim()
-  const fromEmail = String(body.fromEmail ?? '').trim().toLowerCase()
-  const username = String(body.username ?? '').trim()
-  const fromName = String(body.fromName ?? 'Yetiwize').trim() || 'Yetiwize'
-  const password = body.password == null ? '' : String(body.password)
-
-  if (enabled && (!host || !fromEmail)) {
-    throw new AppError(400, 'Host and from email are required to enable SMTP')
-  }
-  if (fromEmail && !fromEmail.includes('@')) {
-    throw new AppError(400, 'From email is invalid')
-  }
-  if (enabled && username && !password && !existing?.passwordEnc) {
-    throw new AppError(400, 'SMTP password is required')
-  }
-
-  return {
-    enabled,
-    host,
-    port,
-    secure: Boolean(body.secure),
-    username,
-    fromEmail,
-    fromName,
-    password,
-  }
-}
 
 const router = Router()
 
@@ -567,6 +534,40 @@ router.post(
     })
 
     res.json({ ok: true, to })
+  }),
+)
+
+router.get(
+  '/integrations',
+  asyncHandler(async (_req, res) => {
+    res.json(await adminIntegrationBoard())
+  }),
+)
+
+router.patch(
+  '/integrations/:id',
+  asyncHandler(async (req, res) => {
+    res.json(await reviewIntegrationRequest(req.params.id, String(req.body.action || '')))
+  }),
+)
+
+router.get(
+  '/banner',
+  asyncHandler(async (_req, res) => {
+    res.json(publicBanner(await getBannerRecord()))
+  }),
+)
+
+router.put(
+  '/banner',
+  asyncHandler(async (req, res) => {
+    const data = parseBannerBody(req.body)
+    const record = await prisma.siteBanner.upsert({
+      where: { id: BANNER_ID },
+      create: { id: BANNER_ID, ...data },
+      update: data,
+    })
+    res.json(publicBanner(record))
   }),
 )
 

@@ -43,6 +43,8 @@ async function main() {
   await prisma.address.deleteMany()
   await prisma.offer.deleteMany()
   await prisma.subscription.deleteMany()
+  await prisma.storeIntegration.deleteMany()
+  await prisma.storeSmtp.deleteMany()
   await prisma.product.deleteMany()
   await prisma.category.deleteMany()
   await prisma.store.deleteMany()
@@ -50,6 +52,10 @@ async function main() {
   await prisma.coupon.deleteMany()
   await prisma.otpCode.deleteMany()
   await prisma.smtpSettings.deleteMany()
+  await prisma.siteBanner.deleteMany()
+  await prisma.siteBanner.create({
+    data: { id: 'default', enabled: true, text: 'Get 20% OFF on Your First Order!', href: '/shop' },
+  })
   await prisma.user.deleteMany()
 
   for (const { id, ...plan } of PLANS) {

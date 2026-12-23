@@ -326,7 +326,7 @@ test('shoppers manage only their own addresses, reviews and profile', async () =
 })
 
 test('admin routes need an admin, and the dashboard matches the database', async () => {
-  for (const url of ['dashboard', 'stores', 'customers', 'products', 'categories', 'currencies', 'orders', 'reviews', 'subscriptions', 'offers', 'coupons', 'smtp']) {
+  for (const url of ['dashboard', 'stores', 'customers', 'products', 'categories', 'currencies', 'orders', 'reviews', 'subscriptions', 'offers', 'coupons', 'smtp', 'integrations', 'banner']) {
     assert.equal((await call('GET', `/api/admin/${url}`, { token: happy })).status, 403)
     assert.equal((await call('GET', `/api/admin/${url}`, { token: customer })).status, 403)
     assert.equal((await call('GET', `/api/admin/${url}`)).status, 401)
@@ -459,6 +459,11 @@ const STAFF_ACCESS = {
   'POST /staff': null,
   'PATCH /staff/:id': null,
   'DELETE /staff/:id': null,
+  'GET /integrations': null,
+  'GET /integrations/smtp': null,
+  'PUT /integrations/smtp': null,
+  'POST /integrations/smtp/test': null,
+  'POST /integrations/:key/request': null,
 }
 
 test('every vendor route checks staff permissions', async () => {
@@ -830,4 +835,151 @@ test('prices and totals follow a currency without decimals', async () => {
     assert.equal(await prisma.store.count({ where: { currency: { isActive: false } } }), 0)
     await useCurrency('USD')
   }
+})
+
+const smtpBody = {
+  enabled: true,
+  host: 'smtp.example.com',
+  port: 587,
+  secure: false,
+  username: 'mailer',
+  password: 'secret-pass',
+  fromEmail: 'noreply@example.com',
+  fromName: 'Happy Shop',
+}
+
+test('store integrations follow the plan, and a missing one can be requested', async () => {
+  const catalog = async (token) => call('GET', '/api/vendor/integrations', { token })
+  const item = (data, key) => data.integrations.find((row) => row.key === key)
+
+  const staff = await login('staff@gocart.local', 'Staff123!')
+  assert.equal((await catalog(staff)).status, 403)
+  assert.equal((await catalog()).status, 401)
+
+  const growth = (await catalog(happy)).data
+  const starter = (await catalog(tech)).data
+  assert.deepEqual(growth.integrations.map((row) => row.key), ['smtp', 'stripe', 'cod'])
+  assert.equal(item(growth, 'smtp').allowed, true)
+  assert.equal(item(growth, 'smtp').minPlan.name, 'Growth')
+  assert.equal(item(growth, 'stripe').allowed, false)
+  assert.equal(item(growth, 'cod').allowed, true)
+  assert.equal(item(starter, 'smtp').allowed, false)
+  assert.equal(item(starter, 'smtp').requestStatus, null)
+
+  assert.equal((await call('GET', '/api/vendor/integrations/smtp', { token: tech })).status, 403)
+  assert.equal((await call('PUT', '/api/vendor/integrations/smtp', { token: tech, body: smtpBody })).status, 403)
+
+  const requested = await call('POST', '/api/vendor/integrations/smtp/request', { token: tech })
+  assert.equal(requested.status, 201)
+  assert.equal(item(requested.data, 'smtp').requestStatus, 'pending')
+  assert.equal((await call('POST', '/api/vendor/integrations/smtp/request', { token: tech })).status, 409)
+  assert.equal((await call('POST', '/api/vendor/integrations/cod/request', { token: tech })).status, 400)
+
+  const pending = (await call('GET', '/api/admin/integrations', { token: admin })).data
+  const request = pending.requests.find((row) => row.key === 'smtp' && row.store.username === 'techbazaar')
+  assert.equal(request.requestStatus, 'pending')
+  assert.ok(!/"passwordEnc"|"password"/.test(JSON.stringify(pending)))
+
+  const approved = await call('PATCH', `/api/admin/integrations/${request.id}`, { token: admin, body: { action: 'approve' } })
+  assert.equal(approved.status, 200)
+  assert.equal(approved.data.granted, true)
+  assert.equal((await catalog(tech)).data.integrations.find((row) => row.key === 'smtp').allowed, true)
+
+  const saved = await call('PUT', '/api/vendor/integrations/smtp', { token: tech, body: smtpBody })
+  assert.equal(saved.status, 200)
+  assert.equal(saved.data.enabled, true)
+  assert.equal(saved.data.hasPassword, true)
+  assert.equal(saved.data.password, undefined)
+  assert.equal(saved.data.passwordEnc, undefined)
+
+  const declinedStore = await prisma.store.findUnique({ where: { username: 'happyshop' } })
+  await call('POST', '/api/vendor/integrations/stripe/request', { token: happy })
+  const stripeRequest = (await call('GET', '/api/admin/integrations', { token: admin })).data.requests.find((row) => row.key === 'stripe')
+  assert.equal((await call('PATCH', `/api/admin/integrations/${stripeRequest.id}`, { token: admin, body: { action: 'decline' } })).status, 200)
+  assert.equal((await catalog(happy)).data.integrations.find((row) => row.key === 'stripe').requestStatus, 'declined')
+  assert.equal((await catalog(happy)).data.integrations.find((row) => row.key === 'stripe').allowed, false)
+
+  // Cleanup so later runs against a shared database stay isolated. Tests use their own DB.
+  await prisma.storeIntegration.deleteMany({ where: { storeId: declinedStore.id } })
+})
+
+test('each store keeps its own SMTP settings and a lapsed plan loses SMTP unless it was granted', async () => {
+  const techCatalog = (await call('GET', '/api/vendor/integrations', { token: tech })).data
+  if (!techCatalog.integrations.find((row) => row.key === 'smtp').allowed) {
+    await call('POST', '/api/vendor/integrations/smtp/request', { token: tech })
+    const request = (await call('GET', '/api/admin/integrations', { token: admin })).data.requests.find((row) => row.key === 'smtp' && row.store.username === 'techbazaar')
+    await call('PATCH', `/api/admin/integrations/${request.id}`, { token: admin, body: { action: 'approve' } })
+  }
+  const saved = await call('PUT', '/api/vendor/integrations/smtp', { token: happy, body: smtpBody })
+  assert.equal(saved.status, 200)
+  await call('PUT', '/api/vendor/integrations/smtp', { token: tech, body: smtpBody })
+  const happySmtp = (await call('GET', '/api/vendor/integrations/smtp', { token: happy })).data
+  const techSmtp = (await call('GET', '/api/vendor/integrations/smtp', { token: tech })).data
+  assert.equal(happySmtp.host, 'smtp.example.com')
+  assert.equal(techSmtp.fromName, 'Happy Shop')
+  assert.equal(happySmtp.hasPassword, true)
+  assert.equal((await call('GET', '/api/vendor/integrations/smtp', { token: tech })).data.passwordEnc, undefined)
+
+  await call('PUT', '/api/vendor/integrations/smtp', {
+    token: happy,
+    body: { ...smtpBody, fromName: 'Other shop', password: '' },
+  })
+  assert.equal((await call('GET', '/api/vendor/integrations/smtp', { token: happy })).data.fromName, 'Other shop')
+  assert.equal((await call('GET', '/api/vendor/integrations/smtp', { token: tech })).data.fromName, 'Happy Shop')
+  assert.equal((await prisma.storeSmtp.findUnique({ where: { storeId: (await prisma.store.findUnique({ where: { username: 'happyshop' } })).id } })).passwordEnc.length > 0, true)
+
+  const store = await prisma.store.findUnique({ where: { username: 'happyshop' } })
+  const previous = await prisma.subscription.findUnique({ where: { storeId: store.id } })
+  await prisma.subscription.update({
+    where: { storeId: store.id },
+    data: { currentPeriodEnd: new Date(Date.now() - 1000) },
+  })
+  assert.equal((await call('GET', '/api/vendor/integrations/smtp', { token: happy })).status, 403)
+  const catalog = (await call('GET', '/api/vendor/integrations', { token: happy })).data
+  assert.equal(catalog.integrations.find((row) => row.key === 'smtp').allowed, false)
+
+  await prisma.subscription.update({
+    where: { storeId: store.id },
+    data: { currentPeriodEnd: previous.currentPeriodEnd },
+  })
+  assert.equal((await call('GET', '/api/vendor/integrations/smtp', { token: happy })).status, 200)
+})
+
+test('the storefront offer banner is public, and only an admin can change its text and page', async () => {
+  const shown = await call('GET', '/api/banner')
+  assert.equal(shown.status, 200)
+  assert.equal(shown.data.enabled, true)
+  assert.equal(shown.data.text, 'Get 20% OFF on Your First Order!')
+  assert.equal(shown.data.href, '/shop')
+
+  assert.equal((await call('PUT', '/api/admin/banner', { token: happy, body: { text: 'Sale', href: '/cart' } })).status, 403)
+  assert.equal((await call('PUT', '/api/admin/banner', { body: { text: 'Sale', href: '/cart' } })).status, 401)
+
+  const saved = await call('PUT', '/api/admin/banner', {
+    token: admin,
+    body: { enabled: true, text: ' Free shipping this week ', href: '/cart' },
+  })
+  assert.equal(saved.status, 200)
+  assert.deepEqual(
+    { enabled: saved.data.enabled, text: saved.data.text, href: saved.data.href },
+    { enabled: true, text: 'Free shipping this week', href: '/cart' },
+  )
+  assert.equal((await call('GET', '/api/banner')).data.text, 'Free shipping this week')
+  assert.equal((await call('GET', '/api/banner')).data.href, '/cart')
+
+  assert.equal((await call('PUT', '/api/admin/banner', { token: admin, body: { enabled: true, text: 'Sale', href: 'https://evil.example' } })).status, 400)
+  assert.equal((await call('PUT', '/api/admin/banner', { token: admin, body: { enabled: true, text: 'Sale', href: '//evil.example' } })).status, 400)
+  assert.equal((await call('PUT', '/api/admin/banner', { token: admin, body: { enabled: true, text: '', href: '/shop' } })).status, 400)
+
+  const hidden = await call('PUT', '/api/admin/banner', {
+    token: admin,
+    body: { enabled: false, text: 'Get 20% OFF on Your First Order!', href: '/shop' },
+  })
+  assert.equal(hidden.data.enabled, false)
+  assert.equal((await call('GET', '/api/banner')).data.enabled, false)
+
+  await call('PUT', '/api/admin/banner', {
+    token: admin,
+    body: { enabled: true, text: 'Get 20% OFF on Your First Order!', href: '/shop' },
+  })
 })

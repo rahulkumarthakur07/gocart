@@ -6,8 +6,8 @@ import "./globals.css";
 const outfit = Outfit({ subsets: ["latin"], weight: ["400", "500", "600"] });
 
 export const metadata = {
-    title: "Yetiwize - Shop smarter",
-    description: "Yetiwize - Shop smarter",
+    title: "Yetiwize - Online stores for businesses",
+    description: "Yetiwize gives businesses an online store, with products, offers, and checkout in one place.",
 };
 
 export default function RootLayout({ children }) {

@@ -17,7 +17,13 @@ import {
   periodEndFrom,
   withStoreLock,
 } from '../lib/plans.js'
-import { sendStaffInvite } from '../lib/mail.js'
+import { sendStaffInvite, getStoreSmtpRecord, parseSmtpBody, publicSmtpSettings, sendMail } from '../lib/mail.js'
+import { encryptSecret } from '../lib/secret.js'
+import {
+  assertIntegrationAllowed,
+  catalogForStore,
+  requestIntegration,
+} from '../lib/integrations.js'
 import { allows, can, ownerOnly, parseStaffAccess, PERMISSIONS, ROLE_PERMISSIONS } from '../lib/staff.js'
 import { bool, date, email, image, integer, money, text } from '../lib/validate.js'
 import { requireVendorStore } from '../middleware/auth.js'
@@ -758,7 +764,7 @@ router.post(
       await assertCanAddStaff(req.store.id, tx)
       return tx.staffMember.create({ data: { ...access, email: address, storeId: req.store.id }, select: staffSelect })
     })
-    const { sent } = await sendStaffInvite(address, req.store.name, inviteLink())
+    const { sent } = await sendStaffInvite(address, req.store.name, inviteLink(), req.store.id)
     res.status(201).json({ ...member, emailSent: sent })
   }),
 )
@@ -781,6 +787,92 @@ router.delete(
     const member = await findOwned('staffMember', req, 'Staff member')
     await prisma.staffMember.delete({ where: { id: member.id } })
     res.json({ ok: true })
+  }),
+)
+
+router.get(
+  '/integrations',
+  ownerOnly,
+  asyncHandler(async (req, res) => {
+    res.json(await catalogForStore(req.store.id))
+  }),
+)
+
+router.get(
+  '/integrations/smtp',
+  ownerOnly,
+  asyncHandler(async (req, res) => {
+    await assertIntegrationAllowed(req.store.id, 'smtp')
+    const record = await getStoreSmtpRecord(req.store.id)
+    res.json({
+      ...publicSmtpSettings(record),
+      fromName: record?.fromName || req.store.name,
+    })
+  }),
+)
+
+router.put(
+  '/integrations/smtp',
+  ownerOnly,
+  asyncHandler(async (req, res) => {
+    await assertIntegrationAllowed(req.store.id, 'smtp')
+    const existing = await getStoreSmtpRecord(req.store.id)
+    const data = parseSmtpBody(req.body, existing, req.store.name)
+    const passwordEnc = data.password ? encryptSecret(data.password) : existing?.passwordEnc || ''
+    const record = await prisma.storeSmtp.upsert({
+      where: { storeId: req.store.id },
+      create: {
+        storeId: req.store.id,
+        enabled: data.enabled,
+        host: data.host,
+        port: data.port,
+        secure: data.secure,
+        username: data.username,
+        passwordEnc,
+        fromEmail: data.fromEmail,
+        fromName: data.fromName,
+      },
+      update: {
+        enabled: data.enabled,
+        host: data.host,
+        port: data.port,
+        secure: data.secure,
+        username: data.username,
+        passwordEnc,
+        fromEmail: data.fromEmail,
+        fromName: data.fromName,
+      },
+    })
+    res.json(publicSmtpSettings(record))
+  }),
+)
+
+router.post(
+  '/integrations/smtp/test',
+  ownerOnly,
+  asyncHandler(async (req, res) => {
+    await assertIntegrationAllowed(req.store.id, 'smtp')
+    const record = await getStoreSmtpRecord(req.store.id)
+    const to = String(req.body.to || req.user.email || '').trim().toLowerCase()
+    if (!to || !to.includes('@')) {
+      throw new AppError(400, 'Enter a valid test email address')
+    }
+    await sendMail({
+      to,
+      subject: `${req.store.name} SMTP test`,
+      text: `This is a test email from ${req.store.name}. SMTP is working.`,
+      html: `<p>This is a test email from ${req.store.name}. SMTP is working.</p>`,
+      settings: record,
+    })
+    res.json({ ok: true, to })
+  }),
+)
+
+router.post(
+  '/integrations/:key/request',
+  ownerOnly,
+  asyncHandler(async (req, res) => {
+    res.status(201).json(await requestIntegration(req.store.id, req.params.key))
   }),
 )
 

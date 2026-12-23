@@ -9,6 +9,7 @@ import authRouter from './routes/auth.js'
 import productsRouter from './routes/products.js'
 import categoriesRouter from './routes/categories.js'
 import currenciesRouter from './routes/currencies.js'
+import bannerRouter from './routes/banner.js'
 import storesRouter from './routes/stores.js'
 import cartRouter from './routes/cart.js'
 import addressesRouter from './routes/addresses.js'
@@ -50,6 +51,7 @@ app.get('/', (_req, res) => {
       products: '/api/products',
       categories: '/api/categories',
       currencies: '/api/currencies',
+      banner: '/api/banner',
       stores: '/api/stores',
       cart: '/api/cart',
       addresses: '/api/addresses',
@@ -74,6 +76,7 @@ app.use('/api/auth', authRouter)
 app.use('/api/products', productsRouter)
 app.use('/api/categories', categoriesRouter)
 app.use('/api/currencies', currenciesRouter)
+app.use('/api/banner', bannerRouter)
 app.use('/api/stores', storesRouter)
 app.use('/api/cart', cartRouter)
 app.use('/api/addresses', addressesRouter)

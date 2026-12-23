@@ -1,10 +1,11 @@
 'use client'
 import { clearSession, getStoredUser } from "@/lib/auth-client"
-import { Bell, CircleHelp, LogOut, Menu, Search, X } from "lucide-react"
+import { Bell, CircleHelp, CircleUser, LogOut, Menu, Plug, Search, X } from "lucide-react"
 import Link from "next/link"
 import Avatar from "../Avatar"
+import ProfileMenu from "../ProfileMenu"
 import { usePathname, useRouter } from "next/navigation"
-import { useEffect, useMemo, useState } from "react"
+import { Fragment, useEffect, useMemo, useState } from "react"
 
 // A link stays active on its own page and on pages that start with one of its `paths`.
 export const isActive = (link, pathname) => link.href === pathname || Boolean(link.paths?.some((path) => pathname.startsWith(path)))
@@ -40,36 +41,27 @@ const DashboardShell = ({ badge, links, profile, children }) => {
         <div className="flex h-full w-60 flex-col bg-[#F7F8FC]">
             <div className="flex items-center gap-2 px-4 py-4">
                 <Link href="/" className="relative text-2xl font-semibold text-slate-700">
-                    <span className="text-green-600">yeti</span>wize<span className="text-green-600 text-3xl leading-0">.</span>com
+                    <span className="text-green-600">yeti</span>wize<span className="text-green-600 text-3xl leading-0">.</span>
+                    <span className="absolute text-[10px] font-semibold -top-1 -right-7 px-2 py-0.5 rounded-full text-white bg-green-500">{badge}</span>
                 </Link>
-                <span className="rounded-full bg-green-500 px-2 py-0.5 text-[10px] font-semibold text-white">{badge}</span>
             </div>
 
-            <div className="px-3">
-                <label className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm text-slate-400 ring-1 ring-slate-200">
-                    <Search size={16} />
-                    <input
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Search"
-                        className="w-full bg-transparent text-slate-700 outline-none placeholder:text-slate-400"
-                    />
-                </label>
-            </div>
-
-            <nav className="mt-4 flex-1 space-y-1 overflow-y-auto px-3">
-                {filteredLinks.map((link) => {
+            <nav className="mt-2 flex-1 space-y-1 overflow-y-auto px-3">
+                {filteredLinks.map((link, index) => {
                     const active = isActive(link, pathname)
+                    const showGroup = Boolean(link.group) && link.group !== filteredLinks[index - 1]?.group
                     return (
-                        <Link
-                            key={link.href}
-                            href={link.href}
-                            onClick={() => setMobileOpen(false)}
-                            className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${active ? 'bg-green-600 text-white' : 'text-slate-600 hover:bg-white'}`}
-                        >
-                            <link.icon size={18} className={active ? 'text-white' : 'text-green-600'} />
-                            {link.name}
-                        </Link>
+                        <Fragment key={link.href}>
+                            {showGroup && <p className="px-3 pb-1 pt-3 text-xs text-slate-400">{link.group}</p>}
+                            <Link
+                                href={link.href}
+                                onClick={() => setMobileOpen(false)}
+                                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${active ? 'bg-green-600 text-white' : 'text-slate-600 hover:bg-white'}`}
+                            >
+                                <link.icon size={18} className={active ? 'text-white' : 'text-green-600'} />
+                                {link.name}
+                            </Link>
+                        </Fragment>
                     )
                 })}
             </nav>
@@ -106,31 +98,63 @@ const DashboardShell = ({ badge, links, profile, children }) => {
                 )}
 
                 <div className="flex min-w-0 flex-1 flex-col">
-                    <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-3 py-4 sm:px-6">
-                        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-                            <button className="rounded-lg p-2 text-slate-500 hover:bg-slate-50 md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
-                                <Menu size={18} />
-                            </button>
-                            <h1 className="truncate text-lg font-semibold text-slate-800 sm:text-xl">{current?.name || 'Dashboard'}</h1>
+                    <header className="border-b border-slate-100 px-3 py-4 sm:px-6">
+                        <div className="flex items-center gap-2 sm:gap-3">
+                            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                                <button className="rounded-lg p-2 text-slate-500 hover:bg-slate-50 md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
+                                    <Menu size={18} />
+                                </button>
+                                <h1 className="truncate text-lg font-semibold text-slate-800 sm:text-xl">{current?.name || 'Dashboard'}</h1>
+                            </div>
+                            <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1 sm:gap-2">
+                                <label className="hidden w-full max-w-xs items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm text-slate-400 ring-1 ring-slate-200 md:flex">
+                                    <Search size={16} />
+                                    <input
+                                        value={query}
+                                        onChange={(e) => setQuery(e.target.value)}
+                                        placeholder="Search"
+                                        className="w-full bg-transparent text-slate-700 outline-none placeholder:text-slate-400"
+                                    />
+                                </label>
+                                <button className="hidden rounded-full p-2 text-slate-400 hover:bg-slate-50 sm:inline-flex" aria-label="Notifications">
+                                    <Bell size={18} />
+                                </button>
+                                <ProfileMenu
+                                    src={displayImage}
+                                    name={displayName}
+                                    items={[
+                                        { label: 'Profile', href: '/profile', icon: CircleUser },
+                                        ...(!user?.staff || user?.store ? [{ label: 'Integrations', href: pathname.startsWith('/admin') ? '/admin/integrations' : '/store/integrations', icon: Plug }] : []),
+                                        { label: 'Help', href: '/', icon: CircleHelp },
+                                        { label: 'Logout', onClick: handleLogout, icon: LogOut, danger: true },
+                                    ]}
+                                />
+                            </div>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-                            <button className="hidden rounded-full p-2 text-slate-400 hover:bg-slate-50 sm:inline-flex" aria-label="Help">
-                                <CircleHelp size={18} />
-                            </button>
-                            <button className="hidden rounded-full p-2 text-slate-400 hover:bg-slate-50 sm:inline-flex" aria-label="Notifications">
-                                <Bell size={18} />
-                            </button>
-                            <span className="hidden sm:inline-flex">
-                                <Avatar src={displayImage} name={displayName} size={32} />
-                            </span>
-                            <button
-                                onClick={handleLogout}
-                                className="inline-flex items-center gap-2 rounded-full bg-green-600 px-3 py-2 text-sm text-white transition hover:bg-green-700 sm:px-4"
-                            >
-                                <LogOut size={14} />
-                                Logout
-                            </button>
-                        </div>
+                        <label className="mt-3 ml-auto flex w-full max-w-xs items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm text-slate-400 ring-1 ring-slate-200 md:hidden">
+                            <Search size={16} />
+                            <input
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                placeholder="Search"
+                                className="w-full bg-transparent text-slate-700 outline-none placeholder:text-slate-400"
+                            />
+                        </label>
+                        {query.trim() && (
+                            <div className="mt-2 ml-auto w-full max-w-xs overflow-hidden rounded-lg ring-1 ring-slate-200 md:hidden">
+                                {filteredLinks.length ? filteredLinks.map((link) => (
+                                    <Link
+                                        key={link.href}
+                                        href={link.href}
+                                        onClick={() => setQuery('')}
+                                        className="flex items-center gap-3 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"
+                                    >
+                                        <link.icon size={18} className="text-green-600" />
+                                        {link.name}
+                                    </Link>
+                                )) : <p className="px-3 py-2 text-sm text-slate-400">No matching menus</p>}
+                            </div>
+                        )}
                     </header>
                     <main className="flex-1 overflow-auto px-4 py-5 sm:px-6">
                         {children}

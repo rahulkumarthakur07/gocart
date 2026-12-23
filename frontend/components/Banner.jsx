@@ -1,23 +1,34 @@
 'use client'
 import React from 'react'
-import toast from 'react-hot-toast';
+import { useRouter } from 'next/navigation'
+import { api } from '@/lib/api'
+
+const fallback = {
+    enabled: true,
+    text: 'Get 20% OFF on Your First Order!',
+    href: '/shop',
+}
 
 export default function Banner() {
+    const router = useRouter()
+    const [isOpen, setIsOpen] = React.useState(true)
+    const [banner, setBanner] = React.useState(fallback)
 
-    const [isOpen, setIsOpen] = React.useState(true);
+    React.useEffect(() => {
+        api('/api/banner').then(setBanner).catch(() => {})
+    }, [])
 
-    const handleClaim = () => {
-        setIsOpen(false);
-        toast.success('Coupon copied to clipboard!');
-        navigator.clipboard.writeText('NEW20');
-    };
+    const visit = () => {
+        setIsOpen(false)
+        router.push(banner.href || fallback.href)
+    }
 
-    return isOpen && (
+    return isOpen && banner.enabled && (
         <div className="w-full px-6 py-1 font-medium text-sm text-white text-center bg-gradient-to-r from-violet-500 via-[#9938CA] to-[#E0724A]">
             <div className='flex items-center justify-between max-w-7xl  mx-auto'>
-                <p>Get 20% OFF on Your First Order!</p>
+                <button type="button" onClick={visit} className="text-left">{banner.text}</button>
                 <div className="flex items-center space-x-6">
-                    <button onClick={handleClaim} type="button" className="font-normal text-gray-800 bg-white px-7 py-2 rounded-full max-sm:hidden">Claim Offer</button>
+                    <button onClick={visit} type="button" className="font-normal text-gray-800 bg-white px-7 py-2 rounded-full max-sm:hidden">Claim Offer</button>
                     <button onClick={() => setIsOpen(false)} type="button" className="font-normal text-gray-800 py-2 rounded-full">
                         <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <rect y="12.532" width="17.498" height="2.1" rx="1.05" transform="rotate(-45.74 0 12.532)" fill="#fff" />

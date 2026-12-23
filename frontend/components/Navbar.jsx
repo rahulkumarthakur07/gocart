@@ -1,10 +1,12 @@
 'use client'
-import { Search, ShoppingCart, User } from "lucide-react";
+import { CircleHelp, CircleUser, LogOut, Plug, Search, ShoppingBag, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
+import ProfileMenu from "@/components/ProfileMenu";
 import { clearSession, getStoredUser, homePathFor } from "@/lib/auth-client";
+import { isStaff } from "@/lib/permissions";
 
 const Navbar = () => {
 
@@ -35,6 +37,14 @@ const Navbar = () => {
         router.push('/')
     }
 
+    const profileItems = user ? [
+        { label: 'Profile', href: '/profile', icon: CircleUser },
+        { label: homePathFor(user) === '/orders' ? 'My Orders' : 'Dashboard', href: homePathFor(user), icon: ShoppingBag },
+        ...(homePathFor(user) === '/orders' || isStaff(user) ? [] : [{ label: 'Integrations', href: homePathFor(user) === '/admin' ? '/admin/integrations' : '/store/integrations', icon: Plug }]),
+        { label: 'Help', href: '/', icon: CircleHelp },
+        { label: 'Logout', onClick: handleLogout, icon: LogOut, danger: true },
+    ] : []
+
     return (
         <nav className="relative bg-white">
             <div className="mx-6">
@@ -51,8 +61,9 @@ const Navbar = () => {
                     <div className="hidden sm:flex items-center gap-4 lg:gap-8 text-slate-600">
                         <Link href="/">Home</Link>
                         <Link href="/shop">Shop</Link>
-                        <Link href="/">About</Link>
-                        <Link href="/">Contact</Link>
+                        <Link href="/#features">Features</Link>
+                        <Link href="/stores">Stores</Link>
+                        <Link href="/pricing">Plans</Link>
 
                         <form onSubmit={handleSearch} className="hidden xl:flex items-center w-xs text-sm gap-2 bg-slate-100 px-4 py-3 rounded-full">
                             <Search size={18} className="text-slate-600" />
@@ -68,9 +79,7 @@ const Navbar = () => {
                         {user ? (
                             <div className="flex items-center gap-3">
                                 <Link href={homePathFor(user)} className="text-sm">Hi, {user.name.split(' ')[0]}</Link>
-                                <button onClick={handleLogout} className="px-8 py-2 bg-indigo-500 hover:bg-indigo-600 transition text-white rounded-full">
-                                    Logout
-                                </button>
+                                <ProfileMenu src={user.image} name={user.name} items={profileItems} />
                             </div>
                         ) : (
                             <Link href="/login" className="px-8 py-2 bg-indigo-500 hover:bg-indigo-600 transition text-white rounded-full">
@@ -83,12 +92,7 @@ const Navbar = () => {
                     {/* Mobile User Button  */}
                     <div className="sm:hidden">
                         {user ? (
-                            <div className="flex items-center gap-4">
-                                <Link href={homePathFor(user)} aria-label="My account" className="text-slate-600"><User size={18} /></Link>
-                                <button onClick={handleLogout} className="px-7 py-1.5 bg-indigo-500 hover:bg-indigo-600 text-sm transition text-white rounded-full">
-                                    Logout
-                                </button>
-                            </div>
+                            <ProfileMenu src={user.image} name={user.name} items={profileItems} />
                         ) : (
                             <Link href="/login" className="px-7 py-1.5 bg-indigo-500 hover:bg-indigo-600 text-sm transition text-white rounded-full">
                                 Login

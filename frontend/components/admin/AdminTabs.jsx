@@ -14,6 +14,7 @@ const groups = {
     Settings: [
         { name: 'Email', href: '/admin/settings' },
         { name: 'Currencies', href: '/admin/settings/currencies' },
+        { name: 'Banner', href: '/admin/settings/banner' },
     ],
 }
 
