@@ -5,9 +5,11 @@ import OrderSummary from "@/components/OrderSummary"
 import ProductImage from "@/components/ProductImage"
 import { issueText, useCartQuote } from "@/lib/cart-quote"
 import { addToCart, deleteItemFromCart } from "@/lib/features/cart/cartSlice"
+import { deliveryText } from "@/lib/delivery"
 import { formatMoney, offerLabel } from "@/lib/money"
 import { optionText } from "@/lib/options"
 import { useProductOptions } from "@/lib/product-options"
+import { returnText } from "@/lib/returns"
 import { storeCategories, topProducts } from "@/lib/site"
 import { Cards, Empty, Paged, Pictured, Price, Review, Stars, accent, cloth, clothButton, control, count, day, h2, mainButton, press, stitch, textLink, title, wide, wrap } from "./loom-shared"
 import { CartSkeleton } from "./LoomSkeleton"
@@ -111,7 +113,7 @@ export const ReviewsPage = () => {
 }
 
 const Details = ({ product }) => {
-    const { live } = useSite()
+    const { store, live } = useSite()
     const dispatch = useDispatch()
     const { colors, sizes, hasOptions, stockOf, colorId, color, pickColor, size, setSize, images, mainImage, setMainImage, needsSize, key, inCart, available, inStock } = useProductOptions(product)
     const average = averageOf(product)
@@ -136,6 +138,7 @@ const Details = ({ product }) => {
             <div className="text-loom-cloth lg:sticky lg:top-28">
                 <h1 className={`${title} text-3xl leading-[1.1] sm:text-4xl xl:text-5xl`}>{product.name}</h1>
                 <Price product={product} className="mt-4 text-2xl" />
+                <p className="mt-2 text-loom-cloth/75">{deliveryText(store)}. {returnText(store)}.</p>
                 {product.offer && <p className="mt-1 text-loom-accent">{product.offer.name}: {offerLabel(product.offer, product.currency)} until {day(product.offer.endsAt)}</p>}
                 {average > 0 && <p className="mt-4 flex items-center gap-3"><Stars value={average} size={16} /> {average.toFixed(1)} from {count(product.rating.length, 'review')}</p>}
                 {colors.length > 0 && (

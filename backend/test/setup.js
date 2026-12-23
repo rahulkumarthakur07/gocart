@@ -15,6 +15,7 @@ Object.assign(process.env, {
   DATABASE_URL: url,
   DIRECT_URL: url,
   JWT_SECRET: 'test-secret',
+  SEED_YETIWISE: 'false',
   UPLOAD_DIR: mkdtempSync(path.join(os.tmpdir(), 'gocart-uploads-')),
 })
 
