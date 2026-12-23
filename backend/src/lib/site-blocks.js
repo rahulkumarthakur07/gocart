@@ -15,8 +15,14 @@ const heading = { kind: 'text', label: 'Heading', max: 120 }
 const intro = { kind: 'text', label: 'Text', max: 300, multiline: true }
 const pill = { kind: 'text', label: 'Label', max: 30 }
 const STARS = 'Put *stars* around words to color them.'
+const socials = {
+  instagram: { kind: 'link', label: 'Instagram link', max: 300, ask: 'Where can shoppers follow you?', example: 'https://instagram.com/yourstore' },
+  tiktok: { kind: 'link', label: 'TikTok link', max: 300, example: 'https://tiktok.com/@yourstore' },
+  youtube: { kind: 'link', label: 'YouTube link', max: 300, example: 'https://youtube.com/@yourstore' },
+  facebook: { kind: 'link', label: 'Facebook link', max: 300, example: 'https://facebook.com/yourstore' },
+}
 
-export const THEMES = { playful: 'Playful' }
+export const THEMES = { playful: 'Playful', loom: 'Loom' }
 
 export const BLOCKS = {
   header: {
@@ -201,10 +207,101 @@ export const BLOCKS = {
       text: { ...intro, max: 160 },
       button: { kind: 'text', label: 'Button label', max: 24 },
       image: { kind: 'image', label: 'Mascot', aspect: 1, hint: 'Without one it shows your logo.' },
-      instagram: { kind: 'link', label: 'Instagram link', max: 300, ask: 'Where can shoppers follow you?', example: 'https://instagram.com/yourstore' },
-      tiktok: { kind: 'link', label: 'TikTok link', max: 300, example: 'https://tiktok.com/@yourstore' },
-      youtube: { kind: 'link', label: 'YouTube link', max: 300, example: 'https://youtube.com/@yourstore' },
-      facebook: { kind: 'link', label: 'Facebook link', max: 300, example: 'https://facebook.com/yourstore' },
+      ...socials,
+    },
+  },
+  // The Loom look, drawn by frontend/components/site/LoomSite.jsx.
+  'loom-nav': {
+    label: 'Menu and colors',
+    theme: 'loom',
+    hint: 'The pattern is woven from your store name. Your logo and name come from My Store.',
+    once: true,
+    fields: {
+      color: { kind: 'choice', label: 'Color of the cloth', options: { pine: 'Pine', indigo: 'Indigo', plum: 'Plum', soot: 'Soot' } },
+    },
+  },
+  'loom-hero': {
+    label: 'Hero',
+    theme: 'loom',
+    hint: 'Without an image it shows one of your products, with its price.',
+    once: true,
+    fields: {
+      heading: { ...heading, max: 60, hint: STARS, fallback: 'Your store name', ask: 'What do you sell, in a few words?', example: 'Things made to be *used daily*' },
+      text: { ...intro, max: 200, fallback: 'Your store description' },
+      image: { kind: 'image', label: 'Image', aspect: 4 / 5 },
+      button: { kind: 'text', label: 'Button label', max: 24 },
+    },
+  },
+  'loom-categories': {
+    label: 'Category shelf',
+    theme: 'loom',
+    hint: 'Your six largest categories, side by side like rolls of cloth.',
+    once: true,
+    fields: {},
+  },
+  'loom-products': {
+    label: 'Products',
+    theme: 'loom',
+    hint: 'Shows the products you pick. With five or seven, the first one is shown large.',
+    once: true,
+    fields: {
+      products: { kind: 'products', label: 'Favorite products', max: 8, ask: 'Which products are your favorites?' },
+      heading: { ...heading, max: 60, hint: STARS },
+      text: { ...intro, max: 160 },
+    },
+  },
+  'loom-offer': {
+    label: 'Offer',
+    theme: 'loom',
+    hint: 'Without a heading it shows your first running offer. Without one of those, shoppers do not see it.',
+    fields: {
+      heading: { ...heading, max: 80, hint: STARS },
+      text: { ...intro, max: 160 },
+      button: { kind: 'text', label: 'Button label', max: 24 },
+    },
+  },
+  'loom-story': {
+    label: 'Story',
+    theme: 'loom',
+    hint: 'Without an image or text of its own, shoppers do not see it while the hero shows your store description.',
+    once: true,
+    fields: {
+      image: { kind: 'image', label: 'Image', aspect: 1, ask: 'Do you have a picture of your shop, your work or yourself?' },
+      heading: { ...heading, max: 60, hint: STARS, fallback: 'About and your store name' },
+      text: { kind: 'text', label: 'Text', max: 1200, multiline: true, fallback: 'Your store description' },
+    },
+  },
+  'loom-promises': {
+    label: 'Promises',
+    theme: 'loom',
+    hint: 'Up to three things shoppers can count on. One without a title is not shown.',
+    once: true,
+    fields: Object.assign({}, ...[
+      ['Cash on delivery', 'Pay when your order arrives.'],
+      ['Packed the same day', 'Order before noon and it leaves in the afternoon.'],
+      ['Repairs for life', 'Bring it back and we mend it.'],
+    ].map(([title, text], index) => ({
+      [`title${index + 1}`]: { kind: 'text', label: `${index + 1}. Title`, max: 40, example: title, ask: `Promise ${index + 1}: what can shoppers count on? Only write what is true.` },
+      [`text${index + 1}`]: { kind: 'text', label: `${index + 1}. Text`, max: 120, example: text },
+    }))),
+  },
+  'loom-reviews': {
+    label: 'Reviews',
+    theme: 'loom',
+    hint: 'Shows what your customers wrote. It appears with your first review.',
+    once: true,
+    fields: { heading: { ...heading, max: 60, hint: STARS } },
+  },
+  'loom-footer': {
+    label: 'Newsletter and footer',
+    theme: 'loom',
+    hint: 'Sign-ups are listed on your Template page. The contact details come from My Store.',
+    once: true,
+    fields: {
+      heading: { ...heading, max: 40, hint: STARS },
+      text: { ...intro, max: 160 },
+      button: { kind: 'text', label: 'Button label', max: 24 },
+      ...socials,
     },
   },
 }

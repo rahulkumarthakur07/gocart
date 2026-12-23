@@ -13,6 +13,26 @@
     --color-play-mist: #e3ddf6;
 }
 
+/* The Loom store theme (components/site/LoomSite.jsx). The store's cloth sets the variables,
+   see lib/weave.js. */
+@theme inline {
+    --color-loom-cloth: var(--loom-cloth, #12382f);
+    --color-loom-accent: var(--loom-accent, #c22c45);
+    --color-loom-thread: var(--loom-thread, #f2b134);
+    --color-loom-pale: var(--loom-pale, #d3e4de);
+    --color-loom-paper: var(--loom-paper, #f5f8f6);
+}
+
+/* The pattern is pulled into view once, like cloth from a roll. */
+@keyframes loom-unroll {
+    from {
+        clip-path: inset(0 0 100% 0);
+    }
+    to {
+        clip-path: inset(0);
+    }
+}
+
 @layer components {
     @keyframes marqueeScroll {
         0% {

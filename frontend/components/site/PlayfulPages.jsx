@@ -1,5 +1,4 @@
 'use client'
-import { useEffect, useState } from "react"
 import { useDispatch } from "react-redux"
 import { SearchIcon, Trash2Icon } from "lucide-react"
 import Counter from "@/components/Counter"
@@ -10,8 +9,9 @@ import { addToCart, deleteItemFromCart } from "@/lib/features/cart/cartSlice"
 import { formatMoney, offerLabel } from "@/lib/money"
 import { optionText } from "@/lib/options"
 import { useProductOptions } from "@/lib/product-options"
-import { searchProducts, storeCategories, topProducts } from "@/lib/site"
-import { Arrow, CardGrid, Empty, Go, Paged, Price, Product, Review, Stars, averageOf, darkButton, display, h2, pathOf, pastel, press, storeReviews, tab, tiles, title, useSite, violet, wrap } from "./playful-shared"
+import { storeCategories, topProducts } from "@/lib/site"
+import { Arrow, CardGrid, Empty, Paged, Price, Review, Stars, darkButton, display, h2, pastel, press, tab, tiles, title, violet, wrap } from "./playful-shared"
+import { Go, Product, averageOf, factLabels, pathOf, relatedTo, sorts, storeReviews, useProductList, useSite } from "./theme"
 import { CartSkeleton } from "./PlayfulSkeleton"
 
 // The pages of a Playful store besides its home page. They hold no text of the vendor's own.
@@ -23,36 +23,18 @@ const Heading = ({ children, text }) => (
     </div>
 )
 
-const sorts = {
-    top: ['Recommended', () => 0],
-    new: ['Newest', (a, b) => new Date(b.createdAt) - new Date(a.createdAt)],
-    low: ['Price: low to high', (a, b) => a.price - b.price],
-    high: ['Price: high to low', (a, b) => b.price - a.price],
-    rated: ['Best rated', (a, b) => averageOf(b) - averageOf(a)],
-}
-
-// Everything that narrows the list is in the address, so it can be shared and "back" works.
 export const ProductsPage = () => {
-    const { store, view, setParams } = useSite()
-    const { q = '', category = '', sort = 'top', sale = '' } = view.params
-    const [typed, setTyped] = useState(q)
-    useEffect(() => setTyped(q), [q])
-
-    const change = (params) => setParams({ q: typed.trim(), category, sort, sale, ...params })
-    const products = searchProducts(topProducts(store.products), typed)
-        .filter((product) => (!category || product.category === category) && (!sale || product.offer))
-        .sort((sorts[sort] || sorts.top)[1])
-    // A search that is still being typed starts at the first page.
-    const params = typed.trim() === q ? view.params : { ...view.params, q: typed.trim(), page: '' }
+    const { store } = useSite()
+    const { products, category, sort, sale, params, change, reset, search } = useProductList()
     const chip = (on) => `${tab} ${on ? 'bg-play-ink text-white' : 'bg-white text-play-ink hover:text-play-violet'}`
 
     return (
         <div className={`${wrap} pb-24 pt-8`}>
             <Heading text={`${products.length} ${products.length === 1 ? 'product' : 'products'}`}>{category ? `*${category}*` : 'All *products*'}</Heading>
             <div className="mt-8 flex flex-wrap gap-3">
-                <form role="search" onSubmit={(e) => { e.preventDefault(); change({}) }} className="relative min-w-0 flex-1 basis-64">
+                <form {...search.form} className="relative min-w-0 flex-1 basis-64">
                     <SearchIcon size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-play-ink/40" />
-                    <input type="search" aria-label="Search products" placeholder="Search products" value={typed} onChange={(e) => setTyped(e.target.value)} onBlur={() => typed.trim() !== q && change({})} className="h-12 w-full rounded-full bg-white pl-12 pr-5 text-play-ink outline-none focus:ring-2 focus:ring-play-violet" />
+                    <input {...search.input} className="h-12 w-full rounded-full bg-white pl-12 pr-5 text-play-ink outline-none focus:ring-2 focus:ring-play-violet" />
                 </form>
                 <select aria-label="Sort by" value={sort} onChange={(e) => change({ sort: e.target.value })} className={`${display.className} h-12 rounded-full border-r-16 border-transparent bg-white pl-5 font-medium text-play-ink outline-none focus:ring-2 focus:ring-play-violet`}>
                     {Object.entries(sorts).map(([id, [label]]) => <option key={id} value={id}>{label}</option>)}
@@ -66,7 +48,7 @@ export const ProductsPage = () => {
             {products.length ? <Paged items={products} size={12} label="Pages of products" params={params}>{(shown) => <CardGrid products={shown} />}</Paged> : (
                 <Empty>
                     <p>{store.products.length ? 'No products match your search.' : 'This store has no products yet'}</p>
-                    {store.products.length > 0 && <button type="button" onClick={() => { setTyped(''); setParams({}) }} className="mt-3 font-semibold text-play-violet hover:underline">Show all products</button>}
+                    {store.products.length > 0 && <button type="button" onClick={reset} className="mt-3 font-semibold text-play-violet hover:underline">Show all products</button>}
                 </Empty>
             )}
         </div>
@@ -129,8 +111,6 @@ export const ReviewsPage = () => {
         </div>
     )
 }
-
-const factLabels = { brand: 'Brand', material: 'Material', weight: 'Weight', dimensions: 'Dimensions', care: 'Care', inTheBox: "What's in the box" }
 
 const Details = ({ product }) => {
     const { store, live } = useSite()
@@ -208,9 +188,7 @@ export const ProductPage = () => {
     const { store, view } = useSite()
     const product = store.products.find(({ id }) => id === view.id)
     if (!product) return <div className={wrap}><Empty>This product is not available</Empty></div>
-    const others = topProducts(store.products).filter(({ id }) => id !== product.id)
-    // The same category first.
-    const related = [...others.filter(({ category }) => category === product.category), ...others.filter(({ category }) => category !== product.category)].slice(0, 4)
+    const related = relatedTo(store, product)
     return (
         <div className={`${wrap} pb-24 pt-6`}>
             <nav aria-label="Breadcrumb" className="flex flex-wrap gap-2 text-sm text-play-ink/50 [&_a:hover]:text-play-violet">

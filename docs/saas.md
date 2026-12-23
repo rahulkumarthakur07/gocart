@@ -4,9 +4,9 @@
 
 | Plan | Price / month | Products | Active offers | Staff | Extras | Templates |
 |---|---|---|---|---|---|---|
-| Starter | Free | 20 | 1 | 1 | Store page | Classic |
-| Growth | $19 | 200 | 20 | 5 | Low stock alerts, sales reports | Playful, Classic, Showcase |
-| Business | $49 | Unlimited | Unlimited | 25 | Growth extras, advanced reports, priority listing | Playful, Classic, Showcase, Catalog |
+| Starter | Free | 20 | 1 | 1 | Store page | None |
+| Growth | $19 | 200 | 20 | 5 | Low stock alerts, sales reports | Playful, Loom |
+| Business | $49 | Unlimited | Unlimited | 25 | Growth extras, advanced reports, priority listing | Playful, Loom |
 
 The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` holds the values the seed writes, and the `multivendor_saas` migration inserts the same rows.
 
@@ -44,10 +44,12 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - The bar on top and "Powered by yetiwize" are outside the sections, so no template or vendor can remove them.
 - **Playful** has its own sections (`play-*`), its own fonts and colors, and a page `theme`. `frontend/components/site/PlayfulSite.jsx` draws it. A theme only accepts its own sections.
 - An empty Playful field shows what the store has: `storeValue` in `frontend/lib/site.js` says what that is. If the store has nothing either, and the field has an `ask` in `site-blocks.js`, the editor's setup asks the vendor (`openQuestions`). Shoppers do not see what is still empty. Ratings and reviews always come from customers and cannot be typed in.
-- A Playful store has its own pages under `/b/[slug]`: `/products` (search, category, offer and sort are in the address), `/products/[productId]`, `/offers`, `/reviews` and `/cart` (`frontend/components/site/PlayfulPages.jsx`). Stores without a theme are sent to the marketplace's pages. Products and products on offer come 12 to a page, reviews 9 (6 on a product page) and offers 6, with the page number in the address (`Paged` in `playful-shared.jsx`). Between two pages of the store the shapes of the next one show (`PlayfulSkeleton.jsx`). The first page a shopper opens has none: the server only answers once it has the store, so that a missing store is a real 404. Both carts are the same one, for all stores: the store's cart also lists and orders products from other stores.
+- A store with a theme has its own pages under `/b/[slug]`: `/products` (search, category, offer and sort are in the address), `/products/[productId]`, `/offers`, `/reviews` and `/cart` (`frontend/components/site/PlayfulPages.jsx`). Stores without a theme are sent to the marketplace's pages. Products and products on offer come 12 to a page, reviews 9 (6 on a product page) and offers 6, with the page number in the address (`Paged` in `playful-shared.jsx`). Between two pages of the store the shapes of the next one show (`PlayfulSkeleton.jsx`). The first page a shopper opens has none: the server only answers once it has the store, so that a missing store is a real 404. Both carts are the same one, for all stores: the store's cart also lists and orders products from other stores.
 - The vendor picks up to 8 favorite products for the home page. Publishing without any is refused, unless the store has no products (`productPicks` in `site-blocks.js`).
+- **Loom** has its own sections (`loom-*`): square cuts, strong color and one typeface that also has Devanagari. `frontend/components/site/LoomSite.jsx` draws it, `LoomPages.jsx` its other pages. `frontend/lib/weave.js` makes the pattern from the store's name, so it needs no image and changes when the store is renamed. The vendor picks one of four colors in the menu section.
+- What the themes share (addresses, the product list, page numbers, the newsletter form) is in `frontend/components/site/theme.jsx`. A new theme needs its name in `THEMES` and its sections in `site-blocks.js`, a component in `themes` of `StoreSite.jsx`, and a sketch in `TemplateThumb.jsx`.
 - The newsletter form saves addresses in `StoreSubscriber`. Owners download the list at `/store/template`. Nothing is sent from here, and there is no unsubscribe link or rate limit yet.
-- The `playful_template` migration adds Playful to Growth and Business. The `store_templates` migration adds Classic, Showcase and Catalog and gives them to the plans.
+- The `playful_template` migration adds Playful to Growth and Business. The `loom_template` migration does the same for Loom. The `remove_basic_templates` migration removes Classic, Showcase and Catalog, which came first. One that a store has a draft of is unpublished instead. Starter has no template since then, so its stores show the standard page until an admin gives the plan one at `/admin/templates`.
 
 ## Staff
 

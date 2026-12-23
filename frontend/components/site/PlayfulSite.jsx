@@ -1,34 +1,23 @@
 'use client'
-import { startTransition, useContext, useOptimistic, useState } from "react"
+import { useContext, useState } from "react"
 import Image from "next/image"
 import ViewLocation from "@/components/ViewLocation"
 import Link from "@/components/Link"
-import { useSearchParams } from "next/navigation"
 import { ArrowRightIcon, ImagePlusIcon, MenuIcon, PlusIcon, SearchIcon, ShoppingBagIcon, XIcon } from "lucide-react"
 import { useSelector } from "react-redux"
-import { api } from "@/lib/api"
 import { imageUrl } from "@/lib/images"
 import { formatMoney } from "@/lib/money"
-import { useNavigate } from "@/lib/navigation"
-import { pickedProducts, searchProducts, storeCategories, storeValue, topProducts } from "@/lib/site"
+import { pickedProducts, searchProducts, storeCategories, topProducts } from "@/lib/site"
 import { CartPage, OffersPage, ProductPage, ProductsPage, ReviewsPage } from "./PlayfulPages"
 import PlayfulSkeleton from "./PlayfulSkeleton"
-import { EditContext, Text, useSelect } from "./parts"
-import { Arrow, CardGrid, Empty, Face, Go, Product, Review, Site, Stars, body, colored, darkButton, display, h2, pastel, pathOf, press, storeReviews, tab, tiles, title, useSite, violet, wrap } from "./playful-shared"
+import { EditContext, useSelect } from "./parts"
+import { Arrow, CardGrid, Empty, Face, Review, Stars, body, darkButton, display, h2, pastel, press, tab, tiles, title, violet, wrap } from "./playful-shared"
+import { Field, Go, Product, Site, colored, menu, networks, storeReviews, useField, useSignUp, useSite, useThemedSite } from "./theme"
 
 // The Playful theme: pastel blocks, round shapes and stickers. This is the home page, with the
 // menu and footer around every page; PlayfulPages.jsx has the others. Every field that is empty
 // shows what the store has (storeValue in lib/site.js). What neither has is left out, except in
 // the editor. Ratings, reviews and counts always come from the store.
-
-// The value of a field, or what the store has for it.
-const useField = (section, key) => section.props[key] || storeValue(useSite().store, section.type, key)
-
-// A text that can fall back on the store.
-const Field = ({ section, name, ...props }) => {
-    const { store } = useSite()
-    return <Text section={section} name={name} fallback={storeValue(store, section.type, name)} {...props} />
-}
 
 const Pill = ({ section, className }) => <Field section={section} name="label" placeholder="Label" className={`${display.className} inline-block rounded-full border-[1.5px] border-play-ink px-4 py-1.5 text-sm font-semibold text-play-ink ${className}`} />
 
@@ -59,8 +48,6 @@ const Bar = ({ section }) => {
         </div>
     )
 }
-
-const menu = [['home', 'Home'], ['products', 'Products'], ['offers', 'Offers'], ['reviews', 'Reviews']]
 
 // Shows what matches while typing. Enter opens all results on the products page.
 const Search = ({ onClose }) => {
@@ -337,22 +324,8 @@ const Reviews = ({ section }) => {
 }
 
 const SignUp = ({ section }) => {
-    const { store, live } = useSite()
     const select = useSelect(section, 'button')
-    const [state, setState] = useState({})
-    const submit = async (event) => {
-        event.preventDefault()
-        if (!live) return
-        const form = event.currentTarget
-        setState({ sending: true })
-        try {
-            await api(`/api/stores/${store.slug}/subscribe`, { method: 'POST', body: { email: new FormData(form).get('email') } })
-            form.reset()
-            setState({ done: true })
-        } catch (error) {
-            setState({ error: error.message })
-        }
-    }
+    const { submit, ...state } = useSignUp()
     return (
         <>
             <form onSubmit={submit} className="mt-7 flex max-w-xl flex-wrap gap-3">
@@ -414,41 +387,15 @@ const blocks = {
     'play-collections': Collections, 'play-perks': Perks, 'play-reviews': Reviews, 'play-footer': Footer,
 }
 const pages = { products: ProductsPage, product: ProductPage, offers: OffersPage, reviews: ReviewsPage, cart: CartPage }
-const networks = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook' }
 
-// `view` is the page to show: { name, id }. Live, every page has its own address and what narrows
-// the product list is in the query. A preview keeps both to itself.
-export default function PlayfulSite({ store, page, live, view: opened, isOwner }) {
+export default function PlayfulSite({ store, page, live, view, isOwner }) {
 
     const edit = useContext(EditContext)
     const cartCount = useSelector((state) => state.cart.total)
-    const query = useSearchParams()
-    const navigate = useNavigate()
-    // The page that is loading. It is null again as soon as that page shows.
-    const [opening, setOpening] = useOptimistic(null)
-    const [local, setLocal] = useState({ name: 'home', params: {} })
-
-    const view = live ? { ...opened, params: Object.fromEntries(query) } : local
-    const go = ({ name, id, params = {} }) => {
-        if (!live) return setLocal({ name, id, params })
-        const path = pathOf(store, { name, id, params })
-        if (path === window.location.pathname + window.location.search) return window.scrollTo(0, 0)
-        startTransition(() => {
-            setOpening(name)
-            navigate(path)
-        })
-    }
-    const setParams = (params) => {
-        if (live) window.history.replaceState(null, '', pathOf(store, { ...opened, params: { ...params, sort: params.sort === 'top' ? '' : params.sort } }))
-        else setLocal({ ...local, params })
-    }
-
-    const find = (type) => page.sections.find((section) => section.type === type)
-    const target = (type) => find(type) && `#${find(type).id}`
+    const { site, opening, find } = useThemedSite({ store, page, live, view })
     const socials = Object.entries(networks).filter(([name]) => find('play-footer')?.props[name])
 
-    const site = { store, page, live, view, go, setParams, target }
-    const Page = pages[view.name]
+    const Page = pages[site.view.name]
     // Every page has the announcement and the menu above it, and the footer below.
     const around = (types) => page.sections.filter(({ type }) => types.includes(type))
     const draw = (section) => {

@@ -13,11 +13,14 @@ import { offerLabel } from "@/lib/money"
 import { topProducts } from "@/lib/site"
 import { recordVisit } from "@/lib/visits"
 import { EditContext, Hidden, Picture, Text, inner, useSelect } from "./parts"
+import LoomSite from "./LoomSite"
 import PlayfulSite from "./PlayfulSite"
 
 // Draws a store page from its sections. backend/src/lib/site-blocks.js lists the types and
 // their fields. In the editor, `edit` is { selected, onSelect(sectionId, field) }. A page with
-// the theme "playful" is drawn by PlayfulSite.
+// a theme is drawn by that theme.
+const themes = { playful: PlayfulSite, loom: LoomSite }
+
 const Heading = (props) => <Text as="h2" name="heading" placeholder="Heading" {...props} className={`text-2xl font-semibold text-slate-800 ${props.className || ''}`} />
 
 const Stars = ({ rating }) => (
@@ -204,9 +207,10 @@ export default function StoreSite({ store, page, edit = null, live = false, view
         if (view.name !== 'cart') recordVisit(view.name === 'product' ? { productId: view.id } : { storeId: store.id })
     }, [live, store.id, view.name, view.id])
 
-    if (page.theme === 'playful') return (
+    const Themed = themes[page.theme]
+    if (Themed) return (
         <EditContext.Provider value={edit}>
-            <PlayfulSite store={store} page={page} live={live} view={view} isOwner={isOwner} />
+            <Themed store={store} page={page} live={live} view={view} isOwner={isOwner} />
         </EditContext.Provider>
     )
 

@@ -44,7 +44,7 @@ export function favoritesOf(blocks, page, store) {
     return null
 }
 
-// What the store itself has for a field of the Playful theme, shown while the field is empty.
+// What the store itself has for a field of a theme, shown while the field is empty.
 export function storeValue(store, type, key) {
     const [offer] = store.offers
     const about = (item) => item && `${offerLabel(item, store.currency)} ${item.productName || 'everything in store'}`
@@ -59,6 +59,12 @@ export function storeValue(store, type, key) {
         case 'play-collections.category1': return storeCategories(store)[0]?.name
         case 'play-collections.category2': return storeCategories(store)[1]?.name
         case 'play-footer.image': return store.logo
+        case 'loom-hero.text': return store.description
+        case 'loom-hero.image': return pictures()[0]
+        case 'loom-offer.heading': return about(offer)
+        case 'loom-offer.text': return offer?.name
+        case 'loom-story.heading': return `About *${store.name}*`
+        case 'loom-story.text': return store.description
         default: return undefined
     }
 }

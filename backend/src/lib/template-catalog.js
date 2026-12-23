@@ -1,4 +1,4 @@
-// The templates every installation starts with. The store_templates and playful_template
+// The templates every installation starts with. The playful_template and loom_template
 // migrations insert the same rows, and the seed writes them again. After that the Template table is what counts: admins
 // edit it at /admin/templates.
 import { parsePage } from './site-blocks.js'
@@ -25,47 +25,20 @@ export const TEMPLATES = [
     ], 'playful'),
   },
   {
-    id: 'classic',
-    name: 'Classic',
-    description: 'Your logo and story first, then your offers and products.',
-    plans: ['starter', 'growth', 'business'],
-    page: page([
-      ['header', {}],
-      ['about', { heading: 'About us' }],
-      ['offers', { heading: 'Offers' }],
-      ['products', { heading: 'Shop products' }],
-      ['contact', { heading: 'Contact' }],
-      ['footer', {}],
-    ]),
-  },
-  {
-    id: 'showcase',
-    name: 'Showcase',
-    description: 'A large picture and headline, with your best products up front.',
+    id: 'loom',
+    name: 'Loom',
+    description: 'Strong color, large pictures, and a pattern woven from your store name.',
     plans: ['growth', 'business'],
     page: page([
-      ['header', {}],
-      ['hero', { text: 'Welcome to our store. Have a look around.', button: 'Shop now', style: 'cover' }],
-      ['featured', { heading: 'Featured products', count: '4' }],
-      ['offers', { heading: 'Offers' }],
-      ['about', { heading: 'Our story' }],
-      ['products', { heading: 'All products' }],
-      ['contact', { heading: 'Contact' }],
-      ['footer', {}],
-    ]),
-  },
-  {
-    id: 'catalog',
-    name: 'Catalog',
-    description: 'A compact page for many products, with categories to filter by.',
-    plans: ['business'],
-    page: page([
-      ['header', { size: 'compact' }],
-      ['offers', {}],
-      ['categories', { heading: 'Categories' }],
-      ['products', { heading: 'Catalog', density: 'dense' }],
-      ['contact', { heading: 'Contact' }],
-      ['footer', {}],
-    ]),
+      ['loom-nav', {}],
+      ['loom-hero', { button: 'See everything' }],
+      ['loom-categories', {}],
+      ['loom-products', { heading: 'Picked by *hand*' }],
+      ['loom-offer', { button: 'See the offer' }],
+      ['loom-story', {}],
+      ['loom-promises', { title1: 'Cash on delivery', text1: 'Pay when your order arrives.' }],
+      ['loom-reviews', { heading: 'From people who *bought it*' }],
+      ['loom-footer', { heading: 'Hear about *new things* first', text: 'New products and offers, straight to your inbox.', button: 'Sign up' }],
+    ], 'loom'),
   },
 ]

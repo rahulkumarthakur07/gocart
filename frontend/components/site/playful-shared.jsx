@@ -1,25 +1,18 @@
 'use client'
-import { createContext, useContext, useRef } from "react"
 import { Fredoka, Plus_Jakarta_Sans } from "next/font/google"
 import Image from "next/image"
-import Link from "next/link"
-import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, PlusIcon, StarIcon } from "lucide-react"
+import { ArrowRightIcon, CheckIcon, PlusIcon, StarIcon } from "lucide-react"
 import { useDispatch, useSelector } from "react-redux"
-import { pageNumbers, paginate } from "@/components/dashboard/DashboardPagination"
 import { addToCart } from "@/lib/features/cart/cartSlice"
 import { thumbUrl } from "@/lib/images"
 import { formatMoney, offerLabel } from "@/lib/money"
-import { EditContext } from "./parts"
+import { Go, Product, Paged as ThemePaged, Stars as ThemeStars, averageOf, colored, useSite } from "./theme"
 
 // What the home page (PlayfulSite) and the other pages (PlayfulPages) of the Playful theme share.
 
 // Not preloaded: most store pages do not use them.
 export const display = Fredoka({ subsets: ["latin"], weight: ["500", "600", "700"], preload: false })
 export const body = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], preload: false })
-
-// { store, page, live, view, go, target }
-export const Site = createContext(null)
-export const useSite = () => useContext(Site)
 
 export const wrap = "mx-auto w-full max-w-[1384px] px-4 sm:px-8"
 export const title = `${display.className} font-bold tracking-tight text-play-ink`
@@ -31,48 +24,15 @@ export const darkButton = `${display.className} ${press} inline-flex items-cente
 export const smallButton = `${display.className} ${press} inline-flex shrink-0 items-center gap-2 rounded-full bg-play-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-play-violet disabled:opacity-50`
 export const tab = `${display.className} ${press} rounded-full px-5 py-2.5 text-sm font-semibold`
 
-// *stars* color a part of a heading.
-export const colored = (className) => (value) => value.split(/\*([^*]+)\*/).map((part, index) => index % 2 ? <span key={index} className={className}>{part}</span> : part)
 export const violet = colored('text-play-violet')
 
 export const Arrow = () => <span className="flex size-11 items-center justify-center rounded-full bg-play-yellow text-play-ink"><ArrowRightIcon size={18} /></span>
-
-// Where a page of the store lives: { name, id, params }.
-export function pathOf(store, { name, id, params = {} }) {
-    const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value)).toString()
-    return `/b/${store.slug}${name === 'home' ? '' : name === 'product' ? `/products/${id}` : `/${name}`}${query ? `?${query}` : ''}`
-}
-
-// A link to a page of this store. In a preview it changes the page in place, and in the editor
-// it does nothing but select its section.
-export const Go = ({ to, onClick, children, ...props }) => {
-    const { store, live, go } = useSite()
-    const edit = useContext(EditContext)
-    // `go` shows the skeleton of the page. A click that opens a new tab does not come here.
-    if (live) return <Link href={pathOf(store, to)} onClick={onClick} onNavigate={(event) => { event.preventDefault(); go(to) }} {...props}>{children}</Link>
-    const click = (event) => {
-        event.preventDefault()
-        onClick?.(event)
-        if (edit) return
-        go(to)
-        event.currentTarget.ownerDocument.defaultView.scrollTo(0, 0)
-    }
-    return <a href={pathOf(store, to)} onClick={click} {...props}>{children}</a>
-}
-
-export const Product = ({ src, size = 400, className = '' }) => src ? <Image src={thumbUrl(src)} alt="" width={size} height={size} className={`object-contain ${className}`} /> : null
 
 export const Face = ({ user, className = 'size-10' }) => user.image
     ? <Image src={thumbUrl(user.image)} alt="" width={64} height={64} className={`shrink-0 rounded-full object-cover ${className}`} />
     : <span className={`${display.className} inline-flex shrink-0 items-center justify-center rounded-full bg-white font-semibold text-play-ink ${className}`}>{user.name.slice(0, 1).toUpperCase()}</span>
 
-export const Stars = ({ value = 5, size = 14, on = 'fill-amber-400', off = 'fill-play-ink/15' }) => (
-    <span className="flex gap-1" role="img" aria-label={`${value} out of 5`}>
-        {[1, 2, 3, 4, 5].map((star) => <StarIcon key={star} size={size} className={`text-transparent ${star <= Math.round(value) ? on : off}`} />)}
-    </span>
-)
-
-export const averageOf = ({ rating }) => rating.length ? Math.round((rating.reduce((sum, item) => sum + item.rating, 0) / rating.length) * 10) / 10 : 0
+export const Stars = ({ on = 'fill-amber-400', off = 'fill-play-ink/15', ...props }) => <ThemeStars on={on} off={off} {...props} />
 
 export const Price = ({ product, className = 'text-2xl' }) => (
     <p className={`${title} ${className}`}>{formatMoney(product.price, product.currency)} {product.offer && <span className="text-[0.6em] font-medium text-play-ink/40 line-through">{formatMoney(product.basePrice, product.currency)}</span>}</p>
@@ -112,32 +72,13 @@ export const CardGrid = ({ products }) => (
     </div>
 )
 
-// Splits a list into pages. The page number is in the address, as `param`.
-export const Paged = ({ items, size, label, param = 'page', params, children }) => {
-    const { view, setParams } = useSite()
-    const top = useRef(null)
-    const query = params || view.params
-    const { page, pageCount, items: shown } = paginate(items, parseInt(query[param]) || 1, size)
-    const turn = (number) => {
-        setParams({ ...query, [param]: number > 1 ? String(number) : '' })
-        top.current.scrollIntoView()
-    }
-    const round = `${display.className} ${press} flex size-9 items-center justify-center rounded-full font-semibold sm:size-11 disabled:opacity-40`
-    return (
-        <div ref={top} className="scroll-mt-20">
-            {children(shown)}
-            {pageCount > 1 && (
-                <nav aria-label={label} className="mt-10 flex flex-wrap items-center justify-center gap-1 text-play-ink sm:gap-2">
-                    <button type="button" aria-label="Previous page" disabled={page === 1} onClick={() => turn(page - 1)} className={`${round} bg-white enabled:hover:text-play-violet`}><ArrowLeftIcon size={18} /></button>
-                    {pageNumbers(page, pageCount).map((number, index) => number
-                        ? <button key={index} type="button" aria-label={`Page ${number}`} aria-current={number === page ? 'page' : undefined} onClick={() => turn(number)} className={`${round} ${number === page ? 'bg-play-ink text-white' : 'bg-white hover:text-play-violet'}`}>{number}</button>
-                        : <span key={index} aria-hidden="true" className="px-1">…</span>)}
-                    <button type="button" aria-label="Next page" disabled={page === pageCount} onClick={() => turn(page + 1)} className={`${round} bg-white enabled:hover:text-play-violet`}><ArrowRightIcon size={18} /></button>
-                </nav>
-            )}
-        </div>
-    )
+const pages = {
+    nav: 'mt-10 flex flex-wrap items-center justify-center gap-1 text-play-ink sm:gap-2',
+    button: `${display.className} ${press} flex size-9 items-center justify-center rounded-full font-semibold sm:size-11 disabled:opacity-40`,
+    on: 'bg-play-ink text-white',
+    off: 'bg-white enabled:hover:text-play-violet',
 }
+export const Paged = (props) => <ThemePaged look={pages} {...props} />
 
 export const Empty = ({ children }) => <div className="mt-10 rounded-[1.75rem] bg-white px-6 py-20 text-center text-play-ink/60">{children}</div>
 
@@ -158,8 +99,3 @@ export const Review = ({ review, product, color, reply }) => (
         </div>
     </figure>
 )
-
-// [{ review, product }], the best first.
-export const storeReviews = (store) => store.products
-    .flatMap((product) => product.rating.map((review) => ({ review, product })))
-    .sort((a, b) => b.review.rating - a.review.rating || new Date(b.review.createdAt) - new Date(a.review.createdAt))
