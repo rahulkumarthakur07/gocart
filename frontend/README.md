@@ -39,7 +39,7 @@ npm run build
 npm start
 ```
 
-Standalone output is enabled in `next.config.mjs` for cPanel deployment (startup file: `.next/standalone/server.js` after copying static assets).
+Standalone output is enabled in `next.config.mjs`. **cPanel startup file is `server.js`** (Passenger-safe CommonJS). Production deploys from GitHub Actions — see **[CPANEL_DEPLOYMENT.md](CPANEL_DEPLOYMENT.md)**.
 
 ## License
 

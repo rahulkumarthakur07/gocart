@@ -1,0 +1,172 @@
+name: Deploy frontend to cPanel
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'app/**'
+      - 'components/**'
+      - 'assets/**'
+      - 'lib/**'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'next.config.mjs'
+      - 'postcss.config.mjs'
+      - 'jsconfig.json'
+      - 'server.js'
+      - '.github/workflows/deploy-frontend.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: gocart-production-frontend
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy GoCart storefront (production)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install and build Next.js
+        env:
+          NEXT_PUBLIC_API_URL: https://api.yetiwize.com
+          NEXT_PUBLIC_CURRENCY_SYMBOL: $
+          NODE_ENV: production
+        run: |
+          set -e
+          echo "::group::Build production Next.js bundle"
+          npm ci
+          npm run build
+          test -f server.js
+          test -d .next
+          echo "Build complete. NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}"
+          echo "::endgroup::"
+
+      - name: Configure SSH
+        run: |
+          set -e
+          echo "::group::Configure SSH (runner)"
+          mkdir -p ~/.ssh
+          echo "${{ secrets.CPANEL_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo "${{ secrets.CPANEL_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+          echo "SSH key and known_hosts written (key content not logged)."
+          echo "::endgroup::"
+
+      - name: Rsync application to server
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
+          DEPLOY_PATH: /home/yetiwize/yeti-frontend
+        run: |
+          set -e
+          echo "::group::Rsync repository root to cPanel"
+          echo "Target: ${CPANEL_USER}@${CPANEL_HOST}:${DEPLOY_PATH}"
+          echo "Policy: no --delete; excludes node_modules, .env*, tmp, logs, .git, .github"
+          if rsync -avz \
+            --exclude 'node_modules/' \
+            --exclude '.env*' \
+            --exclude 'tmp/' \
+            --exclude 'stderr.log' \
+            --exclude 'stdout.log' \
+            --exclude 'npm-debug.log*' \
+            --exclude '.git/' \
+            --exclude '.github/' \
+            -e "ssh -i ~/.ssh/deploy_key -p ${CPANEL_PORT} -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${HOME}/.ssh/known_hosts" \
+            ./ \
+            "${CPANEL_USER}@${CPANEL_HOST}:${DEPLOY_PATH}/"; then
+            echo "Rsync completed successfully."
+          else
+            RSYNC_EXIT=$?
+            echo "::error::Rsync failed with exit ${RSYNC_EXIT}"
+            exit "${RSYNC_EXIT}"
+          fi
+          echo "::endgroup::"
+
+      - name: Install production deps and restart Passenger
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
+        run: |
+          set -e
+          echo "::group::Remote npm install and Passenger restart"
+          if ssh -i ~/.ssh/deploy_key -p "${CPANEL_PORT}" \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="${HOME}/.ssh/known_hosts" \
+            "${CPANEL_USER}@${CPANEL_HOST}" 'bash -s' << 'REMOTE'
+          set -Eeuo pipefail
+
+          DEPLOY_PATH="/home/yetiwize/yeti-frontend"
+          ACTIVATE="/home/yetiwize/nodevenv/yeti-frontend/24/bin/activate"
+
+          echo "STEP 1 — Activate cPanel Node.js 24 environment"
+          if [ ! -f "${ACTIVATE}" ]; then
+            echo "::error::Missing activate script: ${ACTIVATE}"
+            echo "Create the Node.js app with root yeti-frontend and Node 24, then retry."
+            exit 1
+          fi
+          set +u
+          # shellcheck source=/dev/null
+          source "${ACTIVATE}"
+          set -u
+
+          cd "${DEPLOY_PATH}"
+
+          echo "STEP 2 — Pre-flight"
+          echo "node: $(node -v 2>/dev/null || echo n/a) npm: $(npm -v 2>/dev/null || echo n/a)"
+          echo "pwd: $(pwd)"
+          if [ ! -f "${DEPLOY_PATH}/server.js" ]; then
+            echo "::error::Passenger startup file missing: ${DEPLOY_PATH}/server.js"
+            exit 1
+          fi
+          if [ ! -d "${DEPLOY_PATH}/.next" ]; then
+            echo "::error::Missing Next.js build output: ${DEPLOY_PATH}/.next"
+            exit 1
+          fi
+          if [ ! -f "${DEPLOY_PATH}/package-lock.json" ]; then
+            echo "::error::package-lock.json missing"
+            exit 1
+          fi
+
+          echo "STEP 3 — node_modules symlink check"
+          if [ ! -L "${DEPLOY_PATH}/node_modules" ] && [ ! -e "${DEPLOY_PATH}/node_modules" ]; then
+            echo "::warning::node_modules absent before install; cPanel may create symlink"
+          elif [ -L "${DEPLOY_PATH}/node_modules" ]; then
+            echo "node_modules symlink: $(readlink "${DEPLOY_PATH}/node_modules")"
+          else
+            echo "::error::node_modules exists but is not a symlink; refusing to alter cPanel layout"
+            exit 1
+          fi
+
+          echo "STEP 4 — npm install (production, ignore-scripts)"
+          npm install --prefix "${DEPLOY_PATH}" --omit=dev --ignore-scripts --no-audit --no-fund
+
+          echo "STEP 5 — Passenger restart"
+          mkdir -p "${DEPLOY_PATH}/tmp"
+          touch "${DEPLOY_PATH}/tmp/restart.txt"
+          echo "restart.txt touched. LiteSpeed may still need a cPanel RESTART click."
+          echo "Frontend deploy completed."
+          REMOTE
+          then
+            echo "Remote frontend deploy succeeded."
+          else
+            SSH_EXIT=$?
+            echo "::error::SSH remote frontend deploy failed with exit ${SSH_EXIT}"
+            exit "${SSH_EXIT}"
+          fi
+          echo "::endgroup::"
