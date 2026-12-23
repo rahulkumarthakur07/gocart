@@ -71,11 +71,12 @@ export async function quoteCart(rawCart, { user = null, couponCode } = {}) {
     subtotal: fromMinor(sums.subtotalMinor, decimalPlaces),
     offerDiscount: fromMinor(sums.offerDiscountMinor, decimalPlaces),
     couponDiscount: fromMinor(sums.couponDiscountMinor, decimalPlaces),
+    deliveryFee: fromMinor(sums.deliveryFeeMinor, decimalPlaces),
     total: fromMinor(sums.totalMinor, decimalPlaces),
   })
   const stores = priced.groups.map((group) => {
-    const { id, name, username, currency } = group.items[0].product.store
-    return { id, name, username, currency, ...amounts(group, currency) }
+    const { id, name, username, currency, freeDeliveryFrom } = group.store
+    return { id, name, username, currency, freeDeliveryFrom, ...amounts(group, currency) }
   })
   // Null when the stores use different currencies: then only `stores` has totals.
   const currency = priced.mixed ? null : (stores[0] || products[0]?.store)?.currency ?? null
@@ -96,7 +97,7 @@ export async function quoteCart(rawCart, { user = null, couponCode } = {}) {
     stores,
     currency,
     ...(priced.mixed
-      ? { subtotal: null, offerDiscount: null, couponDiscount: null, total: null }
+      ? { subtotal: null, offerDiscount: null, couponDiscount: null, deliveryFee: null, total: null }
       : amounts(priced, currency || { decimalPlaces: 0 })),
     storeCount: stores.length,
     coupon: coupon

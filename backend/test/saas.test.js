@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, beforeEach, test } from 'node:test'
 import sharp from 'sharp'
+import { startMailServer } from './mail-server.js'
 import { base, call, login, prisma, stop } from './setup.js'
 import { parsePeriod } from '../src/lib/analytics.js'
 import { PERMISSIONS, ROLE_PERMISSIONS } from '../src/lib/staff.js'
@@ -119,6 +120,37 @@ test('checkout splits by store, applies offer then coupon, and takes stock', asy
   assert.deepEqual(cancels.map((c) => c.status).sort(), [200, 409])
   assert.equal(await stock(lamp.id), before[0])
   assert.equal((await prisma.offer.findFirst({ where: { name: 'Lamp week' } })).usedCount, 0)
+})
+
+test('delivery is added per store, is free from the amount the store chose, and stays on the order', async () => {
+  const shop = (body, token = happy) => call('PATCH', '/api/vendor/store', { token, body })
+  const quote = async (cart, more) => (await call('POST', '/api/cart/quote', { token: customer, body: { cart, ...more } })).data
+  assert.equal((await shop({ deliveryFee: -1 })).status, 400)
+  assert.equal((await shop({ deliveryFee: true })).status, 400)
+  assert.equal((await shop({ deliveryFee: 4.555, freeDeliveryFrom: 40 })).data.deliveryFee, 4.56)
+  await shop({ deliveryFee: 4.5 })
+
+  const one = await quote({ [lamp.id]: 1 })
+  assert.deepEqual([one.subtotal, one.offerDiscount, one.deliveryFee, one.total, one.stores[0].freeDeliveryFrom], [29, 5.8, 4.5, 27.7, 40])
+  const two = await quote({ [lamp.id]: 2 })
+  assert.deepEqual([two.deliveryFee, two.total], [0, 46.4], 'free from 40, after discounts')
+  const both = await quote({ [lamp.id]: 1, [headphones.id]: 1 })
+  assert.deepEqual([both.deliveryFee, both.stores.map((store) => store.deliveryFee).sort()], [4.5, [0, 4.5]])
+  const seen = (await call('GET', `/api/products/${lamp.id}`)).data.store
+  assert.deepEqual([seen.deliveryFee, seen.freeDeliveryFrom], [4.5, 40])
+
+  // The fee changed after the shopper saw the total.
+  await setCart({ [lamp.id]: 1 })
+  await shop({ deliveryFee: 6 })
+  assert.equal((await checkout({ expectedTotal: one.total })).status, 409)
+  const { status, data } = await checkout({ expectedTotal: 29.2 })
+  assert.equal(status, 201)
+  assert.deepEqual([data.orders[0].deliveryFee, data.orders[0].total], [6, 29.2])
+  const cleared = (await shop({ deliveryFee: '', freeDeliveryFrom: '' })).data
+  assert.deepEqual([cleared.deliveryFee, cleared.freeDeliveryFrom], [0, null])
+  assert.equal((await prisma.order.findUnique({ where: { id: data.orders[0].id } })).deliveryFee, 6)
+  await call('PATCH', `/api/orders/${data.orders[0].id}/cancel`, { token: customer })
+  await prisma.order.delete({ where: { id: data.orders[0].id } })
 })
 
 test('the last unit is sold once, and a double click makes one order', async () => {
@@ -300,6 +332,124 @@ test('orders move forward only, and cannot be cancelled once shipped', async () 
   assert.equal((await call('DELETE', `/api/vendor/products/${lamp.id}`, { token: happy })).status, 409)
 })
 
+test('a shipped order can carry a courier and tracking, which its shopper sees', async () => {
+  await setCart({ [lamp.id]: 1 })
+  const { id } = (await checkout()).data.orders[0]
+  const track = (body, token = happy) => call('PATCH', `/api/vendor/orders/${id}/tracking`, { token, body })
+  const ship = (body) => call('PATCH', `/api/vendor/orders/${id}/status`, { token: happy, body: { status: 'SHIPPED', ...body } })
+  assert.equal((await track({ courier: 'NCM' })).status, 409, 'not shipped yet')
+  assert.equal((await ship({ trackingUrl: 'javascript:alert(1)' })).status, 400)
+  const shipped = await ship({ courier: ' NCM ', trackingNumber: 'NP-1' })
+  assert.deepEqual([shipped.status, shipped.data.courier, shipped.data.trackingNumber, shipped.data.trackingUrl], [200, 'NCM', 'NP-1', null])
+  assert.equal((await track({ courier: 'x' }, tech)).status, 404, 'another store')
+  await track({ trackingUrl: 'https://track.example.com/NP-1', trackingNumber: '' })
+  const seen = (await call('GET', `/api/orders/${id}`, { token: customer })).data
+  assert.deepEqual([seen.courier, seen.trackingNumber, seen.trackingUrl], ['NCM', null, 'https://track.example.com/NP-1'])
+  await prisma.stockMovement.deleteMany({ where: { orderId: id } })
+  await prisma.order.delete({ where: { id } })
+  await prisma.product.update({ where: { id: lamp.id }, data: { quantity: { increment: 1 } } })
+})
+
+test('order emails go to the store and the shopper, and a broken mail server stops no order', async () => {
+  const server = await startMailServer()
+  const settings = { enabled: true, host: '127.0.0.1', port: server.port, fromEmail: 'shop@example.com', username: '', passwordEnc: '' }
+  await prisma.smtpSettings.upsert({ where: { id: 'default' }, create: settings, update: settings })
+  const place = async () => {
+    await setCart({ [lamp.id]: 1 })
+    return (await checkout()).data.orders[0].id
+  }
+  const move = (id, body) => call('PATCH', `/api/vendor/orders/${id}/status`, { token: happy, body })
+  const { email: storeEmail, name: shop } = await prisma.store.findUnique({ where: { username: 'happyshop' } })
+
+  const id = await place()
+  const placed = await server.mails(2)
+  assert.deepEqual(placed.map((mail) => mail.to).sort(), ['customer@gocart.local', storeEmail].sort())
+  const own = placed.find((mail) => mail.to === 'customer@gocart.local')
+  assert.equal(own.subject, `Your order at ${shop}`)
+  assert.equal(own.replyTo, storeEmail)
+  assert.match(own.text, /1 × Modern table lamp: \$23\.20/)
+  assert.match(own.text, /\/orders/)
+
+  await move(id, { status: 'PROCESSING' })
+  await move(id, { status: 'SHIPPED', courier: 'NCM', trackingNumber: 'NP-7' })
+  const [shipped] = await server.mails(1)
+  assert.match(shipped.subject, /on its way/)
+  assert.match(shipped.text, /Courier: NCM: NP-7/)
+  await move(id, { status: 'DELIVERED' })
+  assert.match((await server.mails(1))[0].subject, /was delivered/)
+
+  const second = await place()
+  await server.mails(2)
+  await move(second, { status: 'CANCELLED' })
+  assert.deepEqual((await server.mails(1)).map((mail) => [mail.to, mail.subject]), [['customer@gocart.local', `${shop} cancelled your order`]])
+
+  server.close()
+  const third = await place()
+  assert.ok(third, 'ordered without a mail server')
+  assert.equal((await call('PATCH', `/api/orders/${third}/cancel`, { token: customer })).status, 200)
+  await prisma.smtpSettings.update({ where: { id: 'default' }, data: { enabled: false, host: '' } })
+  await prisma.stockMovement.deleteMany({ where: { orderId: { in: [id, second, third] } } })
+  await prisma.order.deleteMany({ where: { id: { in: [id, second, third] } } })
+  await prisma.product.update({ where: { id: lamp.id }, data: { quantity: { increment: 1 } } })
+})
+
+test('a delivered order can be returned once, within the time, and refunds come off the sales', async () => {
+  await setCart({ [lamp.id]: 2, [headphones.id]: 1 })
+  const orders = (await checkout()).data.orders
+  const order = orders.find((entry) => entry.store.username === 'happyshop')
+  const item = order.orderItems[0]
+  const ask = (items, more, token = customer) => call('POST', `/api/orders/${order.id}/returns`, { token, body: { reason: 'DAMAGED', items, ...more } })
+  const some = (quantity) => [{ orderItemId: item.id, quantity }]
+  const answer = (id, body, token = happy) => call('PATCH', `/api/vendor/returns/${id}`, { token, body })
+  const earned = async () => (await call('GET', '/api/vendor/earnings', { token: happy })).data.total
+  const spent = async () => (await call('GET', '/api/vendor/customers', { token: happy })).data.find((row) => row.email === 'customer@gocart.local').spent
+
+  assert.equal((await ask(some(1))).status, 409, 'not delivered yet')
+  const delivered = await call('PATCH', `/api/vendor/orders/${order.id}/status`, { token: happy, body: { status: 'DELIVERED' } })
+  assert.ok(delivered.data.deliveredAt)
+  const { returnUntil } = (await call('GET', `/api/orders/${order.id}`, { token: customer })).data
+  assert.equal(Math.round((new Date(returnUntil) - Date.now()) / DAY), 7)
+
+  assert.equal((await ask([])).status, 400)
+  assert.equal((await ask(some(1), { reason: 'x' })).status, 400)
+  assert.equal((await ask([{ orderItemId: orders.find((entry) => entry !== order).orderItems[0].id, quantity: 1 }])).status, 400, 'an item of another order')
+  assert.equal((await ask(some(1), {}, tech)).status, 404, 'another shopper')
+  // Asked for both twice at the same time: only one gets through.
+  const twice = await Promise.all([ask(some(2)), ask(some(2))])
+  assert.deepEqual(twice.map(({ status }) => status).sort(), [201, 409])
+  const first = twice.find(({ status }) => status === 201).data.returns[0].id
+  const withdraw = () => call('PATCH', `/api/orders/${order.id}/returns/${first}/withdraw`, { token: customer })
+  assert.equal((await withdraw()).data.returns[0].status, 'WITHDRAWN')
+  assert.equal((await withdraw()).status, 409)
+
+  const { id } = (await ask(some(1), { note: 'Broken switch' })).data.returns[0]
+  assert.equal((await call('GET', '/api/vendor/orders?page=1', { token: happy })).data.newReturns, 1)
+  const page = (await call('GET', '/api/vendor/returns?page=1&status=REQUESTED&q=lamp', { token: happy })).data
+  assert.deepEqual([page.total, page.items[0].suggestedRefund, page.items[0].maxRefund, page.items[0].note], [1, 23.2, 46.4, 'Broken switch'])
+  assert.equal((await call('GET', '/api/vendor/returns?page=1', { token: tech })).data.total, 0)
+  assert.equal((await answer(id, { status: 'APPROVED' }, tech)).status, 404)
+  assert.equal((await answer(id, { status: 'DECLINED' })).status, 400, 'say why')
+  assert.equal((await answer(id, { status: 'APPROVED' })).status, 200)
+
+  const [before, spentBefore, stockBefore] = [await earned(), await spent(), await stock(lamp.id)]
+  assert.equal((await answer(id, { status: 'REFUNDED', refundAmount: 46.41 })).status, 400)
+  const settle = await Promise.all([1, 2].map(() => answer(id, { status: 'REFUNDED', refundAmount: 23.2, restock: true })))
+  assert.deepEqual(settle.map(({ status }) => status).sort(), [200, 409])
+  assert.equal(await stock(lamp.id), stockBefore + 1)
+  assert.equal((await prisma.stockMovement.findFirst({ where: { productId: lamp.id }, orderBy: { id: 'desc' } })).type, 'RETURN_RESTOCK')
+  assert.deepEqual([before - await earned(), spentBefore - await spent()].map((n) => Math.round(n * 100) / 100), [23.2, 23.2])
+
+  // The other one, too late.
+  await prisma.order.update({ where: { id: order.id }, data: { deliveredAt: new Date(Date.now() - 8 * DAY) } })
+  assert.equal((await ask(some(1))).status, 409)
+
+  const ids = orders.map((entry) => entry.id)
+  await prisma.stockMovement.deleteMany({ where: { orderId: { in: ids } } })
+  await prisma.order.deleteMany({ where: { id: { in: ids } } })
+  await prisma.product.update({ where: { id: lamp.id }, data: { quantity: { increment: 1 } } })
+  await prisma.product.update({ where: { id: headphones.id }, data: { quantity: { increment: 1 } } })
+})
+
 test('vendors mark cash orders as paid, but not cancelled or card orders', async () => {
   await prisma.product.update({ where: { id: lamp.id }, data: { quantity: 5 } })
   await setCart({ [lamp.id]: 1 })
@@ -471,6 +621,9 @@ const STAFF_ACCESS = {
   'GET /orders/:id': ['orders.read', 'shipping.write'],
   'PATCH /orders/:id': ['orders.write'],
   'PATCH /orders/:id/status': ['orders.write', 'shipping.write'],
+  'PATCH /orders/:id/tracking': ['orders.write', 'shipping.write'],
+  'GET /returns': ['orders.read'],
+  'PATCH /returns/:id': ['orders.write'],
   'GET /customers': ['customers.read'],
   'GET /customers/:id': ['customers.read'],
   'GET /reviews': ['reviews.read'],
@@ -502,6 +655,8 @@ const STAFF_ACCESS = {
   'GET /integrations/smtp': null,
   'PUT /integrations/smtp': null,
   'POST /integrations/smtp/test': null,
+  'GET /integrations/:key/settings': null,
+  'PUT /integrations/:key/settings': null,
   'POST /integrations/:key/request': null,
 }
 
@@ -524,6 +679,31 @@ test('every vendor route checks staff permissions', async () => {
   }
   await prisma.staffMember.update({ where: { id: member.id }, data: { permissions: ROLE_PERMISSIONS.ORDERS } })
   assert.equal((await call('GET', '/api/admin/stores', { token: staff })).status, 403)
+})
+
+test('sign-in and codes stop after too many wrong tries, without locking out other places', async () => {
+  const email = 'pending@gocart.local'
+  const from = (ip, url, body) => fetch(base + url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip }, body: JSON.stringify(body) })
+  const tryLogin = async (ip, password) => (await from(ip, '/api/auth/login', { email, password })).status
+  for (let n = 0; n < 9; n += 1) assert.equal(await tryLogin('203.0.113.5', 'wrong'), 401)
+  assert.equal(await tryLogin('203.0.113.5', 'Vendor123!'), 200, 'a right password clears the count')
+  for (let n = 0; n < 10; n += 1) assert.equal(await tryLogin('203.0.113.5', 'wrong'), 401)
+  const blocked = await from('203.0.113.5', '/api/auth/login', { email, password: 'Vendor123!' })
+  assert.equal(blocked.status, 429)
+  assert.ok(Number(blocked.headers.get('retry-after')) > 0)
+  assert.match((await blocked.json()).error, /Try again in \d+ minutes/)
+  assert.equal(blocked.headers.get('x-powered-by'), null)
+  assert.equal(await tryLogin('203.0.113.6', 'Vendor123!'), 200)
+
+  await prisma.rateLimit.updateMany({ data: { resetAt: new Date(Date.now() - 1000) } })
+  assert.equal(await tryLogin('203.0.113.5', 'wrong'), 401, 'it opens again by itself')
+
+  // Five guesses for a code, also when they are sent together. Then even the right one fails.
+  const { data } = await call('POST', '/api/auth/forgot-password', { body: { email } })
+  const guess = (otp) => call('POST', '/api/auth/verify-otp', { body: { email, purpose: 'RESET_PASSWORD', otp } })
+  const guesses = await Promise.all(Array.from({ length: 8 }, () => guess('000000')))
+  assert.deepEqual(guesses.map(({ status }) => status).sort(), [400, 400, 400, 400, 400, 429, 429, 429])
+  assert.equal((await guess(data.devOtp)).status, 429)
 })
 
 test('the brief catalogue has the same products and prices, without what a card does not show', async () => {
@@ -647,7 +827,7 @@ test('dashboard lists answer one page at a time, searched, filtered and sorted b
   assert.equal((await get('vendor/orders?q=customer%40gocart&page=1', staff)).total, 0)
   const [byTotal, byDate] = [await get('vendor/orders?sort=total&dir=asc&page=1', staff), await get('vendor/orders?page=1', staff)]
   assert.deepEqual(byTotal, byDate)
-  assert.deepEqual(Object.keys(byDate.items[0]).sort(), ['address', 'createdAt', 'id', 'orderItems', 'status'])
+  assert.deepEqual(Object.keys(byDate.items[0]).sort(), ['address', 'courier', 'createdAt', 'id', 'orderItems', 'status', 'trackingNumber', 'trackingUrl'])
   await prisma.staffMember.update({ where: { id }, data: { permissions: ROLE_PERMISSIONS.ORDERS } })
   await prisma.product.deleteMany({ where: { name: { startsWith: 'Paged ' } } })
 })
@@ -668,7 +848,7 @@ test('staff see and change only what their permissions cover, in their own store
   const order = (await checkout()).data.orders[0]
   const orders = await get('orders')
   assert.equal(orders.length, await prisma.order.count({ where: { storeId: happyStore.id } }))
-  assert.deepEqual(Object.keys(orders[0]).sort(), ['address', 'createdAt', 'id', 'orderItems', 'status'])
+  assert.deepEqual(Object.keys(orders[0]).sort(), ['address', 'courier', 'createdAt', 'id', 'orderItems', 'status', 'trackingNumber', 'trackingUrl'])
   assert.equal((await patch(`orders/${order.id}/status`, { status: 'CANCELLED' })).status, 403)
   const moved = await patch(`orders/${order.id}/status`, { status: 'PROCESSING' })
   assert.deepEqual([moved.status, moved.data.status, moved.data.total], [200, 'PROCESSING', undefined])
@@ -1212,7 +1392,7 @@ test('store integrations follow the plan, and a missing one can be requested', a
 
   const growth = (await catalog(happy)).data
   const starter = (await catalog(tech)).data
-  assert.deepEqual(growth.integrations.map((row) => row.key), ['smtp', 'stripe', 'cod'])
+  assert.deepEqual(growth.integrations.map((row) => row.key), ['smtp', 'whatsapp', 'tawk', 'stripe', 'cod'])
   assert.equal(item(growth, 'smtp').allowed, true)
   assert.equal(item(growth, 'smtp').minPlan.name, 'Growth')
   assert.equal(item(growth, 'stripe').allowed, false)
@@ -1255,6 +1435,37 @@ test('store integrations follow the plan, and a missing one can be requested', a
 
   // Cleanup so later runs against a shared database stay isolated. Tests use their own DB.
   await prisma.storeIntegration.deleteMany({ where: { storeId: declinedStore.id } })
+})
+
+test('WhatsApp and tawk.to show on the store page while they are on and the plan has them', async () => {
+  const save = (key, body, token = happy) => call('PUT', `/api/vendor/integrations/${key}/settings`, { token, body })
+  const chat = async () => (await call('GET', '/api/stores/happyshop')).data.chat
+  assert.deepEqual(await chat(), { whatsapp: null, tawk: null })
+  assert.equal((await save('whatsapp', { enabled: true, number: '+977 9800000000' }, tech)).status, 403, 'not in Starter')
+  assert.equal((await save('smtp', { enabled: true })).status, 404)
+  assert.equal((await save('whatsapp', { enabled: true })).status, 400)
+  assert.equal((await save('whatsapp', { enabled: true, number: '9800000000' })).status, 400, 'no country code')
+  assert.equal((await save('whatsapp', { enabled: true, number: '+977 9800000000', message: 'Hello' })).status, 200)
+  assert.equal((await save('tawk', { enabled: true, code: '<script src="https://evil.example/x.js"></script>' })).status, 400)
+  const ids = '64b7f0a1cc26a871b0290000/1h5abcde0'
+  const embed = `<script>s1.src='https://embed.tawk.to/${ids}';</script>`
+  assert.equal((await save('tawk', { enabled: true, code: embed })).data.code, `https://tawk.to/chat/${ids}`)
+  assert.deepEqual(await chat(), {
+    whatsapp: { number: '+977 9800000000', message: 'Hello' },
+    tawk: { propertyId: ids.split('/')[0], widgetId: ids.split('/')[1] },
+  })
+  const { integrations } = (await call('GET', '/api/vendor/integrations', { token: happy })).data
+  assert.deepEqual(integrations.filter((row) => row.enabled).map((row) => row.key), ['whatsapp', 'tawk', 'cod'])
+
+  await save('tawk', { enabled: false, code: embed })
+  assert.equal((await chat()).tawk, null)
+  const { id } = await prisma.store.findUnique({ where: { username: 'happyshop' } })
+  const { currentPeriodEnd } = await prisma.subscription.findUnique({ where: { storeId: id } })
+  await prisma.subscription.update({ where: { storeId: id }, data: { currentPeriodEnd: new Date(0) } })
+  assert.equal((await chat()).whatsapp, null, 'the plan ended')
+  await prisma.subscription.update({ where: { storeId: id }, data: { currentPeriodEnd } })
+  assert.equal((await chat()).whatsapp.message, 'Hello')
+  await prisma.storeIntegration.deleteMany({ where: { storeId: id } })
 })
 
 test('each store keeps its own SMTP settings and a lapsed plan loses SMTP unless it was granted', async () => {
@@ -1336,6 +1547,35 @@ test('the storefront offer banner is public, and only an admin can change its te
     token: admin,
     body: { enabled: true, text: 'Get 20% OFF on Your First Order!', href: '/shop' },
   })
+})
+
+test('admins fill in the contact details, and the homepage newsletter keeps each address once', async () => {
+  const save = (body, token = admin) => call('PUT', '/api/admin/contact', { token, body })
+  assert.equal((await save({ email: 'a@example.com' }, happy)).status, 403)
+  assert.equal((await save({ email: 'nope' })).status, 400)
+  assert.equal((await save({ facebook: 'javascript:alert(1)' })).status, 400)
+  assert.equal((await save({ email: 'help@example.com', phone: '+977 9800000000', facebook: 'https://facebook.com/x' })).status, 200)
+  const shown = (await call('GET', '/api/contact')).data
+  assert.deepEqual([shown.email, shown.phone, shown.address, shown.facebook], ['help@example.com', '+977 9800000000', '', 'https://facebook.com/x'])
+  await save({})
+  assert.equal((await call('GET', '/api/contact')).data.email, '')
+
+  const join = (email) => call('POST', '/api/newsletter', { body: { email } })
+  assert.equal((await join('x')).status, 400)
+  await join('reader@example.com')
+  assert.equal((await join('Reader@Example.com')).status, 201)
+  assert.equal((await call('GET', '/api/admin/newsletter', { token: happy })).status, 403)
+  assert.equal((await call('GET', '/api/admin/newsletter', { token: admin })).data.filter((row) => row.email === 'reader@example.com').length, 1)
+  await prisma.newsletterSubscriber.deleteMany()
+})
+
+test('the sitemap lists only what shoppers can open', async () => {
+  await prisma.product.update({ where: { id: headphones.id }, data: { published: false } })
+  const { stores, products } = (await call('GET', '/api/sitemap')).data
+  const names = stores.map((store) => store.username)
+  assert.ok(names.includes('happyshop') && !names.includes('pending-gadgets'))
+  assert.ok(products.some(({ id }) => id === lamp.id) && !products.some(({ id }) => id === headphones.id))
+  await prisma.product.update({ where: { id: headphones.id }, data: { published: true } })
 })
 
 test('colors and sizes: each option has its own images and stock, and quantity is the sum', async () => {

@@ -15,6 +15,7 @@ const groups = {
         { name: 'Email', href: '/admin/settings' },
         { name: 'Currencies', href: '/admin/settings/currencies' },
         { name: 'Banner', href: '/admin/settings/banner' },
+        { name: 'Contact', href: '/admin/settings/contact' },
     ],
 }
 
@@ -23,7 +24,7 @@ const AdminTabs = ({ group }) => {
     const pathname = usePathname()
 
     return (
-        <nav aria-label={group} className="mb-4 flex gap-2">
+        <nav aria-label={group} className="mb-4 flex flex-wrap gap-2">
             {groups[group].map((tab) => {
                 const active = pathname === tab.href
                 return (

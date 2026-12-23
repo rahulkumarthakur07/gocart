@@ -21,11 +21,13 @@ export default function Orders() {
             .finally(() => setLoading(false));
     }, []);
 
+    const replace = (updated) => setOrders((current) => current.map((item) => item.id === updated.id ? updated : item));
+
     const cancelOrder = async (order) => {
         if (!confirm('Cancel this order?')) return;
         try {
             const updated = await api(`/api/orders/${order.id}/cancel`, { method: 'PATCH' });
-            setOrders((current) => current.map((item) => item.id === updated.id ? updated : item));
+            replace(updated);
             dispatch(productsChanged());
             toast.success('Order cancelled');
         } catch (error) {
@@ -53,7 +55,7 @@ export default function Orders() {
                             </thead>
                             <tbody>
                                 {orders.map((order) => (
-                                    <OrderItem order={order} key={order.id} onCancel={cancelOrder} />
+                                    <OrderItem order={order} key={order.id} onCancel={cancelOrder} onChange={replace} />
                                 ))}
                             </tbody>
                         </table>

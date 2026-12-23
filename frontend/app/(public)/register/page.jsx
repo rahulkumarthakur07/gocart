@@ -57,6 +57,7 @@ export default function RegisterPage() {
                 <button className="bg-slate-800 text-white px-12 py-2 rounded mt-6 active:scale-95 hover:bg-slate-900 transition w-fit">
                     Register
                 </button>
+                <p className="text-xs text-slate-400">By registering you agree to the <Link href="/terms" className="underline">terms</Link> and the <Link href="/privacy" className="underline">privacy policy</Link>.</p>
             </form>
 
             <p className="mt-8 text-sm">

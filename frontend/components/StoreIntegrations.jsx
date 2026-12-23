@@ -1,10 +1,12 @@
 'use client'
 import Title from '@/components/Title'
-import { Banknote, CreditCard, Mail } from 'lucide-react'
+import { Banknote, CreditCard, Mail, MessageCircle, MessagesSquare } from 'lucide-react'
 
 const integrations = [
     { key: 'cod', name: 'Cash on delivery', description: 'Shoppers pay when the order arrives. This is the live checkout method.', plan: 'Starter', icon: Banknote },
     { key: 'smtp', name: 'Email SMTP', description: 'Send store mail from your own mail server, including staff invites.', plan: 'Growth', icon: Mail },
+    { key: 'whatsapp', name: 'WhatsApp chat', description: 'A floating chat button for instant customer support on WhatsApp.', plan: 'Growth', icon: MessageCircle },
+    { key: 'tawk', name: 'Tawk.to', description: 'Live chat on your store page, with visitor monitoring and tickets. It needs a free tawk.to account.', plan: 'Growth', icon: MessagesSquare },
     { key: 'stripe', name: 'Card payments', description: 'Accept cards at checkout. Stripe stays off until card checkout is enabled for the marketplace.', plan: 'Business', icon: CreditCard },
 ]
 

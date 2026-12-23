@@ -27,6 +27,30 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - While it is closed nobody can handle orders placed during the trial, except that shoppers can still cancel. An admin should decide before the trial ends.
 - Rejecting closes the store at once. Applying again does not start a new trial. Stores that were waiting before the `store_trial` migration have none either.
 
+## Sign-in protection
+
+- `backend/src/lib/limits.js` counts tries in the `RateLimit` table: 10 passwords for one account from one address in 15 minutes, 100 from everywhere. A right password clears the count. A code allows 5 wrong guesses, and an email address gets 10 codes an hour.
+- One IP address may register 20 times and ask for 30 codes an hour. This needs the visitor's own address: if the API only sees its proxy (127.0.0.1), these IP limits are skipped. Set `TRUST_PROXY` to the number of proxies if there is more than one.
+- Both apps send `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy`.
+
+## Policies and contact
+
+- `/privacy`, `/terms` and `/return-policy` describe what the app does. Update them when that changes, with the date on the page. They are not legal advice: have them checked for the country you work in.
+- Admins fill in the contact details and social links at `/admin/settings/contact`. The footer and the policies show what is filled in, and nothing else.
+- The newsletter box on the homepage saves addresses (`NewsletterSubscriber`); the same page downloads them. Nothing is sent to them by itself.
+
+## Search engines
+
+- `/sitemap.xml` lists the public pages, open stores and their published products, read from `GET /api/sitemap` on every request. `/robots.txt` points to it and keeps the dashboards and account pages out. Submit the sitemap once in Google Search Console.
+- Addresses start with `NEXT_PUBLIC_SITE_URL` (default `https://yetiwize.com`), which is fixed when the storefront is built.
+- `app/(public)/product/[productId]/layout.jsx` gives each product its own title, description and picture.
+
+## Chat on store pages
+
+- From Growth up (or with an admin's grant), an owner can turn on WhatsApp and Tawk.to at `/store/integrations`. `StoreIntegration.enabled` and `settings` hold it, `backend/src/lib/chat.js` checks it.
+- WhatsApp is a round button that opens `wa.me` with a first message; on a product page the product's name and link are added. Tawk.to loads its own widget. With both, WhatsApp moves to the left.
+- They show on the store's own pages (`/b/...`), not on marketplace pages, and disappear while the plan has ended. Of a pasted Tawk.to code only the two ids are kept.
+
 ## Dashboard tour
 
 - An owner without products gets a tour the first time they open `/store`. It shows the menu, then adds a first category and product with them. The steps are in `frontend/components/store/StoreTour.jsx`, drawn by driver.js, which loads only for the tour.
@@ -152,6 +176,11 @@ Every link uses `frontend/components/Link.jsx`, and code that opens a page uses 
 ## Stock and orders
 
 - Checkout takes stock in the same transaction that creates the orders, one order per store.
+- Returns (`backend/src/lib/returns.js`): from My Orders a shopper can ask to send items of a delivered order back, up to `returnDays` after delivery (7 unless the owner changes it in My Store, 0 for none; an order keeps the days it was placed with). The store approves, declines with a reason, or records a refund at `/store/returns`. The refund is only a record: orders are paid in cash, so the store gives the money back itself. It can put the items back into stock (`RETURN_RESTOCK`).
+- Refunds add up in `Order.refunded` and come off revenue, earnings and customer spend, in the period of the order. Best sellers and unit counts still include returned items. Admins see refunds with the orders, but do not decide on returns.
+- For orders delivered before the `returns` migration, `deliveredAt` is their last change.
+- Order emails (`backend/src/lib/order-mail.js`): the shopper hears when an order is placed, shipped, delivered or cancelled, and the store's contact email when one is placed or the shopper cancels. Returns send one for each step. They go through the store's own mail server if it has one, else through the platform's (`/admin/settings`). Without an enabled server nothing is sent. Links use `FRONTEND_URL`.
+- A store charges one amount for delivery (`Store.deliveryFee`, set in My Store), which can be free from an order value after discounts (`freeDeliveryFrom`). The coupon does not lower it. It is part of `Order.total`, and so of every sales figure; `Order.deliveryFee` keeps what was charged. There are no prices per city or weight.
 - Shoppers can cancel until the vendor starts processing. Vendors can cancel until the order ships. Both put the stock back.
 - Orders only move forward.
 - Clicking an order in `/store/orders` opens it in the right sidebar, where its status and payment are changed. `PATCH /api/vendor/orders/:id` marks a cash order as paid or not and needs `orders.write`. It is a note for the vendor: no total depends on it.
@@ -159,7 +188,7 @@ Every link uses `frontend/components/Link.jsx`, and code that opens a page uses 
 - Every stock change writes a `StockMovement` (`ADJUSTMENT`, `SALE` or `CANCEL_RESTOCK`) in the same transaction. Code that changes `Product.quantity` must do the same. `variant` names the color and size, if any. `/store/inventory/[productId]` shows them next to the product's sales.
 - Stock history starts when the `stock_movements` migration runs. Earlier orders appear under sales, but have no movements.
 
-- `/store/shipping` groups orders by status next to the delivery address. There is no carrier or tracking number yet.
+- `/store/shipping` groups orders by status next to the delivery address. Marking one as shipped opens it first, to add the courier, a tracking number and a link (all optional). They can be changed later, and the shopper sees them in My Orders. The status is not read from the courier: the store still marks an order as delivered.
 - `/store/earnings` adds up order totals after discounts, without cancelled orders. It is not a record of payouts, which do not exist yet.
 
 ## Adding Stripe later

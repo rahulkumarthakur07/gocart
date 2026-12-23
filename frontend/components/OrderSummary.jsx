@@ -38,6 +38,9 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/
     // Stores with different currencies are added up one by one: there is no combined total.
     const mixed = quote.stores.length > 1 && !quote.currency;
     const parts = mixed ? quote.stores : [quote];
+    // How much more to buy for free delivery, for each store that offers it.
+    const almostFree = quote.stores.filter((store) => store.deliveryFee > 0 && store.freeDeliveryFrom)
+        .map((store) => ({ ...store, missing: store.freeDeliveryFrom - (store.total - store.deliveryFee) }));
 
     const handleCouponCode = async (event) => {
         event.preventDefault();
@@ -129,18 +132,19 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/
                             <div className='flex flex-col gap-1 text-slate-400'>
                                 <p>Subtotal:</p>
                                 {part.offerDiscount > 0 && <p>Offers:</p>}
-                                <p>Shipping:</p>
                                 {coupon && <p>Coupon:</p>}
+                                <p>Delivery:</p>
                             </div>
                             <div className='flex flex-col gap-1 font-medium text-right'>
                                 <p>{formatMoney(part.subtotal, part.currency)}</p>
                                 {part.offerDiscount > 0 && <p>-{formatMoney(part.offerDiscount, part.currency)}</p>}
-                                <p>Free</p>
                                 {coupon && <p>-{formatMoney(part.couponDiscount, part.currency)}</p>}
+                                <p>{part.deliveryFee > 0 ? formatMoney(part.deliveryFee, part.currency) : 'Free'}</p>
                             </div>
                         </div>
                     </div>
                 ))}
+                {almostFree.map((store) => <p key={store.id} className='mt-2 text-xs text-green-600'>Add {formatMoney(store.missing, store.currency)} more{quote.storeCount > 1 && ` from ${store.name}`} for free delivery.</p>)}
                 {
                     !coupon ? (
                         <form onSubmit={e => toast.promise(handleCouponCode(e), { loading: 'Checking Coupon...', success: 'Coupon applied', error: (error) => error.message })} className='flex justify-center gap-3 mt-3'>

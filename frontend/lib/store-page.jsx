@@ -1,5 +1,6 @@
 import { cache } from "react"
 import { notFound, redirect } from "next/navigation"
+import StoreChat from "@/components/site/StoreChat"
 import StoreSite from "@/components/site/StoreSite"
 import { api } from "@/lib/api"
 
@@ -32,7 +33,12 @@ export function themedPage(name, title, fallback) {
             if (!store) notFound()
             if (!store.site?.page.theme) redirect(fallback(store, productId))
             if (name === 'product' && !product) notFound()
-            return <StoreSite live store={store} page={store.site.page} view={{ name, id: productId }} />
+            return (
+                <>
+                    <StoreSite live store={store} page={store.site.page} view={{ name, id: productId }} />
+                    <StoreChat chat={store.chat} product={product && { name: product.name }} />
+                </>
+            )
         },
     }
 }

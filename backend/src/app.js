@@ -10,6 +10,9 @@ import productsRouter from './routes/products.js'
 import categoriesRouter from './routes/categories.js'
 import currenciesRouter from './routes/currencies.js'
 import bannerRouter from './routes/banner.js'
+import contactRouter from './routes/contact.js'
+import newsletterRouter from './routes/newsletter.js'
+import sitemapRouter from './routes/sitemap.js'
 import storesRouter from './routes/stores.js'
 import cartRouter from './routes/cart.js'
 import addressesRouter from './routes/addresses.js'
@@ -30,6 +33,17 @@ if (!process.env.JWT_SECRET) {
 }
 
 const app = express()
+
+// Reads the visitor's address from X-Forwarded-For when a proxy on this machine sends it.
+// TRUST_PROXY is the number of proxies in front of the API, if there are more.
+app.set('trust proxy', Number(process.env.TRUST_PROXY) || 'loopback')
+app.disable('x-powered-by')
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('X-Frame-Options', 'DENY')
+  res.setHeader('Referrer-Policy', 'no-referrer')
+  next()
+})
 
 app.use(
   cors({
@@ -54,6 +68,9 @@ app.get('/', (_req, res) => {
       categories: '/api/categories',
       currencies: '/api/currencies',
       banner: '/api/banner',
+      contact: '/api/contact',
+      newsletter: '/api/newsletter',
+      sitemap: '/api/sitemap',
       stores: '/api/stores',
       cart: '/api/cart',
       addresses: '/api/addresses',
@@ -80,6 +97,9 @@ app.use('/api/products', productsRouter)
 app.use('/api/categories', categoriesRouter)
 app.use('/api/currencies', currenciesRouter)
 app.use('/api/banner', bannerRouter)
+app.use('/api/contact', contactRouter)
+app.use('/api/newsletter', newsletterRouter)
+app.use('/api/sitemap', sitemapRouter)
 app.use('/api/stores', storesRouter)
 app.use('/api/cart', cartRouter)
 app.use('/api/addresses', addressesRouter)

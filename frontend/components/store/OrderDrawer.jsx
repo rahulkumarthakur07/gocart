@@ -3,7 +3,9 @@ import { useState } from "react"
 import Avatar from "@/components/Avatar"
 import ProductImage from "@/components/ProductImage"
 import Drawer, { Fact, drawerField } from "@/components/dashboard/Drawer"
+import Link from "@/components/Link"
 import StatusPill from "@/components/dashboard/StatusPill"
+import TrackingFields, { trackingChanged, trackingOf } from "@/components/store/TrackingFields"
 import { api } from "@/lib/api"
 import { statusFilter } from "@/lib/filters"
 import { formatMoney } from "@/lib/money"
@@ -26,12 +28,16 @@ const OrderDrawer = ({ order, onChange, onClose }) => {
     const { address, currency, user } = order
     const [status, setStatus] = useState(order.status)
     const [isPaid, setIsPaid] = useState(order.isPaid)
+    const [tracking, setTracking] = useState(() => trackingOf(order))
     const [saving, setSaving] = useState(false)
 
     const next = nextStatuses(order.status)
     // Only cash is marked by hand. A cancelled order can still be set back to not paid.
     const editsPayment = can('orders.write') && order.paymentMethod === 'COD' && (order.status !== 'CANCELLED' || order.isPaid)
-    const dirty = status !== order.status || isPaid !== order.isPaid
+    // Once it ships, or while choosing so.
+    const editsTracking = can('orders.write', 'shipping.write') && ['SHIPPED', 'DELIVERED'].includes(status)
+    const newTracking = editsTracking && trackingChanged(order, tracking)
+    const dirty = status !== order.status || isPaid !== order.isPaid || newTracking
 
     const save = async () => {
         if (!dirty) return onClose()
@@ -39,7 +45,8 @@ const OrderDrawer = ({ order, onChange, onClose }) => {
         setSaving(true)
         const send = async () => {
             if (isPaid !== order.isPaid) onChange(await api(`/api/vendor/orders/${order.id}`, { method: 'PATCH', body: { isPaid } }))
-            if (status !== order.status) onChange(await api(`/api/vendor/orders/${order.id}/status`, { method: 'PATCH', body: { status } }))
+            if (status !== order.status) onChange(await api(`/api/vendor/orders/${order.id}/status`, { method: 'PATCH', body: { status, ...(newTracking && tracking) } }))
+            else if (newTracking) onChange(await api(`/api/vendor/orders/${order.id}/tracking`, { method: 'PATCH', body: tracking }))
             return true
         }
         const saved = await notify(send(), 'Updating order...', 'Order updated')
@@ -51,6 +58,7 @@ const OrderDrawer = ({ order, onChange, onClose }) => {
         ['Subtotal', formatMoney(order.subtotal, currency)],
         order.offerDiscount > 0 && ['Offers', `-${formatMoney(order.offerDiscount, currency)}`],
         order.couponDiscount > 0 && ['Coupon', `-${formatMoney(order.couponDiscount, currency)}`],
+        order.deliveryFee > 0 && ['Delivery', formatMoney(order.deliveryFee, currency)],
     ].filter(Boolean)
 
     return (
@@ -58,7 +66,7 @@ const OrderDrawer = ({ order, onChange, onClose }) => {
             title="Order details"
             text={`Ordered ${new Date(order.createdAt).toLocaleString()}`}
             onClose={onClose}
-            onSubmit={next.length || editsPayment ? save : undefined}
+            onSubmit={next.length || editsPayment || editsTracking ? save : undefined}
             submitLabel="Save changes"
             saving={saving}
             dirty={dirty}
@@ -86,6 +94,11 @@ const OrderDrawer = ({ order, onChange, onClose }) => {
                 ) : <dl><Fact label="Payment">{order.isPaid ? 'Paid' : 'Not paid'}</Fact></dl>}
             </div>
             {next.length > 0 && <p className="mt-2 text-xs text-slate-400">An order cannot go back to an earlier status.</p>}
+            {editsTracking && <TrackingFields value={tracking} onChange={setTracking} disabled={saving} />}
+
+            {order.returns.some(({ status }) => status !== 'WITHDRAWN') && (
+                <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-amber-700">The customer asked for a return. <Link href={`/store/returns?q=${order.id}`} className="font-medium underline">See returns</Link></p>
+            )}
 
             <section className="mt-6 border-t border-slate-100 pt-5">
                 <h3 className="font-medium text-slate-800">Customer</h3>
@@ -131,6 +144,7 @@ const OrderDrawer = ({ order, onChange, onClose }) => {
             <section className="mt-6 space-y-1 border-t border-slate-100 pt-5">
                 {sums.map(([label, value]) => <p key={label} className="flex justify-between"><span>{label}</span><span>{value}</span></p>)}
                 <p className="flex justify-between font-medium text-slate-800"><span>Total</span><span>{formatMoney(order.total, currency)}</span></p>
+                {order.refunded > 0 && <p className="flex justify-between"><span>Refunded</span><span>-{formatMoney(order.refunded, currency)}</span></p>}
                 <p className="pt-2">{order.paymentMethod === 'COD' ? 'Cash on delivery' : 'Stripe'}{order.isCouponUsed && `, coupon ${order.coupon.code} (${order.coupon.discount}% off)`}</p>
             </section>
         </Drawer>

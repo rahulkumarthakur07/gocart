@@ -1,28 +1,31 @@
 'use client'
 import { useEffect, useState } from "react"
-import { Banknote, CreditCard, Mail } from "lucide-react"
+import { Banknote, CreditCard, Mail, MessageCircle, MessagesSquare } from "lucide-react"
 import Loading from "@/components/Loading"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import IntegrationDrawer from "@/components/integrations/IntegrationDrawer"
+import ChatSetup from "@/components/integrations/ChatSetup"
 import SmtpSetup from "@/components/integrations/SmtpSetup"
 import { api } from "@/lib/api"
 import { notify } from "@/lib/notify"
 
-const icons = { smtp: Mail, stripe: CreditCard, cod: Banknote }
+const icons = { smtp: Mail, whatsapp: MessageCircle, tawk: MessagesSquare, stripe: CreditCard, cod: Banknote }
+// Each store sets these up for its own pages.
+const isChat = (item) => ['whatsapp', 'tawk'].includes(item?.key)
 
 const statusOf = (item, marketplace) => {
     if (marketplace) {
         if (item.key === 'smtp') return item.enabled ? 'On' : 'Off'
         if (item.key === 'cod') return 'On'
-        return 'Not available'
+        return isChat(item) ? 'For stores' : 'Not available'
     }
     if (!item.allowed) {
         if (item.requestStatus === 'pending') return 'Requested'
         if (item.requestStatus === 'declined') return 'Declined'
         return item.minPlan.name
     }
-    if (item.key === 'smtp') return item.enabled ? 'On' : 'Off'
+    if (item.key === 'smtp' || isChat(item)) return item.enabled ? 'On' : 'Off'
     if (item.key === 'cod') return 'On'
     return 'Not available'
 }
@@ -144,6 +147,8 @@ const IntegrationsBoard = ({ marketplace = false }) => {
                                 onSaved={() => load().catch(() => {})}
                             />
                         </>
+                    ) : isChat(selected) && !marketplace && selected.allowed ? (
+                        <ChatSetup item={selected} onSaved={() => load().catch(() => {})} />
                     ) : (
                         <div className="text-sm text-slate-500">
                             <p>{marketplace && selected.key === 'smtp' ? 'OTP, invites, and account mail use this marketplace mail server.' : selected.description}</p>
@@ -160,7 +165,7 @@ const IntegrationsBoard = ({ marketplace = false }) => {
                                 </>
                             )}
                             {(marketplace || selected.allowed) && selected.key !== 'smtp' && (
-                                <p className="mt-4">{selected.key === 'cod' ? 'Cash on delivery is on for checkout.' : 'Card payments stay off until Stripe checkout is enabled for the marketplace.'}</p>
+                                <p className="mt-4">{isChat(selected) ? `Stores turn this on themselves, from the ${selected.minPlan.name} plan up. A store on a smaller plan can request it.` : selected.key === 'cod' ? 'Cash on delivery is on for checkout.' : 'Card payments stay off until Stripe checkout is enabled for the marketplace.'}</p>
                             )}
                         </div>
                     )}

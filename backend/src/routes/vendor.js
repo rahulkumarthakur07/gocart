@@ -5,6 +5,9 @@ import { locationOf, serializeVendorProduct } from '../lib/catalog.js'
 import { currencySelect, lockActiveCurrency, orderCurrencySelect, roundMoney, serializeOrder } from '../lib/currency.js'
 import { addStoreCategory, changeStoreCategory, listStoreCategories, removeStoreCategory } from '../lib/categories.js'
 import { cancelOrder } from '../lib/orders.js'
+import { mailOrder, money as moneyText } from '../lib/order-mail.js'
+import { answerReturn, RETURN_STATUSES, returnsInclude, serializeStoreReturn, storeReturnInclude } from '../lib/returns.js'
+import { siteUrl } from '../lib/site-url.js'
 import { isOfferLive } from '../lib/pricing.js'
 import {
   assertCanActivateOffer,
@@ -19,6 +22,7 @@ import {
   withStoreLock,
 } from '../lib/plans.js'
 import { sendStaffInvite, getStoreSmtpRecord, parseSmtpBody, publicSmtpSettings, sendMail } from '../lib/mail.js'
+import { getChatSettings, saveChatSettings } from '../lib/chat.js'
 import { encryptSecret } from '../lib/secret.js'
 import {
   assertIntegrationAllowed,
@@ -26,13 +30,13 @@ import {
   requestIntegration,
 } from '../lib/integrations.js'
 import { allows, can, ownerOnly, parseStaffAccess, PERMISSIONS, ROLE_PERMISSIONS } from '../lib/staff.js'
-import { compareSales, daySeries, during, hasPeriod, parsePeriod, storeTraffic, visitorsPerDay } from '../lib/analytics.js'
+import { compareSales, daySeries, during, hasPeriod, netTotal, parsePeriod, storeTraffic, visitorsPerDay } from '../lib/analytics.js'
 import { removeUnused } from '../lib/images.js'
 import { listCustomers } from '../lib/customers.js'
 import { byOfferStatus, byOfferType, byPayment, byRating, byStatus, byStock, has, oneOf, sendList, yesNo } from '../lib/lists.js'
 import { listPlans } from '../lib/sites.js'
 import { optionLabel, optionsInclude, parseDetails, parseOptions, saveProduct } from '../lib/variants.js'
-import { bool, date, email, image, imageList, integer, location, money, text } from '../lib/validate.js'
+import { bool, date, email, image, imageList, integer, location, money, moneyOrZero, optionalLink, optionalText, text } from '../lib/validate.js'
 import { requireVendorStore } from '../middleware/auth.js'
 import { addSiteRoutes } from './vendor-site.js'
 
@@ -46,6 +50,7 @@ addSiteRoutes(router)
 const orderInclude = {
   orderItems: { include: { product: true } },
   address: true,
+  returns: returnsInclude,
   user: { select: { id: true, name: true, email: true, image: true } },
 }
 
@@ -136,7 +141,7 @@ router.get(
         take: 10,
       }),
       prisma.order.count({ where: { storeId } }),
-      prisma.order.aggregate({ where: inCurrency(req), _sum: { total: true } }),
+      prisma.order.aggregate({ where: inCurrency(req), _sum: { total: true, refunded: true } }),
       prisma.order.count({ where: inOtherCurrency(req) }),
       // The newest, for a storefront from before the reviews table had pages.
       prisma.rating.findMany({
@@ -159,7 +164,7 @@ router.get(
       totalOrders: seesOrders ? totalOrders : null,
       traffic: traffic && { ...range.label, days: range.days, ...traffic },
       period: sales && { ...hideMoney(sales), previous: hideMoney(sales.previous) },
-      totalEarnings: owner ? roundMoney(revenue._sum.total, req.store.currency.decimalPlaces) : null,
+      totalEarnings: owner ? roundMoney(netTotal(revenue._sum), req.store.currency.decimalPlaces) : null,
       otherCurrencyOrders: owner ? otherCurrencyOrders : null,
       currency: req.store.currency,
       lowStock: seesProducts ? lowStock : null,
@@ -188,6 +193,7 @@ router.get(
       select: {
         createdAt: true,
         total: true,
+        refunded: true,
         offerDiscount: true,
         couponDiscount: true,
         currencyCode: true,
@@ -218,7 +224,7 @@ router.get(
       days: range.days,
       currency,
       otherCurrencyOrders: placed.length - orders.length,
-      revenue: sum('total'),
+      revenue: roundMoney(orders.reduce((n, order) => n + netTotal(order), 0), places),
       offerDiscount: sum('offerDiscount'),
       couponDiscount: sum('couponDiscount'),
       series: [...daySeries(range, placed, currency).values()].map(({ date, orders, sales }) => ({ date, orders, sales })),
@@ -250,6 +256,7 @@ router.get(
             select: {
               createdAt: true,
               total: true,
+              refunded: true,
               currencyCode: true,
               orderItems: {
                 select: { productId: true, quantity: true, price: true, product: { select: { name: true, images: true } } },
@@ -502,7 +509,7 @@ router.get(
       args: { select: movementSelect },
       where: { productId: id },
       search: (q) => [{ orderId: has(q) }, { variant: has(q) }],
-      filters: { type: oneOf(['ADJUSTMENT', 'SALE', 'CANCEL_RESTOCK'], (type) => ({ type })) },
+      filters: { type: oneOf(['ADJUSTMENT', 'SALE', 'CANCEL_RESTOCK', 'RETURN_RESTOCK'], (type) => ({ type })) },
       dates: 'createdAt',
       // The ids follow the real order, also when two changes share a moment.
       sorts: { created: () => [], change: (dir) => ({ change: dir }) },
@@ -554,12 +561,15 @@ router.delete(
 // Staff who only ship see what goes where, not prices or the shopper's account.
 function orderFor(req, order) {
   if (allows(req, 'orders.read')) return serializeOrder(order)
-  const { id, status, createdAt, address, orderItems } = order
+  const { id, status, createdAt, address, orderItems, courier, trackingNumber, trackingUrl } = order
   return {
     id,
     status,
     createdAt,
     address,
+    courier,
+    trackingNumber,
+    trackingUrl,
     orderItems: orderItems.map(({ id, productId, quantity, color, size, product }) => ({ id, productId, quantity, color, size, product: { name: product.name } })),
   }
 }
@@ -595,6 +605,7 @@ router.get(
       // How many orders have each status, whatever the filters.
       extra: async () => ({
         counts: Object.fromEntries((await prisma.order.groupBy({ by: ['status'], where, _count: true })).map((row) => [row.status, row._count])),
+        ...(seesOrders && { newReturns: await prisma.orderReturn.count({ where: { status: 'REQUESTED', order: where } }) }),
       }),
     })
   }),
@@ -630,6 +641,26 @@ router.patch(
   }),
 )
 
+// What the body leaves out stays as it is; an empty value removes it.
+const parseTracking = (body) => ({
+  ...(body.courier !== undefined && { courier: optionalText(body.courier, 'Courier', 80) }),
+  ...(body.trackingNumber !== undefined && { trackingNumber: optionalText(body.trackingNumber, 'Tracking number', 80) }),
+  ...(body.trackingUrl !== undefined && { trackingUrl: optionalLink(body.trackingUrl, 'Tracking link') }),
+})
+
+router.patch(
+  '/orders/:id/tracking',
+  can('orders.write', 'shipping.write'),
+  asyncHandler(async (req, res) => {
+    const scope = { id: req.params.id, storeId: req.store.id }
+    const { count } = await prisma.order.updateMany({ where: { ...scope, status: { in: ['SHIPPED', 'DELIVERED'] } }, data: parseTracking(req.body) })
+    const order = await prisma.order.findFirst({ where: scope, include: orderInclude })
+    if (!order) throw new AppError(404, 'Order not found')
+    if (!count) throw new AppError(409, 'Only a shipped order has tracking')
+    res.json(orderFor(req, order))
+  }),
+)
+
 // Shipping staff can move an order forward. Cancelling needs orders.write.
 router.patch(
   '/orders/:id/status',
@@ -640,7 +671,10 @@ router.patch(
     if (status === 'CANCELLED' && !allows(req, 'orders.write')) {
       throw new AppError(403, 'You do not have permission to cancel orders')
     }
-    if (status === 'CANCELLED') return res.json(await cancelOrder(scope, CANCELLABLE))
+    if (status === 'CANCELLED') {
+      res.json(await cancelOrder(scope, CANCELLABLE))
+      return mailOrder('cancelledByStore', scope.id)
+    }
     if (!ORDER_FLOW.includes(status)) throw new AppError(400, 'Invalid order status')
 
     const order = await prisma.order.findFirst({ where: scope })
@@ -650,10 +684,54 @@ router.patch(
     const earlier = ORDER_FLOW.slice(0, ORDER_FLOW.indexOf(status))
     const { count } = await prisma.order.updateMany({
       where: { ...scope, status: { in: earlier } },
-      data: { status },
+      data: { status, ...(status === 'DELIVERED' && { deliveredAt: new Date() }), ...(['SHIPPED', 'DELIVERED'].includes(status) && parseTracking(req.body)) },
     })
     if (!count) throw new AppError(409, `This order cannot be moved to ${status.replace('_', ' ').toLowerCase()}`)
     res.json(orderFor(req, await prisma.order.findUnique({ where: { id: order.id }, include: orderInclude })))
+    if (status === 'SHIPPED' || status === 'DELIVERED') mailOrder(status.toLowerCase(), order.id)
+  }),
+)
+
+router.get(
+  '/returns',
+  can('orders.read'),
+  asyncHandler(async (req, res) => {
+    const where = { order: { storeId: req.store.id } }
+    await sendList(req, res, {
+      model: 'orderReturn',
+      args: { include: storeReturnInclude },
+      where,
+      search: (q) => [
+        { orderId: has(q) },
+        { note: has(q) },
+        { order: { user: { OR: [{ name: has(q) }, { email: has(q) }] } } },
+        { items: { some: { orderItem: { product: { name: has(q) } } } } },
+      ],
+      filters: { status: oneOf(RETURN_STATUSES, (status) => ({ status })) },
+      dates: 'createdAt',
+      sorts: {
+        created: (dir) => ({ createdAt: dir }),
+        status: (dir) => ({ status: dir }),
+        customer: (dir) => ({ order: { user: { name: dir } } }),
+        refund: (dir) => ({ refundAmount: { sort: dir, nulls: 'last' } }),
+      },
+      sort: ['created', 'desc'],
+      map: (rows) => rows.map(serializeStoreReturn),
+    })
+  }),
+)
+
+router.patch(
+  '/returns/:id',
+  can('orders.write'),
+  asyncHandler(async (req, res) => {
+    const saved = await answerReturn(req.store.id, req.params.id, req.body)
+    res.json(saved)
+    const event = { APPROVED: 'returnApproved', DECLINED: 'returnDeclined', REFUNDED: 'returnRefunded' }[saved.status]
+    mailOrder(event, saved.orderId, (order) => [
+      ...(saved.status === 'REFUNDED' ? [`Refund: ${moneyText(saved.refundAmount, order)}`] : []),
+      ...(req.body.reply ? [`Message from the store: ${saved.reply}`] : []),
+    ])
   }),
 )
 
@@ -756,10 +834,10 @@ router.get(
     const { currency } = req.store
     const where = { storeId: req.store.id, status: { not: 'CANCELLED' }, ...(range && { createdAt: during(range) }) }
     const totals = async () => {
-      const groups = await prisma.order.groupBy({ by: ['status', 'currencyCode'], where, _count: true, _sum: { total: true } })
+      const groups = await prisma.order.groupBy({ by: ['status', 'currencyCode'], where, _count: true, _sum: { total: true, refunded: true } })
       const counted = groups.filter((group) => group.currencyCode === currency.code)
       const [delivered, rest] = [true, false].map((done) => counted.filter((group) => (group.status === 'DELIVERED') === done))
-      const sum = (list) => roundMoney(list.reduce((n, group) => n + group._sum.total, 0), currency.decimalPlaces)
+      const sum = (list) => roundMoney(list.reduce((n, group) => n + netTotal(group._sum), 0), currency.decimalPlaces)
       const count = (list) => list.reduce((n, group) => n + group._count, 0)
       return {
         ...range?.label,
@@ -782,7 +860,9 @@ router.get(
           subtotal: true,
           offerDiscount: true,
           couponDiscount: true,
+          deliveryFee: true,
           total: true,
+          refunded: true,
           ...orderCurrencySelect,
         },
       },
@@ -1018,6 +1098,10 @@ router.patch(
     if (body.contact !== undefined) data.contact = text(body.contact, 'Contact', 40)
     if (body.address !== undefined) data.address = text(body.address, 'Address', 300)
     if (body.location !== undefined) Object.assign(data, location(body.location))
+    const places = req.store.currency.decimalPlaces
+    if (body.deliveryFee !== undefined) data.deliveryFee = moneyOrZero(body.deliveryFee, 'Delivery fee', places)
+    if (body.freeDeliveryFrom !== undefined) data.freeDeliveryFrom = moneyOrZero(body.freeDeliveryFrom, 'Free delivery', places) || null
+    if (body.returnDays !== undefined) data.returnDays = integer(body.returnDays || 0, 'Return days', { max: 90 })
     if (body.logo !== undefined) data.logo = body.logo ? image(body.logo, 'Logo') : ''
     const store = await prisma.$transaction(async (tx) => {
       if (body.currency !== undefined) data.currencyId = await lockActiveCurrency(tx, String(body.currency))
@@ -1040,12 +1124,6 @@ const staffSelect = {
   createdAt: true,
   joinedAt: true,
   user: { select: { name: true, image: true } },
-}
-
-// Where invited people go. CORS_ORIGIN already names the storefront.
-function inviteLink() {
-  const site = process.env.FRONTEND_URL || String(process.env.CORS_ORIGIN || '').split(',')[0].trim()
-  return `${(/^https?:/.test(site) ? site : 'http://localhost:3000').replace(/\/$/, '')}/staff-invite`
 }
 
 router.get(
@@ -1077,7 +1155,7 @@ router.post(
       await assertCanAddStaff(req.store.id, tx)
       return tx.staffMember.create({ data: { ...access, email: address, storeId: req.store.id }, select: staffSelect })
     })
-    const { sent } = await sendStaffInvite(address, req.store.name, inviteLink(), req.store.id)
+    const { sent } = await sendStaffInvite(address, req.store.name, siteUrl('/staff-invite'), req.store.id)
     res.status(201).json({ ...member, emailSent: sent })
   }),
 )
@@ -1178,6 +1256,23 @@ router.post(
       settings: record,
     })
     res.json({ ok: true, to })
+  }),
+)
+
+// WhatsApp and tawk.to.
+router.get(
+  '/integrations/:key/settings',
+  ownerOnly,
+  asyncHandler(async (req, res) => {
+    res.json(await getChatSettings(req.store, req.params.key))
+  }),
+)
+
+router.put(
+  '/integrations/:key/settings',
+  ownerOnly,
+  asyncHandler(async (req, res) => {
+    res.json(await saveChatSettings(req.store, req.params.key, req.body))
   }),
 )
 

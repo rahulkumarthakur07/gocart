@@ -49,15 +49,17 @@ export default function StoreShipping() {
     const seesTotals = can('orders.read')
     const inTab = ({ statuses }) => statuses.reduce((sum, status) => sum + (data.counts[status] || 0), 0)
 
-    const moveOrder = async (order) => {
+    // path is what to change: status or tracking.
+    const change = async (order, path, body) => {
         setSaving(order.id)
         const updated = await notify(
-            api(`/api/vendor/orders/${order.id}/status`, { method: 'PATCH', body: { status: nextStep[order.status].status } }),
+            api(`/api/vendor/orders/${order.id}/${path}`, { method: 'PATCH', body }),
             'Updating order...', 'Order updated',
         )
         setSaving(null)
         if (updated) setOpen((current) => current && updated)
     }
+    const moveOrder = (order, tracking) => change(order, 'status', { status: nextStep[order.status].status, ...tracking })
 
     return (
         <>
@@ -95,12 +97,12 @@ export default function StoreShipping() {
                             {seesTotals && <td className="hidden px-4 py-3 font-medium text-slate-800 sm:table-cell">{formatMoney(order.total, order.currency)}</td>}
                             <td className="hidden whitespace-nowrap px-4 py-3 lg:table-cell">{new Date(order.createdAt).toLocaleDateString()}</td>
                             <td className="px-4 py-3"><StatusPill value={order.status} /></td>
-                            <td className="px-4 py-3">{step && <IconButton icon={step.icon} label={step.label} disabled={saving === order.id} onClick={() => moveOrder(order)} />}</td>
+                            <td className="px-4 py-3">{step && <IconButton icon={step.icon} label={step.label} disabled={saving === order.id} onClick={() => step.status === 'SHIPPED' ? setOpen(order) : moveOrder(order)} />}</td>
                         </tr>
                     )
                 }}
             />
-            {open && <ShipmentDrawer order={open} step={nextStep[open.status]} saving={saving === open.id} onMove={() => moveOrder(open)} onClose={() => setOpen(null)} />}
+            {open && <ShipmentDrawer key={open.status} order={open} step={nextStep[open.status]} saving={saving === open.id} onMove={(tracking) => moveOrder(open, tracking)} onTrack={(tracking) => change(open, 'tracking', tracking)} onClose={() => setOpen(null)} />}
         </>
     )
 }
