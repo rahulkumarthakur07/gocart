@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, beforeEach, test } from 'node:test'
 import sharp from 'sharp'
+import { startMailServer } from './mail-server.js'
 import { base, call, login, prisma, stop } from './setup.js'
 import { parsePeriod } from '../src/lib/analytics.js'
 import { PERMISSIONS, ROLE_PERMISSIONS } from '../src/lib/staff.js'
@@ -346,6 +347,49 @@ test('a shipped order can carry a courier and tracking, which its shopper sees',
   assert.deepEqual([seen.courier, seen.trackingNumber, seen.trackingUrl], ['NCM', null, 'https://track.example.com/NP-1'])
   await prisma.stockMovement.deleteMany({ where: { orderId: id } })
   await prisma.order.delete({ where: { id } })
+  await prisma.product.update({ where: { id: lamp.id }, data: { quantity: { increment: 1 } } })
+})
+
+test('order emails go to the store and the shopper, and a broken mail server stops no order', async () => {
+  const server = await startMailServer()
+  const settings = { enabled: true, host: '127.0.0.1', port: server.port, fromEmail: 'shop@example.com', username: '', passwordEnc: '' }
+  await prisma.smtpSettings.upsert({ where: { id: 'default' }, create: settings, update: settings })
+  const place = async () => {
+    await setCart({ [lamp.id]: 1 })
+    return (await checkout()).data.orders[0].id
+  }
+  const move = (id, body) => call('PATCH', `/api/vendor/orders/${id}/status`, { token: happy, body })
+  const { email: storeEmail, name: shop } = await prisma.store.findUnique({ where: { username: 'happyshop' } })
+
+  const id = await place()
+  const placed = await server.mails(2)
+  assert.deepEqual(placed.map((mail) => mail.to).sort(), ['customer@gocart.local', storeEmail].sort())
+  const own = placed.find((mail) => mail.to === 'customer@gocart.local')
+  assert.equal(own.subject, `Your order at ${shop}`)
+  assert.equal(own.replyTo, storeEmail)
+  assert.match(own.text, /1 × Modern table lamp: \$23\.20/)
+  assert.match(own.text, /\/orders/)
+
+  await move(id, { status: 'PROCESSING' })
+  await move(id, { status: 'SHIPPED', courier: 'NCM', trackingNumber: 'NP-7' })
+  const [shipped] = await server.mails(1)
+  assert.match(shipped.subject, /on its way/)
+  assert.match(shipped.text, /Courier: NCM: NP-7/)
+  await move(id, { status: 'DELIVERED' })
+  assert.match((await server.mails(1))[0].subject, /was delivered/)
+
+  const second = await place()
+  await server.mails(2)
+  await move(second, { status: 'CANCELLED' })
+  assert.deepEqual((await server.mails(1)).map((mail) => [mail.to, mail.subject]), [['customer@gocart.local', `${shop} cancelled your order`]])
+
+  server.close()
+  const third = await place()
+  assert.ok(third, 'ordered without a mail server')
+  assert.equal((await call('PATCH', `/api/orders/${third}/cancel`, { token: customer })).status, 200)
+  await prisma.smtpSettings.update({ where: { id: 'default' }, data: { enabled: false, host: '' } })
+  await prisma.stockMovement.deleteMany({ where: { orderId: { in: [id, second, third] } } })
+  await prisma.order.deleteMany({ where: { id: { in: [id, second, third] } } })
   await prisma.product.update({ where: { id: lamp.id }, data: { quantity: { increment: 1 } } })
 })
 

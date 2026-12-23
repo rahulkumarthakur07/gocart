@@ -156,6 +156,7 @@ Every link uses `frontend/components/Link.jsx`, and code that opens a page uses 
 ## Stock and orders
 
 - Checkout takes stock in the same transaction that creates the orders, one order per store.
+- Order emails (`backend/src/lib/order-mail.js`): the shopper hears when an order is placed, shipped, delivered or cancelled, and the store's contact email when one is placed or the shopper cancels. They go through the store's own mail server if it has one, else through the platform's (`/admin/settings`). Without an enabled server nothing is sent. Links use `FRONTEND_URL`.
 - A store charges one amount for delivery (`Store.deliveryFee`, set in My Store), which can be free from an order value after discounts (`freeDeliveryFrom`). The coupon does not lower it. It is part of `Order.total`, and so of every sales figure; `Order.deliveryFee` keeps what was charged. There are no prices per city or weight.
 - Shoppers can cancel until the vendor starts processing. Vendors can cancel until the order ships. Both put the stock back.
 - Orders only move forward.

@@ -5,6 +5,8 @@ import { locationOf, serializeVendorProduct } from '../lib/catalog.js'
 import { currencySelect, lockActiveCurrency, orderCurrencySelect, roundMoney, serializeOrder } from '../lib/currency.js'
 import { addStoreCategory, changeStoreCategory, listStoreCategories, removeStoreCategory } from '../lib/categories.js'
 import { cancelOrder } from '../lib/orders.js'
+import { mailOrder } from '../lib/order-mail.js'
+import { siteUrl } from '../lib/site-url.js'
 import { isOfferLive } from '../lib/pricing.js'
 import {
   assertCanActivateOffer,
@@ -663,7 +665,10 @@ router.patch(
     if (status === 'CANCELLED' && !allows(req, 'orders.write')) {
       throw new AppError(403, 'You do not have permission to cancel orders')
     }
-    if (status === 'CANCELLED') return res.json(await cancelOrder(scope, CANCELLABLE))
+    if (status === 'CANCELLED') {
+      res.json(await cancelOrder(scope, CANCELLABLE))
+      return mailOrder('cancelledByStore', scope.id)
+    }
     if (!ORDER_FLOW.includes(status)) throw new AppError(400, 'Invalid order status')
 
     const order = await prisma.order.findFirst({ where: scope })
@@ -677,6 +682,7 @@ router.patch(
     })
     if (!count) throw new AppError(409, `This order cannot be moved to ${status.replace('_', ' ').toLowerCase()}`)
     res.json(orderFor(req, await prisma.order.findUnique({ where: { id: order.id }, include: orderInclude })))
+    if (status === 'SHIPPED' || status === 'DELIVERED') mailOrder(status.toLowerCase(), order.id)
   }),
 )
 
@@ -1069,12 +1075,6 @@ const staffSelect = {
   user: { select: { name: true, image: true } },
 }
 
-// Where invited people go. CORS_ORIGIN already names the storefront.
-function inviteLink() {
-  const site = process.env.FRONTEND_URL || String(process.env.CORS_ORIGIN || '').split(',')[0].trim()
-  return `${(/^https?:/.test(site) ? site : 'http://localhost:3000').replace(/\/$/, '')}/staff-invite`
-}
-
 router.get(
   '/staff',
   ownerOnly,
@@ -1104,7 +1104,7 @@ router.post(
       await assertCanAddStaff(req.store.id, tx)
       return tx.staffMember.create({ data: { ...access, email: address, storeId: req.store.id }, select: staffSelect })
     })
-    const { sent } = await sendStaffInvite(address, req.store.name, inviteLink(), req.store.id)
+    const { sent } = await sendStaffInvite(address, req.store.name, siteUrl('/staff-invite'), req.store.id)
     res.status(201).json({ ...member, emailSent: sent })
   }),
 )

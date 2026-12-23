@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma.js'
 import { AppError, asyncHandler, requireFields } from '../lib/http.js'
 import { serializeOrder } from '../lib/currency.js'
 import { cancelOrder, orderInclude, placeOrders } from '../lib/orders.js'
+import { mailOrder } from '../lib/order-mail.js'
 import { requireAuth } from '../middleware/auth.js'
 
 const router = Router()
@@ -63,6 +64,7 @@ router.post(
       orders,
       storeCount: orders.length,
     })
+    for (const { id } of orders) mailOrder('placed', id)
   }),
 )
 
@@ -71,6 +73,7 @@ router.patch(
   requireAuth,
   asyncHandler(async (req, res) => {
     res.json(await cancelOrder({ id: req.params.id, userId: req.user.id }, ['ORDER_PLACED']))
+    mailOrder('cancelledByCustomer', req.params.id)
   }),
 )
 
