@@ -1536,6 +1536,15 @@ test('admins fill in the contact details, and the homepage newsletter keeps each
   await prisma.newsletterSubscriber.deleteMany()
 })
 
+test('the sitemap lists only what shoppers can open', async () => {
+  await prisma.product.update({ where: { id: headphones.id }, data: { published: false } })
+  const { stores, products } = (await call('GET', '/api/sitemap')).data
+  const names = stores.map((store) => store.username)
+  assert.ok(names.includes('happyshop') && !names.includes('pending-gadgets'))
+  assert.ok(products.some(({ id }) => id === lamp.id) && !products.some(({ id }) => id === headphones.id))
+  await prisma.product.update({ where: { id: headphones.id }, data: { published: true } })
+})
+
 test('colors and sizes: each option has its own images and stock, and quantity is the sum', async () => {
   const save = (method, path, body, token = happy) => call(method, `/api/vendor/${path}`, { token, body })
   const red = { name: 'Red', hex: '#FF0000', images: ['/uploads/red-1.png', '/uploads/red-2.png'] }

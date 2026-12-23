@@ -12,6 +12,7 @@ import currenciesRouter from './routes/currencies.js'
 import bannerRouter from './routes/banner.js'
 import contactRouter from './routes/contact.js'
 import newsletterRouter from './routes/newsletter.js'
+import sitemapRouter from './routes/sitemap.js'
 import storesRouter from './routes/stores.js'
 import cartRouter from './routes/cart.js'
 import addressesRouter from './routes/addresses.js'
@@ -69,6 +70,7 @@ app.get('/', (_req, res) => {
       banner: '/api/banner',
       contact: '/api/contact',
       newsletter: '/api/newsletter',
+      sitemap: '/api/sitemap',
       stores: '/api/stores',
       cart: '/api/cart',
       addresses: '/api/addresses',
@@ -97,6 +99,7 @@ app.use('/api/currencies', currenciesRouter)
 app.use('/api/banner', bannerRouter)
 app.use('/api/contact', contactRouter)
 app.use('/api/newsletter', newsletterRouter)
+app.use('/api/sitemap', sitemapRouter)
 app.use('/api/stores', storesRouter)
 app.use('/api/cart', cartRouter)
 app.use('/api/addresses', addressesRouter)

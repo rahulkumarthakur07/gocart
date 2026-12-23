@@ -39,6 +39,12 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - Admins fill in the contact details and social links at `/admin/settings/contact`. The footer and the policies show what is filled in, and nothing else.
 - The newsletter box on the homepage saves addresses (`NewsletterSubscriber`); the same page downloads them. Nothing is sent to them by itself.
 
+## Search engines
+
+- `/sitemap.xml` lists the public pages, open stores and their published products, read from `GET /api/sitemap` on every request. `/robots.txt` points to it and keeps the dashboards and account pages out. Submit the sitemap once in Google Search Console.
+- Addresses start with `NEXT_PUBLIC_SITE_URL` (default `https://yetiwize.com`), which is fixed when the storefront is built.
+- `app/(public)/product/[productId]/layout.jsx` gives each product its own title, description and picture.
+
 ## Dashboard tour
 
 - An owner without products gets a tour the first time they open `/store`. It shows the menu, then adds a first category and product with them. The steps are in `frontend/components/store/StoreTour.jsx`, drawn by driver.js, which loads only for the tour.
