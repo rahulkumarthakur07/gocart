@@ -34,12 +34,11 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: https://api.yetiwize.com
           NEXT_PUBLIC_CURRENCY_SYMBOL: $
-          NODE_ENV: production
         run: |
           set -e
           echo "::group::Build production Next.js bundle"
           npm ci
-          npm run build
+          NODE_ENV=production npm run build
           test -f server.js
           test -d .next
           echo "Build complete. NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}"
