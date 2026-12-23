@@ -6,7 +6,7 @@ import Loading from "@/components/Loading"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import { api } from "@/lib/api"
-import { offerLabel } from "@/lib/money"
+import { offerLabel, priceStep } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { offerStatus } from "@/lib/offers"
 
@@ -30,12 +30,13 @@ export default function StoreOffers() {
 
     const [offers, setOffers] = useState(null)
     const [products, setProducts] = useState([])
+    const [currency, setCurrency] = useState(null)
     const [form, setForm] = useState(newOffer)
     const [editing, setEditing] = useState(null)
 
     useEffect(() => {
-        Promise.all([api('/api/vendor/offers'), api('/api/vendor/products')])
-            .then(([offerList, productList]) => { setOffers(offerList); setProducts(productList) })
+        Promise.all([api('/api/vendor/offers'), api('/api/vendor/products'), api('/api/vendor/currency')])
+            .then(([offerList, productList, storeCurrency]) => { setOffers(offerList); setProducts(productList); setCurrency(storeCurrency) })
             .catch((error) => { toast.error(error.message); setOffers([]) })
     }, [])
 
@@ -112,8 +113,8 @@ export default function StoreOffers() {
                             <option value="FIXED">Amount off each item</option>
                         </select>
                     </label>
-                    <label>{form.type === 'PERCENT' ? 'Discount (%)' : 'Discount ($)'}
-                        <input type="number" name="value" min="0.01" max={form.type === 'PERCENT' ? 99 : undefined} step="0.01" value={form.value} onChange={onChange} className={field} required />
+                    <label>{form.type === 'PERCENT' ? 'Discount (%)' : `Discount (${currency?.symbol || 'amount'})`}
+                        <input type="number" name="value" min={form.type === 'PERCENT' ? 0.01 : priceStep(currency)} max={form.type === 'PERCENT' ? 99 : undefined} step={form.type === 'PERCENT' ? 0.01 : priceStep(currency)} value={form.value} onChange={onChange} className={field} required />
                     </label>
                     <label>Starts<input type="date" name="startsAt" value={form.startsAt} onChange={onChange} className={field} required /></label>
                     <label>Ends<input type="date" name="endsAt" min={form.startsAt} value={form.endsAt} onChange={onChange} className={field} required /></label>
@@ -135,7 +136,7 @@ export default function StoreOffers() {
                     renderRow={(offer) => (
                         <tr key={offer.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                             <td className="px-4 py-3 font-medium text-slate-800">{offer.name}</td>
-                            <td className="px-4 py-3"><span className="whitespace-nowrap rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700">{offerLabel(offer)}</span></td>
+                            <td className="px-4 py-3"><span className="whitespace-nowrap rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700">{offerLabel(offer, offer.currency)}</span></td>
                             <td className="hidden px-4 py-3 text-slate-600 md:table-cell">{offer.product?.name || 'Whole store'}</td>
                             <td className="hidden px-4 py-3 text-slate-600 lg:table-cell">{day(offer.startsAt)} to {day(offer.endsAt)}</td>
                             <td className="hidden px-4 py-3 text-slate-600 md:table-cell">{offer.usedCount}{offer.maxUses ? ` / ${offer.maxUses}` : ''}</td>

@@ -50,7 +50,7 @@ export default function AdminOrders() {
                     <td className="hidden lg:table-cell whitespace-nowrap px-4 py-3 text-xs text-slate-600">{order.id}</td>
                     <td className="px-4 py-3 text-slate-600">{order.store.name}</td>
                     <td className="hidden md:table-cell px-4 py-3 text-slate-800">{order.units}</td>
-                    <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(order.total)}</td>
+                    <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(order.total, order.currency)}</td>
                     <td className="hidden lg:table-cell px-4 py-3 text-slate-600">{order.paymentMethod}</td>
                     <td className="px-4 py-3"><StatusPill value={order.status} /></td>
                     <td className="hidden md:table-cell whitespace-nowrap px-4 py-3">{new Date(order.createdAt).toLocaleDateString()}</td>

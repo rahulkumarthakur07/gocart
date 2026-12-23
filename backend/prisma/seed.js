@@ -46,6 +46,7 @@ async function main() {
   await prisma.product.deleteMany()
   await prisma.category.deleteMany()
   await prisma.store.deleteMany()
+  await prisma.currency.deleteMany()
   await prisma.coupon.deleteMany()
   await prisma.otpCode.deleteMany()
   await prisma.smtpSettings.deleteMany()
@@ -54,6 +55,17 @@ async function main() {
   for (const { id, ...plan } of PLANS) {
     await prisma.plan.upsert({ where: { id }, create: { id, ...plan }, update: plan })
   }
+
+  const usd = await prisma.currency.create({
+    data: { code: 'USD', name: 'US Dollar', symbol: '$', isDefault: true },
+  })
+  await prisma.currency.createMany({
+    data: [
+      { code: 'NPR', name: 'Nepalese Rupee', symbol: 'Rs', locale: 'en-IN' },
+      { code: 'INR', name: 'Indian Rupee', symbol: '₹', locale: 'en-IN' },
+      { code: 'EUR', name: 'Euro', symbol: '€', locale: 'en-IE' },
+    ],
+  })
 
   const admin = await prisma.user.create({
     data: {
@@ -113,6 +125,7 @@ async function main() {
   const happyShop = await prisma.store.create({
     data: {
       userId: happyOwner.id,
+      currencyId: usd.id,
       name: 'Happy Shop',
       username: 'happyshop',
       description:
@@ -132,6 +145,7 @@ async function main() {
   const techBazaar = await prisma.store.create({
     data: {
       userId: techOwner.id,
+      currencyId: usd.id,
       name: 'Tech Bazaar',
       username: 'techbazaar',
       description: 'Tech Bazaar — gadgets, accessories, and everyday electronics.',
@@ -150,6 +164,7 @@ async function main() {
   await prisma.store.create({
     data: {
       userId: pendingOwner.id,
+      currencyId: usd.id,
       name: 'Pending Gadgets',
       username: 'pending-gadgets',
       description: 'Waiting for admin approval.',

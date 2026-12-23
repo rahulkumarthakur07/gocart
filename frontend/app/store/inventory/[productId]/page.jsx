@@ -79,8 +79,8 @@ export default function StoreInventoryProduct() {
                         {[
                             ['SKU', product.sku || '—'],
                             ['Category', product.category],
-                            ['Price', formatMoney(product.price)],
-                            ['MRP', formatMoney(product.mrp)],
+                            ['Price', formatMoney(product.price, product.currency)],
+                            ['MRP', formatMoney(product.mrp, product.currency)],
                         ].map(([label, value]) => (
                             <div key={label}>
                                 <dt className="text-xs text-slate-400">{label}</dt>
@@ -111,7 +111,7 @@ export default function StoreInventoryProduct() {
                             <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600">{sale.orderId}</td>
                             <td className="px-4 py-3 font-medium text-slate-800">{sale.customer}</td>
                             <td className="px-4 py-3 text-slate-800">{sale.quantity}</td>
-                            <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(sale.price)}</td>
+                            <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(sale.price, sale.currency)}</td>
                             <td className="px-4 py-3"><StatusPill value={sale.status} /></td>
                         </tr>
                     )}

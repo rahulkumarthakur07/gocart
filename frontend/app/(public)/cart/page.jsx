@@ -96,7 +96,7 @@ export default function Cart() {
                                             <div>
                                                 <p className="max-sm:text-sm">{item.name}</p>
                                                 <p className="text-xs text-slate-500">{item.category}</p>
-                                                <p>{formatMoney(item.price)}{item.offer && <span className="ml-2 text-xs text-slate-400 line-through">{formatMoney(item.basePrice)}</span>}</p>
+                                                <p>{formatMoney(item.price, item.currency)}{item.offer && <span className="ml-2 text-xs text-slate-400 line-through">{formatMoney(item.basePrice, item.currency)}</span>}</p>
                                                 {item.issue && <p className="text-xs text-red-500">{issueText[item.issue](item)}</p>}
                                                 {item.issue && <button onClick={() => handleDeleteItemFromCart(item.id)} className="md:hidden text-xs text-red-500">Remove</button>}
                                             </div>
@@ -104,7 +104,7 @@ export default function Cart() {
                                         <td className="text-center">
                                             <Counter productId={item.id} max={item.availableQuantity} />
                                         </td>
-                                        <td className="text-center">{formatMoney(item.price * item.quantity)}</td>
+                                        <td className="text-center">{formatMoney(item.price * item.quantity, item.currency)}</td>
                                         <td className="text-center max-md:hidden">
                                             <button onClick={() => handleDeleteItemFromCart(item.id)} className=" text-red-500 hover:bg-red-50 p-2.5 rounded-full active:scale-95 transition-all">
                                                 <Trash2Icon size={18} />

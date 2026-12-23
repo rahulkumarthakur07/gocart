@@ -23,7 +23,7 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - An account can be staff in one store only, and cannot also own a store. Staff keep the `CUSTOMER` role and can still shop.
 - Staff and open invites count towards the plan's limit. The owner does not. After a move to a smaller plan, existing staff stay.
 - A role (Manager, Inventory, Orders, Support) is a set of starting permissions from `backend/src/lib/staff.js`. The owner can change them one by one.
-- Every route in `backend/src/routes/vendor.js` is guarded by `can(...)` or `ownerOnly`. A test lists them all, so a new route must be added there. Store settings, offers, earnings, reports, subscription and staff are for the owner only.
+- Every route in `backend/src/routes/vendor.js` is guarded by `can(...)` or `ownerOnly`. A test lists them all, so a new route must be added there. Store settings (with the currency), offers, earnings, reports, subscription and staff are for the owner only.
 - Permissions are read on every request, so a change or removal works at once.
 
 ## Prices and offers
@@ -35,6 +35,19 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - The coupon applies after the offer.
 - "Max orders" counts orders, not items. Cancelling an order gives the use back.
 - An admin can pause an offer, but the vendor can turn it on again. To stop a store completely, disable it at `/admin/stores`.
+
+## Currencies
+
+- Admins add, edit, activate and deactivate currencies at `/admin/settings/currencies`, and choose the platform default. There is always exactly one default, and it is active.
+- The code is locked once a store or an order uses the currency. A currency that is the default, or used by a store or an order, cannot be deactivated. There is no delete.
+- New stores start with the default. The owner picks any active currency at `/store/settings`; staff cannot. **Amounts are never converted:** after a switch, 29 stays 29, and fixed-amount offers keep their number.
+- An order keeps a copy of its currency (`currencyCode`, `currencySymbol`, `currencyDecimalPlaces`, `currencyLocale`). Later changes to the store or the currency do not reach it.
+- Payloads carry `currency: { code, symbol, decimalPlaces, locale }`. In an order it comes from the copy.
+- Different currencies are never added together. A cart with stores in different currencies has a total per store in `stores` and `null` for the combined amounts. Vendor totals only count orders in the store's current currency, and admin revenue and customer spend only count orders in the default. `otherCurrencyOrders` says how many are left out.
+- Checkout takes `expectedTotals: [{ storeId, total, currency }]` and answers 409 if a price or a currency changed since the quote. `expectedTotal` still works for a cart in one currency.
+- Plan prices are in the default currency. Changing the default does not change their numbers.
+- The storefront loads currencies from `GET /api/currencies`. `NEXT_PUBLIC_CURRENCY_SYMBOL` is only a fallback until they arrive.
+- The `currencies` migration adds USD as the default and gives it to every existing store and order.
 
 ## Categories
 

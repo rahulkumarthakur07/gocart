@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react"
 import { CircleDollarSignIcon, PackageCheckIcon, ShoppingBagIcon, TruckIcon } from "lucide-react"
 import Loading from "@/components/Loading"
+import OtherCurrencyNote from "@/components/dashboard/OtherCurrencyNote"
 import StatCards from "@/components/dashboard/StatCards"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
@@ -33,12 +34,13 @@ export default function StoreEarnings() {
     return (
         <div className="flex flex-col gap-6 text-slate-500">
             <StatCards cards={[
-                { title: 'Total Earnings', value: formatMoney(earnings.total), icon: CircleDollarSignIcon },
-                { title: 'Delivered', value: formatMoney(earnings.delivered), icon: PackageCheckIcon },
-                { title: 'In Progress', value: formatMoney(earnings.inProgress), icon: TruckIcon },
+                { title: 'Total Earnings', value: formatMoney(earnings.total, earnings.currency), icon: CircleDollarSignIcon },
+                { title: 'Delivered', value: formatMoney(earnings.delivered, earnings.currency), icon: PackageCheckIcon },
+                { title: 'In Progress', value: formatMoney(earnings.inProgress, earnings.currency), icon: TruckIcon },
                 { title: 'Delivered Orders', value: earnings.deliveredOrders, icon: ShoppingBagIcon },
             ]} />
             <p className="text-sm">Order values after discounts. Cancelled orders are left out. Online payouts are not available yet, so this is not a record of money you have received.</p>
+            <OtherCurrencyNote count={earnings.otherCurrencyOrders} currency={earnings.currency} />
             <TableCard
                 items={earnings.orders}
                 noun="orders"
@@ -52,9 +54,9 @@ export default function StoreEarnings() {
                             <td className="whitespace-nowrap px-4 py-3">{new Date(order.createdAt).toLocaleDateString()}</td>
                             <td className="hidden lg:table-cell px-4 py-3 text-xs text-slate-600">{order.id}</td>
                             <td className="hidden md:table-cell px-4 py-3 text-slate-600">{order.paymentMethod}</td>
-                            <td className="hidden md:table-cell px-4 py-3 text-slate-600">{formatMoney(order.subtotal)}</td>
-                            <td className="hidden md:table-cell px-4 py-3 text-slate-600">{discount > 0 ? `-${formatMoney(discount)}` : '—'}</td>
-                            <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(order.total)}</td>
+                            <td className="hidden md:table-cell px-4 py-3 text-slate-600">{formatMoney(order.subtotal, order.currency)}</td>
+                            <td className="hidden md:table-cell px-4 py-3 text-slate-600">{discount > 0 ? `-${formatMoney(discount, order.currency)}` : '—'}</td>
+                            <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(order.total, order.currency)}</td>
                             <td className="px-4 py-3"><StatusPill value={order.status} /></td>
                         </tr>
                     )

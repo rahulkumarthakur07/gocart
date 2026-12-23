@@ -148,6 +148,12 @@ model Order {
   couponDiscount Float @default(0)
   offers         Json  @default("[]")
 
+  // Snapshot of the store's currency when the order was placed. Never rewritten.
+  currencyCode          String
+  currencySymbol        String
+  currencyDecimalPlaces Int
+  currencyLocale        String
+
   orderItems OrderItem[]
   movements  StockMovement[]
 
@@ -250,6 +256,23 @@ model SmtpSettings {
   updatedAt   DateTime @updatedAt
 }
 
+/// Managed by admins. Stores choose an active one. The database also allows only one default,
+/// which must be active (see the currencies migration).
+model Currency {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  name          String
+  symbol        String
+  decimalPlaces Int      @default(2)
+  locale        String   @default("en-US")
+  isActive      Boolean  @default(true)
+  isDefault     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  stores Store[]
+}
+
 model Store {
   id          String   @id @default(cuid())
   userId      String   @unique
@@ -262,6 +285,7 @@ model Store {
   logo        String
   email       String
   contact     String
+  currencyId  String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -271,6 +295,7 @@ model Store {
   subscription Subscription?
   staff        StaffMember[]
   user         User          @relation(fields: [userId], references: [id])
+  currency     Currency      @relation(fields: [currencyId], references: [id])
 }
 
 /// Someone who works for a store without owning it, or an invite when userId is null.

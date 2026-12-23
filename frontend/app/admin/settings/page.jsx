@@ -2,6 +2,7 @@
 import { api } from '@/lib/api'
 import { getStoredUser } from '@/lib/auth-client'
 import Loading from '@/components/Loading'
+import AdminTabs from '@/components/admin/AdminTabs'
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 
@@ -85,6 +86,8 @@ export default function AdminSmtpPage() {
     if (loading) return <Loading />
 
     return (
+        <>
+        <AdminTabs group="Settings" />
         <div className="grid gap-6 text-slate-500 xl:grid-cols-2">
             <form onSubmit={(e) => toast.promise(saveSettings(e), { loading: 'Saving SMTP...' })} className="rounded-xl border border-slate-100 p-5 text-sm">
                 <h2 className="text-base font-medium text-slate-800">Email SMTP</h2>
@@ -152,5 +155,6 @@ export default function AdminSmtpPage() {
                 </button>
             </div>
         </div>
+        </>
     )
 }

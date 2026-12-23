@@ -49,8 +49,8 @@ const ProductDetails = ({ product }) => {
                     <p className="text-sm ml-3 text-slate-500">{product.rating.length} Reviews</p>
                 </div>
                 <div className="flex items-start my-6 gap-3 text-2xl font-semibold text-slate-800">
-                    <p> {formatMoney(product.price)} </p>
-                    {product.mrp > product.price && <p className="text-xl text-slate-500 line-through">{formatMoney(product.mrp)}</p>}
+                    <p> {formatMoney(product.price, product.currency)} </p>
+                    {product.mrp > product.price && <p className="text-xl text-slate-500 line-through">{formatMoney(product.mrp, product.currency)}</p>}
                 </div>
                 {product.mrp > product.price && (
                     <div className="flex items-center gap-2 text-slate-500">
@@ -59,7 +59,7 @@ const ProductDetails = ({ product }) => {
                     </div>
                 )}
                 {product.offer && (
-                    <p className="mt-2 text-sm text-green-600">{product.offer.name}: {offerLabel(product.offer)}, was {formatMoney(product.basePrice)}. Ends {new Date(product.offer.endsAt).toLocaleDateString()}</p>
+                    <p className="mt-2 text-sm text-green-600">{product.offer.name}: {offerLabel(product.offer, product.currency)}, was {formatMoney(product.basePrice, product.currency)}. Ends {new Date(product.offer.endsAt).toLocaleDateString()}</p>
                 )}
                 {!product.inStock ? (
                     <p className="mt-2 text-sm text-slate-500">Out of stock</p>

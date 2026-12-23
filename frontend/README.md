@@ -20,6 +20,8 @@ NEXT_PUBLIC_API_URL=http://localhost:4000
 NEXT_PUBLIC_CURRENCY_SYMBOL=$
 ```
 
+`NEXT_PUBLIC_CURRENCY_SYMBOL` is only a fallback until the currencies load from the API. Admins manage them at `/admin/settings/currencies`.
+
 Set these **before** `npm run build`. `NEXT_PUBLIC_*` values are baked into the client bundle.
 
 ## Local development

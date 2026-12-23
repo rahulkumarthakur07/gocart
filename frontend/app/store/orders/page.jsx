@@ -112,7 +112,7 @@ export default function StoreOrders() {
                                                 <span className="font-medium text-slate-800">{order.user?.name}</span>
                                             </div>
                                         </td>
-                                        <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(order.total)}</td>
+                                        <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(order.total, order.currency)}</td>
                                         <td className="hidden px-4 py-3 text-slate-600 md:table-cell">{order.paymentMethod}</td>
                                         <td className="hidden px-4 py-3 lg:table-cell">
                                             {order.isCouponUsed ? (
@@ -180,7 +180,7 @@ export default function StoreOrders() {
                                         <div className="flex-1">
                                             <p className="text-slate-800">{item.product?.name}</p>
                                             <p>Qty: {item.quantity}</p>
-                                            <p>Price: {formatMoney(item.price)}{item.offer && ` (${item.offer.name}, was ${formatMoney(item.originalPrice)})`}</p>
+                                            <p>Price: {formatMoney(item.price, selectedOrder.currency)}{item.offer && ` (${item.offer.name}, was ${formatMoney(item.originalPrice, selectedOrder.currency)})`}</p>
                                         </div>
                                     </div>
                                 ))}
@@ -189,10 +189,10 @@ export default function StoreOrders() {
 
                         {/* Payment & Status */}
                         <div className="mb-4">
-                            <p><span className="text-green-700">Subtotal:</span> {formatMoney(selectedOrder.subtotal)}</p>
-                            {selectedOrder.offerDiscount > 0 && <p><span className="text-green-700">Offers:</span> -{formatMoney(selectedOrder.offerDiscount)}</p>}
-                            {selectedOrder.couponDiscount > 0 && <p><span className="text-green-700">Coupon discount:</span> -{formatMoney(selectedOrder.couponDiscount)}</p>}
-                            <p><span className="text-green-700">Total:</span> {formatMoney(selectedOrder.total)}</p>
+                            <p><span className="text-green-700">Subtotal:</span> {formatMoney(selectedOrder.subtotal, selectedOrder.currency)}</p>
+                            {selectedOrder.offerDiscount > 0 && <p><span className="text-green-700">Offers:</span> -{formatMoney(selectedOrder.offerDiscount, selectedOrder.currency)}</p>}
+                            {selectedOrder.couponDiscount > 0 && <p><span className="text-green-700">Coupon discount:</span> -{formatMoney(selectedOrder.couponDiscount, selectedOrder.currency)}</p>}
+                            <p><span className="text-green-700">Total:</span> {formatMoney(selectedOrder.total, selectedOrder.currency)}</p>
                             <p><span className="text-green-700">Payment Method:</span> {selectedOrder.paymentMethod}</p>
                             <p><span className="text-green-700">Paid:</span> {selectedOrder.isPaid ? "Yes" : "No"}</p>
                             {selectedOrder.isCouponUsed && (

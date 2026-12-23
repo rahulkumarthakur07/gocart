@@ -56,7 +56,7 @@ export default function AdminProducts() {
                         </td>
                         <td className="px-4 py-3 text-slate-600">{product.store.name}</td>
                         <td className="hidden md:table-cell px-4 py-3 text-slate-600">{product.category}</td>
-                        <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(product.price)}</td>
+                        <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(product.price, product.currency)}</td>
                         <td className="hidden md:table-cell px-4 py-3 text-slate-800">{product.quantity}</td>
                         <td className="hidden md:table-cell px-4 py-3"><StatusPill value={product.quantity === 0 ? 'Out of stock' : product.lowStock ? 'Low stock' : 'In stock'} /></td>
                         <td className="px-4 py-3"><StatusPill value={productStatus(product)} tone={product.isLive ? 'active' : 'inactive'} /></td>

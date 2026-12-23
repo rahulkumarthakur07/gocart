@@ -6,6 +6,7 @@ import Loading from "@/components/Loading"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import { api } from "@/lib/api"
+import { useDefaultCurrency } from "@/lib/features/currency/currencySlice"
 import { formatMoney } from "@/lib/money"
 
 const columns = [
@@ -18,6 +19,7 @@ const columns = [
 
 export default function AdminCustomers() {
 
+    const currency = useDefaultCurrency()
     const [customers, setCustomers] = useState(null)
 
     useEffect(() => {
@@ -30,7 +32,7 @@ export default function AdminCustomers() {
         <TableCard
             items={customers}
             noun="customers"
-            columns={columns}
+            columns={columns.map((column) => column.label === 'Spent' && currency ? { ...column, label: `Spent (${currency.code})` } : column)}
             empty="No customers yet"
             searchText={(customer) => [customer.name, customer.email].join(' ')}
             renderRow={(customer) => (
@@ -45,7 +47,10 @@ export default function AdminCustomers() {
                         </div>
                     </td>
                     <td className="px-4 py-3 text-slate-800">{customer.orders}</td>
-                    <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(customer.spent)}</td>
+                    <td className="px-4 py-3 font-medium text-slate-800">
+                        {formatMoney(customer.spent, currency)}
+                        {customer.otherCurrencyOrders > 0 && <p className="text-xs font-normal text-slate-400">{customer.otherCurrencyOrders} more in other currencies</p>}
+                    </td>
                     <td className="hidden md:table-cell px-4 py-3">{customer.lastOrderAt ? new Date(customer.lastOrderAt).toLocaleDateString() : '—'}</td>
                     <td className="hidden md:table-cell px-4 py-3"><StatusPill value={customer.emailVerified ? 'Verified' : 'Not verified'} tone={customer.emailVerified ? 'active' : 'pending'} /></td>
                 </tr>

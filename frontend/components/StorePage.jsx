@@ -46,7 +46,7 @@ export default function StorePage({ store }) {
                     {store.offers.map((offer) => (
                         <p key={offer.id} className="flex items-center gap-2 bg-green-100 text-green-700 text-sm rounded-full px-5 py-2">
                             <TagIcon size={14} className="shrink-0" />
-                            {offer.name}: {offerLabel(offer)} {offer.productName || 'everything in store'}
+                            {offer.name}: {offerLabel(offer, store.currency)} {offer.productName || 'everything in store'}
                         </p>
                     ))}
                 </div>

@@ -30,7 +30,7 @@ const OrderItem = ({ order, onCancel }) => {
                                 </div>
                                 <div className="flex flex-col justify-center text-sm">
                                     <p className="font-medium text-slate-600 text-base">{item.product.name}</p>
-                                    <p>{formatMoney(item.price)} Qty : {item.quantity} </p>
+                                    <p>{formatMoney(item.price, order.currency)} Qty : {item.quantity} </p>
                                     <p className="mb-1">{new Date(order.createdAt).toDateString()}</p>
                                     <div>
                                         {ratings.find(rating => order.id === rating.orderId && item.product.id === rating.productId)
@@ -45,8 +45,8 @@ const OrderItem = ({ order, onCancel }) => {
                 </td>
 
                 <td className="text-center max-md:hidden">
-                    <p>{formatMoney(order.total)}</p>
-                    {order.offerDiscount + order.couponDiscount > 0 && <p className="text-xs text-green-600">You saved {formatMoney(order.offerDiscount + order.couponDiscount)}</p>}
+                    <p>{formatMoney(order.total, order.currency)}</p>
+                    {order.offerDiscount + order.couponDiscount > 0 && <p className="text-xs text-green-600">You saved {formatMoney(order.offerDiscount + order.couponDiscount, order.currency)}</p>}
                 </td>
 
                 <td className="text-left max-md:hidden">
@@ -77,7 +77,7 @@ const OrderItem = ({ order, onCancel }) => {
                     <p>{order.address.city}, {order.address.state}, {order.address.zip}, {order.address.country}</p>
                     <p>{order.address.phone}</p>
                     <br />
-                    <p className="font-medium text-slate-600">Total: {formatMoney(order.total)}</p>
+                    <p className="font-medium text-slate-600">Total: {formatMoney(order.total, order.currency)}</p>
                     <br />
                     <div className="flex items-center">
                         <span className='text-center mx-auto px-6 py-1.5 rounded bg-green-100 text-green-700' >

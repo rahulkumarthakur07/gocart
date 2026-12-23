@@ -23,6 +23,9 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh }) => {
     const [couponCodeInput, setCouponCodeInput] = useState('');
     const [placing, setPlacing] = useState(false);
     const coupon = quote.coupon;
+    // Stores with different currencies are added up one by one: there is no combined total.
+    const mixed = quote.stores.length > 1 && !quote.currency;
+    const parts = mixed ? quote.stores : [quote];
 
     const handleCouponCode = async (event) => {
         event.preventDefault();
@@ -50,7 +53,7 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh }) => {
                     addressId: selectedAddress.id,
                     paymentMethod,
                     couponCode: coupon?.code,
-                    expectedTotal: quote.total,
+                    expectedTotals: quote.stores.map(({ id, total, currency }) => ({ storeId: id, total, currency: currency.code })),
                 },
             });
             toast.success(storeCount > 1 ? `Order placed with ${storeCount} stores` : 'Order placed', { id: pending });
@@ -106,20 +109,25 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh }) => {
                 }
             </div>
             <div className='pb-4 border-b border-slate-200'>
-                <div className='flex justify-between'>
-                    <div className='flex flex-col gap-1 text-slate-400'>
-                        <p>Subtotal:</p>
-                        {quote.offerDiscount > 0 && <p>Offers:</p>}
-                        <p>Shipping:</p>
-                        {coupon && <p>Coupon:</p>}
+                {parts.map((part) => (
+                    <div key={part.id || 'all'} className={mixed ? 'mb-4' : ''}>
+                        {mixed && <p className='mb-1 font-medium text-slate-600'>{part.name}</p>}
+                        <div className='flex justify-between'>
+                            <div className='flex flex-col gap-1 text-slate-400'>
+                                <p>Subtotal:</p>
+                                {part.offerDiscount > 0 && <p>Offers:</p>}
+                                <p>Shipping:</p>
+                                {coupon && <p>Coupon:</p>}
+                            </div>
+                            <div className='flex flex-col gap-1 font-medium text-right'>
+                                <p>{formatMoney(part.subtotal, part.currency)}</p>
+                                {part.offerDiscount > 0 && <p>-{formatMoney(part.offerDiscount, part.currency)}</p>}
+                                <p>Free</p>
+                                {coupon && <p>-{formatMoney(part.couponDiscount, part.currency)}</p>}
+                            </div>
+                        </div>
                     </div>
-                    <div className='flex flex-col gap-1 font-medium text-right'>
-                        <p>{formatMoney(quote.subtotal)}</p>
-                        {quote.offerDiscount > 0 && <p>-{formatMoney(quote.offerDiscount)}</p>}
-                        <p>Free</p>
-                        {coupon && <p>-{formatMoney(quote.couponDiscount)}</p>}
-                    </div>
-                </div>
+                ))}
                 {
                     !coupon ? (
                         <form onSubmit={e => toast.promise(handleCouponCode(e), { loading: 'Checking Coupon...', success: 'Coupon applied', error: (error) => error.message })} className='flex justify-center gap-3 mt-3'>
@@ -135,10 +143,15 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh }) => {
                     )
                 }
             </div>
-            <div className='flex justify-between py-4'>
-                <p>Total:</p>
-                <p className='font-medium text-right'>{formatMoney(quote.total)}</p>
+            <div className='flex flex-col gap-1 py-4'>
+                {parts.map((part) => (
+                    <div key={part.id || 'all'} className='flex justify-between'>
+                        <p>{mixed ? `Total, ${part.name}:` : 'Total:'}</p>
+                        <p className='font-medium text-right'>{formatMoney(part.total, part.currency)}</p>
+                    </div>
+                ))}
             </div>
+            {mixed && <p className='pb-3 text-xs text-slate-400'>These stores use different currencies, so each one has its own total.</p>}
             {quote.storeCount > 1 && <p className='pb-3 text-xs text-slate-400'>Ships as {quote.storeCount} orders, one from each store.</p>}
             <button disabled={placing} onClick={handlePlaceOrder} className='w-full bg-slate-700 text-white py-2.5 rounded hover:bg-slate-900 active:scale-95 transition-all disabled:opacity-60'>Place Order</button>
 

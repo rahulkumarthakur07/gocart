@@ -3,6 +3,7 @@ import Loading from "@/components/Loading"
 import Title from "@/components/Title"
 import { api } from "@/lib/api"
 import { getStoredUser } from "@/lib/auth-client"
+import { useDefaultCurrency } from "@/lib/features/currency/currencySlice"
 import { formatMoney } from "@/lib/money"
 import { planFeatures } from "@/lib/plans"
 import { CheckIcon } from "lucide-react"
@@ -11,6 +12,7 @@ import { useEffect, useState } from "react"
 
 export default function PricingPage() {
 
+    const currency = useDefaultCurrency()
     const [plans, setPlans] = useState(null)
     const [failed, setFailed] = useState(false)
     const [isVendor, setIsVendor] = useState(false)
@@ -38,7 +40,7 @@ export default function PricingPage() {
                             <h2 className="text-xl font-medium text-slate-800">{plan.name}</h2>
                             <p className="mt-1 text-slate-500">{plan.description}</p>
                             <p className="mt-6 text-3xl font-semibold text-slate-800">
-                                {plan.price ? formatMoney(plan.price) : 'Free'}
+                                {plan.price ? formatMoney(plan.price, currency) : 'Free'}
                                 {plan.price > 0 && <span className="text-sm font-normal text-slate-500"> / month</span>}
                             </p>
                             <ul className="my-6 flex-1 space-y-3">

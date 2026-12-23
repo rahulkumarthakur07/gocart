@@ -73,8 +73,8 @@ export default function StoreManageProducts() {
                         </div>
                     </td>
                     <td className="px-4 py-3 text-slate-600 hidden md:table-cell">{product.category}</td>
-                    <td className="px-4 py-3 hidden md:table-cell text-slate-600">{formatMoney(product.mrp)}</td>
-                    <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(product.price)}</td>
+                    <td className="px-4 py-3 hidden md:table-cell text-slate-600">{formatMoney(product.mrp, product.currency)}</td>
+                    <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(product.price, product.currency)}</td>
                     <td className="px-4 py-3 text-slate-800">{product.quantity}</td>
                     <td className="px-4 py-3">
                         <StatusPill value={product.quantity === 0 ? 'Out of stock' : product.lowStock ? 'Low stock' : 'In stock'} />

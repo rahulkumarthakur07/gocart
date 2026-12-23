@@ -8,6 +8,7 @@ import { getVersion } from './lib/version.js'
 import authRouter from './routes/auth.js'
 import productsRouter from './routes/products.js'
 import categoriesRouter from './routes/categories.js'
+import currenciesRouter from './routes/currencies.js'
 import storesRouter from './routes/stores.js'
 import cartRouter from './routes/cart.js'
 import addressesRouter from './routes/addresses.js'
@@ -48,6 +49,7 @@ app.get('/', (_req, res) => {
       auth: '/api/auth',
       products: '/api/products',
       categories: '/api/categories',
+      currencies: '/api/currencies',
       stores: '/api/stores',
       cart: '/api/cart',
       addresses: '/api/addresses',
@@ -71,6 +73,7 @@ app.use('/api/version', versionRouter)
 app.use('/api/auth', authRouter)
 app.use('/api/products', productsRouter)
 app.use('/api/categories', categoriesRouter)
+app.use('/api/currencies', currenciesRouter)
 app.use('/api/stores', storesRouter)
 app.use('/api/cart', cartRouter)
 app.use('/api/addresses', addressesRouter)

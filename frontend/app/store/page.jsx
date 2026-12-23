@@ -1,6 +1,7 @@
 'use client'
 import Avatar from "@/components/Avatar"
 import OrdersAreaChart from "@/components/OrdersAreaChart"
+import OtherCurrencyNote from "@/components/dashboard/OtherCurrencyNote"
 import StatCards from "@/components/dashboard/StatCards"
 import { api } from "@/lib/api"
 import { getStoredUser } from "@/lib/auth-client"
@@ -40,7 +41,7 @@ export default function Dashboard() {
     // The API sends null for what this staff member may not see.
     const cards = [
         { title: 'Total Products', value: dashboardData.totalProducts, icon: ShoppingBasketIcon },
-        { title: 'Total Earnings', value: dashboardData.totalEarnings === null ? null : formatMoney(dashboardData.totalEarnings), icon: CircleDollarSignIcon },
+        { title: 'Total Earnings', value: dashboardData.totalEarnings === null ? null : formatMoney(dashboardData.totalEarnings, dashboardData.currency), icon: CircleDollarSignIcon },
         { title: 'Total Orders', value: dashboardData.totalOrders, icon: TagsIcon },
         { title: 'Low Stock', value: dashboardData.lowStock, icon: PackageIcon },
     ].filter((card) => card.value !== null)
@@ -48,6 +49,7 @@ export default function Dashboard() {
     return (
         <div className="text-slate-500">
             {cards.length ? <StatCards cards={cards} /> : <p className="text-sm">Use the menu to open the pages you have access to.</p>}
+            <OtherCurrencyNote count={dashboardData.otherCurrencyOrders} currency={dashboardData.currency} />
 
             {lowStockProducts.length > 0 && (
                 <div className="mt-6 rounded-xl border border-slate-100 p-5 text-sm">
@@ -67,9 +69,9 @@ export default function Dashboard() {
                 <div className="mt-6 rounded-xl border border-slate-100 p-5">
                     <div className="mb-5 flex flex-wrap gap-x-8 gap-y-2 text-sm">
                         <p className="font-medium text-slate-800">Last {report.days} days</p>
-                        <p>Revenue <span className="font-medium text-slate-800">{formatMoney(report.revenue)}</span></p>
-                        <p>Offer discounts <span className="font-medium text-slate-800">{formatMoney(report.offerDiscount)}</span></p>
-                        <p>Coupon discounts <span className="font-medium text-slate-800">{formatMoney(report.couponDiscount)}</span></p>
+                        <p>Revenue <span className="font-medium text-slate-800">{formatMoney(report.revenue, report.currency)}</span></p>
+                        <p>Offer discounts <span className="font-medium text-slate-800">{formatMoney(report.offerDiscount, report.currency)}</span></p>
+                        <p>Coupon discounts <span className="font-medium text-slate-800">{formatMoney(report.couponDiscount, report.currency)}</span></p>
                     </div>
                     {report.orders.length ? <OrdersAreaChart allOrders={report.orders} /> : <p className="py-10 text-center text-sm text-slate-400">No orders in this period</p>}
                     {report.topProducts?.length > 0 && (
@@ -77,7 +79,7 @@ export default function Dashboard() {
                             <h3 className="font-medium text-slate-800">Top products</h3>
                             <ul className="mt-3 space-y-2">
                                 {report.topProducts.map((product) => (
-                                    <li key={product.id} className="flex justify-between"><span>{product.name}</span><span>{product.units} sold, {formatMoney(product.sales)}</span></li>
+                                    <li key={product.id} className="flex justify-between"><span>{product.name}</span><span>{product.units} sold, {formatMoney(product.sales, report.currency)}</span></li>
                                 ))}
                             </ul>
                         </div>

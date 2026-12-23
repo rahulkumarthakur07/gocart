@@ -44,7 +44,10 @@ export default function StoreCustomers() {
                         </div>
                     </td>
                     <td className="px-4 py-3 text-slate-800">{customer.orders}</td>
-                    <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(customer.spent)}</td>
+                    <td className="px-4 py-3 font-medium text-slate-800">
+                        {formatMoney(customer.spent, customer.currency)}
+                        {customer.otherCurrencyOrders > 0 && <p className="text-xs font-normal text-slate-400">{customer.otherCurrencyOrders} more in other currencies</p>}
+                    </td>
                     <td className="hidden md:table-cell px-4 py-3">{new Date(customer.lastOrderAt).toLocaleDateString()}</td>
                 </tr>
             )}

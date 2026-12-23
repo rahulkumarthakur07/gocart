@@ -2,6 +2,7 @@
 import { assets } from "@/assets/assets"
 import { api } from "@/lib/api"
 import { imageUrl } from "@/lib/images"
+import { priceStep } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { can } from "@/lib/permissions"
 import { uploadImage } from "@/lib/upload"
@@ -24,11 +25,14 @@ const ProductForm = ({ product, onSaved, onCancel }) => {
     // A new product comes with its first stock. After that, stock needs its own permission.
     const stockLocked = Boolean(product) && !can('inventory.write')
     const [categories, setCategories] = useState([])
+    const [currency, setCurrency] = useState(product?.currency || null)
+    const unit = currency && ` (${currency.symbol})`
 
     useEffect(() => {
         api('/api/categories')
             .then((list) => setCategories(list.map((category) => category.name)))
             .catch((error) => toast.error(`Could not load categories: ${error.message}`))
+        if (!product) api('/api/vendor/currency').then(setCurrency).catch((error) => toast.error(error.message))
     }, [])
 
     const onChangeHandler = (e) => {
@@ -92,12 +96,12 @@ const ProductForm = ({ product, onSaved, onCancel }) => {
 
             <div className="grid gap-5 sm:grid-cols-2">
                 <label className="flex flex-col gap-2 ">
-                    Actual Price ($)
-                    <input type="number" min="0.01" step="0.01" name="mrp" onChange={onChangeHandler} value={productInfo.mrp} placeholder="0" className={field} required />
+                    Actual Price{unit}
+                    <input type="number" min={priceStep(currency)} step={priceStep(currency)} name="mrp" onChange={onChangeHandler} value={productInfo.mrp} placeholder="0" className={field} required />
                 </label>
                 <label className="flex flex-col gap-2 ">
-                    Offer Price ($)
-                    <input type="number" min="0.01" step="0.01" name="price" onChange={onChangeHandler} value={productInfo.price} placeholder="0" className={field} required />
+                    Offer Price{unit}
+                    <input type="number" min={priceStep(currency)} step={priceStep(currency)} name="price" onChange={onChangeHandler} value={productInfo.price} placeholder="0" className={field} required />
                 </label>
                 <label className="flex flex-col gap-2 ">
                     Quantity in stock

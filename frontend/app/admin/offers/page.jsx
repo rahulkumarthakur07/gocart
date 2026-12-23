@@ -54,12 +54,12 @@ export default function AdminOffers() {
                         <td className="px-4 py-3 text-slate-600">{offer.store.name}</td>
                         <td className="px-4 py-3">
                             <div className="flex flex-wrap gap-2">
-                                <span className="whitespace-nowrap rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700">{offerLabel(offer)}</span>
+                                <span className="whitespace-nowrap rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700">{offerLabel(offer, offer.currency)}</span>
                                 {offer.needsReview && <StatusPill value="Review" tone="pending" />}
                             </div>
                         </td>
                         <td className="hidden px-4 py-3 text-slate-600 md:table-cell">{offer.usedCount}{offer.maxUses ? ` / ${offer.maxUses}` : ''}</td>
-                        <td className="hidden px-4 py-3 text-slate-600 md:table-cell">{formatMoney(offer.discountGiven)}</td>
+                        <td className="hidden px-4 py-3 text-slate-600 md:table-cell">{formatMoney(offer.discountGiven, offer.currency)}</td>
                         <td className="px-4 py-3"><StatusPill value={offerStatus(offer)} /></td>
                         <td className="px-4 py-3">
                             {offer.isActive && <button onClick={() => pause(offer)} className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200">Pause</button>}

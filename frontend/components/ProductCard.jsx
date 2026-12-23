@@ -17,7 +17,7 @@ const ProductCard = ({ product }) => {
                 {!product.inStock ? (
                     <span className='absolute top-2 left-2 bg-slate-500 text-white text-xs px-3 py-0.5 rounded-full'>Out of stock</span>
                 ) : product.offer && (
-                    <span className='absolute top-2 left-2 bg-green-500 text-white text-xs px-3 py-0.5 rounded-full'>{offerLabel(product.offer)}</span>
+                    <span className='absolute top-2 left-2 bg-green-500 text-white text-xs px-3 py-0.5 rounded-full'>{offerLabel(product.offer, product.currency)}</span>
                 )}
             </div>
             <div className='flex justify-between gap-3 text-sm text-slate-800 pt-2 max-w-60'>
@@ -30,8 +30,8 @@ const ProductCard = ({ product }) => {
                     </div>
                 </div>
                 <div className='text-right'>
-                    <p>{formatMoney(product.price)}</p>
-                    {product.offer && <p className='text-xs text-slate-500 line-through'>{formatMoney(product.basePrice)}</p>}
+                    <p>{formatMoney(product.price, product.currency)}</p>
+                    {product.offer && <p className='text-xs text-slate-500 line-through'>{formatMoney(product.basePrice, product.currency)}</p>}
                 </div>
             </div>
         </Link>

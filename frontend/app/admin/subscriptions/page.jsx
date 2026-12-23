@@ -6,6 +6,7 @@ import Loading from "@/components/Loading"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import { api } from "@/lib/api"
+import { useDefaultCurrency } from "@/lib/features/currency/currencySlice"
 import { formatMoney } from "@/lib/money"
 import { notify } from "@/lib/notify"
 
@@ -21,6 +22,7 @@ const select = "rounded-lg border border-slate-200 px-2 py-1 text-xs text-slate-
 
 export default function AdminSubscriptions() {
 
+    const currency = useDefaultCurrency()
     const [data, setData] = useState(null)
 
     useEffect(() => {
@@ -49,7 +51,7 @@ export default function AdminSubscriptions() {
             <div className="mb-6 grid gap-4 sm:grid-cols-3">
                 {data.plans.map((plan) => (
                     <div key={plan.id} className="rounded-xl border border-slate-100 p-5">
-                        <p className="text-sm">{plan.name} ({plan.price ? `${formatMoney(plan.price)} / month` : 'Free'})</p>
+                        <p className="text-sm">{plan.name} ({plan.price ? `${formatMoney(plan.price, currency)} / month` : 'Free'})</p>
                         <b className="mt-2 block text-2xl font-semibold text-slate-800">{data.stores.filter((store) => store.subscription?.planId === plan.id).length} stores</b>
                     </div>
                 ))}

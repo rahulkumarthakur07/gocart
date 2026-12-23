@@ -5,6 +5,7 @@ import { api } from "@/lib/api"
 import { clearSession, getToken } from "@/lib/auth-client"
 import { setAddresses } from "@/lib/features/address/addressSlice"
 import { setCart } from "@/lib/features/cart/cartSlice"
+import { fetchCurrencies } from "@/lib/features/currency/currencySlice"
 import { fetchProducts } from "@/lib/features/product/productSlice"
 import { setRatings } from "@/lib/features/rating/ratingSlice"
 
@@ -48,6 +49,7 @@ export default function StoreSync() {
 
     useEffect(() => {
         dispatch(fetchProducts())
+        dispatch(fetchCurrencies())
 
         const load = async () => {
             const token = getToken()

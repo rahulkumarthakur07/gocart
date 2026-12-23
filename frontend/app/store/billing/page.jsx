@@ -4,6 +4,7 @@ import { CheckIcon } from "lucide-react"
 import Loading from "@/components/Loading"
 import StatusPill from "@/components/dashboard/StatusPill"
 import { api } from "@/lib/api"
+import { useDefaultCurrency } from "@/lib/features/currency/currencySlice"
 import { formatMoney } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { planFeatures } from "@/lib/plans"
@@ -22,6 +23,7 @@ const Usage = ({ label, used, cap }) => (
 
 export default function StoreBilling() {
 
+    const currency = useDefaultCurrency()
     const [billing, setBilling] = useState(null)
     const [failed, setFailed] = useState('')
 
@@ -62,7 +64,7 @@ export default function StoreBilling() {
                         </div>
                     </div>
                     <div className="sm:text-right">
-                        <p className="font-medium text-slate-800">{plan.price ? `${formatMoney(plan.price)} / month` : 'Free'}</p>
+                        <p className="font-medium text-slate-800">{plan.price ? `${formatMoney(plan.price, currency)} / month` : 'Free'}</p>
                         {billing.currentPeriodEnd && <p className="mt-1">{lapsed ? 'Ended' : 'Current period ends'} {new Date(billing.currentPeriodEnd).toLocaleDateString()}</p>}
                     </div>
                 </div>
@@ -88,7 +90,7 @@ export default function StoreBilling() {
                         <div key={item.id} className={`flex flex-col rounded-xl border p-5 ${current ? 'border-green-600' : 'border-slate-100'}`}>
                             <h2 className="text-base font-medium text-slate-800">{item.name}</h2>
                             <p className="mt-1">{item.description}</p>
-                            <p className="mt-3 text-2xl font-semibold text-slate-800">{item.price ? formatMoney(item.price) : 'Free'}{item.price > 0 && <span className="text-sm font-normal text-slate-500"> / month</span>}</p>
+                            <p className="mt-3 text-2xl font-semibold text-slate-800">{item.price ? formatMoney(item.price, currency) : 'Free'}{item.price > 0 && <span className="text-sm font-normal text-slate-500"> / month</span>}</p>
                             <ul className="my-4 flex-1 space-y-2">
                                 {planFeatures(item).map((feature) => (
                                     <li key={feature} className="flex items-center gap-2"><CheckIcon size={16} className="shrink-0 text-green-600" /> {feature}</li>

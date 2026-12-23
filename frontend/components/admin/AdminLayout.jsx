@@ -17,7 +17,7 @@ const adminLinks = [
     { name: 'Subscriptions', href: '/admin/subscriptions', icon: CreditCardIcon },
     { name: 'Coupons', href: '/admin/coupons', icon: TicketPercentIcon },
     { name: 'Reviews', href: '/admin/reviews', icon: StarIcon },
-    { name: 'Settings', href: '/admin/settings', icon: SettingsIcon },
+    { name: 'Settings', href: '/admin/settings', paths: ['/admin/settings/'], icon: SettingsIcon },
 ]
 
 const AdminLayout = ({ children }) => {

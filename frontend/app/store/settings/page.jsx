@@ -2,10 +2,12 @@
 import { useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { useDispatch, useSelector } from "react-redux"
 import { assets } from "@/assets/assets"
 import Loading from "@/components/Loading"
 import { api } from "@/lib/api"
 import { fetchCurrentUser } from "@/lib/auth-client"
+import { fetchProducts } from "@/lib/features/product/productSlice"
 import { imageUrl } from "@/lib/images"
 import { notify } from "@/lib/notify"
 import { uploadImage } from "@/lib/upload"
@@ -14,12 +16,15 @@ const field = "w-full rounded-lg border border-slate-200 px-3 py-2 outline-none 
 
 export default function StoreSettings() {
 
+    const dispatch = useDispatch()
+    const currencies = useSelector((state) => state.currency.list)
     const [store, setStore] = useState(null)
+    const [currencyCode, setCurrencyCode] = useState('')
     const [logoFile, setLogoFile] = useState(null)
     const [failed, setFailed] = useState('')
 
     useEffect(() => {
-        api('/api/vendor/store').then(setStore).catch((error) => setFailed(error.message))
+        api('/api/vendor/store').then((data) => { setStore(data); setCurrencyCode(data.currency.code) }).catch((error) => setFailed(error.message))
     }, [])
 
     const onChange = (e) => setStore({ ...store, [e.target.name]: e.target.value })
@@ -27,15 +32,19 @@ export default function StoreSettings() {
     const save = async () => {
         const { name, description, email, contact, address } = store
         const logo = logoFile ? await uploadImage(logoFile) : store.logo
-        return api('/api/vendor/store', { method: 'PATCH', body: { name, description, email, contact, address, logo } })
+        return api('/api/vendor/store', { method: 'PATCH', body: { name, description, email, contact, address, logo, currency: currencyCode } })
     }
 
     const onSubmit = async (e) => {
         e.preventDefault()
+        const switching = currencyCode !== store.currency.code
+        if (switching && !confirm(`Change your store currency from ${store.currency.code} to ${currencyCode}? Prices and fixed-amount offers keep their numbers and are not converted, so check them afterwards. Past orders stay in ${store.currency.code}.`)) return
         const saved = await notify(save(), 'Saving store...', 'Store saved')
         if (!saved) return
         setStore(saved)
         setLogoFile(null)
+        // The shop pages keep the product list in memory, with its prices.
+        if (switching) dispatch(fetchProducts())
         // Updates the name and logo in the sidebar
         await fetchCurrentUser().catch(() => {})
         window.dispatchEvent(new Event('gocart-auth'))
@@ -62,6 +71,14 @@ export default function StoreSettings() {
                 <label className="flex flex-col gap-2">Contact Number<input name="contact" value={store.contact} onChange={onChange} className={field} required /></label>
             </div>
             <label className="flex flex-col gap-2">Address<textarea name="address" value={store.address} onChange={onChange} rows={3} className={`${field} resize-none`} required /></label>
+            <label className="flex flex-col gap-2">Currency
+                <select value={currencyCode} onChange={(e) => setCurrencyCode(e.target.value)} className={field}>
+                    {(currencies.length ? currencies : [store.currency]).map((currency) => (
+                        <option key={currency.code} value={currency.code}>{[currency.code, currency.name, currency.symbol].filter(Boolean).join(' - ')}</option>
+                    ))}
+                </select>
+                <span className="text-xs text-slate-400">Used for your prices, new orders and earnings. Changing it does not convert any amounts.</span>
+            </label>
             <button className="w-fit rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Save Changes</button>
         </form>
     )
