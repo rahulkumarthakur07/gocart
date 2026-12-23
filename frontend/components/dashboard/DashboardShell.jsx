@@ -6,7 +6,7 @@ import Avatar from "../Avatar"
 import ProfileMenu from "../ProfileMenu"
 import { usePathname } from "next/navigation"
 import { useNavigate } from "@/lib/navigation"
-import { Fragment, useEffect, useMemo, useState } from "react"
+import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 
 // A link stays active on its own page and on pages that start with one of its `paths`.
 export const isActive = (link, pathname) => link.href === pathname || Boolean(link.paths?.some((path) => pathname.startsWith(path)))
@@ -15,12 +15,18 @@ const DashboardShell = ({ badge, links, profile, children }) => {
     const pathname = usePathname()
     const navigate = useNavigate()
     const [query, setQuery] = useState('')
+    const [searchOpen, setSearchOpen] = useState(false)
     const [mobileOpen, setMobileOpen] = useState(false)
     const [user, setUser] = useState(null)
+    const searchInput = useRef(null)
 
     useEffect(() => {
         setUser(getStoredUser())
     }, [])
+
+    useEffect(() => {
+        if (searchOpen) searchInput.current?.focus()
+    }, [searchOpen])
 
     const current = links.find((link) => isActive(link, pathname)) || links[0]
     const filteredLinks = useMemo(() => {
@@ -102,13 +108,13 @@ const DashboardShell = ({ badge, links, profile, children }) => {
                 <div className="flex min-w-0 flex-1 flex-col">
                     <header className="border-b border-slate-100 px-3 py-4 sm:px-6">
                         <div className="flex items-center gap-2 sm:gap-3">
-                            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                            <div className={`flex min-w-0 items-center gap-2 sm:gap-3 ${searchOpen ? 'max-md:hidden' : ''}`}>
                                 <button className="rounded-lg p-2 text-slate-500 hover:bg-slate-50 md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
                                     <Menu size={18} />
                                 </button>
                                 <h1 className="truncate text-lg font-semibold text-slate-800 sm:text-xl">{current?.name || 'Dashboard'}</h1>
                             </div>
-                            <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1 sm:gap-2">
+                            <div className={`ml-auto flex min-w-0 items-center gap-1 sm:gap-2 ${searchOpen ? 'max-md:flex-1' : 'shrink-0'}`}>
                                 <label className="hidden w-full max-w-xs items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm text-slate-400 ring-1 ring-slate-200 md:flex">
                                     <Search size={16} />
                                     <input
@@ -118,6 +124,27 @@ const DashboardShell = ({ badge, links, profile, children }) => {
                                         className="w-full bg-transparent text-slate-700 outline-none placeholder:text-slate-400"
                                     />
                                 </label>
+                                {searchOpen ? (
+                                    <>
+                                        <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm text-slate-400 ring-1 ring-slate-200 md:hidden">
+                                            <Search size={16} className="shrink-0" />
+                                            <input
+                                                ref={searchInput}
+                                                value={query}
+                                                onChange={(e) => setQuery(e.target.value)}
+                                                placeholder="Search"
+                                                className="w-full bg-transparent text-slate-700 outline-none placeholder:text-slate-400"
+                                            />
+                                        </label>
+                                        <button type="button" className="rounded-lg p-2 text-slate-500 hover:bg-slate-50 md:hidden" onClick={() => setSearchOpen(false)} aria-label="Close search">
+                                            <X size={18} />
+                                        </button>
+                                    </>
+                                ) : (
+                                    <button type="button" className="rounded-lg p-2 text-slate-500 hover:bg-slate-50 md:hidden" onClick={() => setSearchOpen(true)} aria-label="Search">
+                                        <Search size={18} />
+                                    </button>
+                                )}
                                 <button className="hidden rounded-full p-2 text-slate-400 hover:bg-slate-50 sm:inline-flex" aria-label="Notifications">
                                     <Bell size={18} />
                                 </button>
@@ -133,22 +160,13 @@ const DashboardShell = ({ badge, links, profile, children }) => {
                                 />
                             </div>
                         </div>
-                        <label className="mt-3 ml-auto flex w-full max-w-xs items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm text-slate-400 ring-1 ring-slate-200 md:hidden">
-                            <Search size={16} />
-                            <input
-                                value={query}
-                                onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Search"
-                                className="w-full bg-transparent text-slate-700 outline-none placeholder:text-slate-400"
-                            />
-                        </label>
-                        {query.trim() && (
+                        {searchOpen && query.trim() && (
                             <div className="mt-2 ml-auto w-full max-w-xs overflow-hidden rounded-lg ring-1 ring-slate-200 md:hidden">
                                 {filteredLinks.length ? filteredLinks.map((link) => (
                                     <Link
                                         key={link.href}
                                         href={link.href}
-                                        onClick={() => setQuery('')}
+                                        onClick={() => { setQuery(''); setSearchOpen(false) }}
                                         className="flex items-center gap-3 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"
                                     >
                                         <link.icon size={18} className="text-green-600" />

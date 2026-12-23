@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { PLANS } from '../src/lib/plan-catalog.js'
 import { TEMPLATES } from '../src/lib/template-catalog.js'
 import { ROLE_PERMISSIONS } from '../src/lib/staff.js'
+import { seedYetiwiseVendor } from './seed-yetiwise-vendor.js'
 
 const prisma = new PrismaClient()
 
@@ -393,6 +394,9 @@ async function main() {
   console.log('Vendor   techbazaar@gocart.local / Vendor123!')
   console.log('Pending  pending@gocart.local / Vendor123!')
   console.log('Customer customer@gocart.local / Customer123!')
+  const yetiwise = await seedYetiwiseVendor()
+  console.log('Vendor   yetiwise@gmail.com / 1234567890')
+  console.log(`Yetiwise store /b/${yetiwise.store}: ${yetiwise.products} products, ${yetiwise.orders} orders`)
   console.log(`Admin id: ${admin.id}`)
 }
 

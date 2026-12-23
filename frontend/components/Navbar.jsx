@@ -1,7 +1,7 @@
 'use client'
-import { CircleHelp, CircleUser, LogOut, Plug, Search, ShoppingBag, ShoppingCart } from "lucide-react";
+import { CircleHelp, CircleUser, LogOut, Plug, Search, ShoppingBag, ShoppingCart, X } from "lucide-react";
 import Link from "@/components/Link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import ProfileMenu from "@/components/ProfileMenu";
 import { clearSession, getStoredUser, homePathFor } from "@/lib/auth-client";
@@ -13,13 +13,20 @@ const Navbar = () => {
     const navigate = useNavigate();
 
     const [search, setSearch] = useState('')
+    const [searchOpen, setSearchOpen] = useState(false)
     const [user, setUser] = useState(null)
+    const searchInput = useRef(null)
     const cartCount = useSelector(state => state.cart.total)
 
     const handleSearch = (e) => {
         e.preventDefault()
         navigate(`/shop?search=${encodeURIComponent(search)}`)
+        setSearchOpen(false)
     }
+
+    useEffect(() => {
+        if (searchOpen) searchInput.current?.focus()
+    }, [searchOpen])
 
     useEffect(() => {
         const syncUser = () => setUser(getStoredUser())
@@ -50,7 +57,7 @@ const Navbar = () => {
             <div className="mx-6">
                 <div className="flex items-center justify-between max-w-7xl mx-auto py-4  transition-all">
 
-                    <Link href="/" className="relative text-4xl font-semibold text-slate-700">
+                    <Link href="/" className={`relative text-4xl font-semibold text-slate-700 ${searchOpen ? 'max-sm:hidden' : ''}`}>
                         <span className="text-green-600">yeti</span>wize<span className="text-green-600 text-5xl leading-0">.</span>
                         <p className="absolute text-xs font-semibold -top-1 -right-8 px-3 p-0.5 rounded-full flex items-center gap-2 text-white bg-green-500">
                             com
@@ -89,8 +96,31 @@ const Navbar = () => {
 
                     </div>
 
-                    {/* Mobile User Button  */}
-                    <div className="sm:hidden">
+                    {/* Mobile search and user */}
+                    <div className={`flex items-center gap-2 sm:hidden ${searchOpen ? 'min-w-0 flex-1' : ''}`}>
+                        {searchOpen ? (
+                            <form onSubmit={handleSearch} className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-slate-100 px-4 py-2 text-sm">
+                                <Search size={18} className="shrink-0 text-slate-600" />
+                                <input
+                                    ref={searchInput}
+                                    className="w-full bg-transparent outline-none placeholder-slate-600"
+                                    type="text"
+                                    placeholder="Search products"
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    required
+                                />
+                            </form>
+                        ) : (
+                            <button type="button" onClick={() => setSearchOpen(true)} className="rounded-full p-2 text-slate-600" aria-label="Search products">
+                                <Search size={18} />
+                            </button>
+                        )}
+                        {searchOpen && (
+                            <button type="button" onClick={() => setSearchOpen(false)} className="rounded-full p-2 text-slate-600" aria-label="Close search">
+                                <X size={18} />
+                            </button>
+                        )}
                         {user ? (
                             <ProfileMenu src={user.image} name={user.name} items={profileItems} />
                         ) : (
