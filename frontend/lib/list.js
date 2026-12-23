@@ -16,15 +16,14 @@ const startOf = (day, days = 0) => {
 const SIZE_KEY = 'gocart_rows'
 export const SIZES = [10, 20, 50, 100]
 
-// How many rows a table shows. The choice is remembered in this browser for every table, except
-// one with a number of its own (`own`).
-function useSize(own) {
+// How many rows a table shows. The choice is remembered in this browser for every table.
+function useSize() {
     const [size, setSize] = useState(() => {
-        const saved = own || (typeof window === 'undefined' ? 0 : Number(localStorage.getItem(SIZE_KEY)))
-        return own || SIZES.includes(saved) ? Number(saved) : SIZES[0]
+        const saved = typeof window === 'undefined' ? 0 : Number(localStorage.getItem(SIZE_KEY))
+        return SIZES.includes(saved) ? saved : SIZES[0]
     })
     const change = (next) => {
-        if (!own) localStorage.setItem(SIZE_KEY, next)
+        localStorage.setItem(SIZE_KEY, next)
         setSize(next)
     }
     return [size, change]
@@ -38,7 +37,7 @@ function useSize(own) {
 export function useList(path, defaults = {}, { inAddress = true } = {}) {
     const params = useSearchParams()
     const [local, setLocal] = useState({})
-    const [size, setSize] = useSize(defaults.pageSize)
+    const [size, setSize] = useSize()
     const query = { ...defaults, ...(inAddress ? Object.fromEntries([...params].filter(([name]) => !OTHERS.includes(name))) : local) }
 
     // Changes what is asked for, and goes to page 1 unless a page is chosen. '' clears a value.

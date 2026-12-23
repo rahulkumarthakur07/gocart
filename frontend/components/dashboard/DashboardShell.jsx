@@ -47,7 +47,7 @@ const DashboardShell = ({ badge, links, profile, children }) => {
                 </Link>
             </div>
 
-            <nav className="mt-2 flex-1 space-y-1 overflow-y-auto px-3">
+            <nav className="mt-2 flex-1 space-y-1 overflow-y-auto [scrollbar-width:thin] px-3">
                 {filteredLinks.map((link, index) => {
                     const active = isActive(link, pathname)
                     const showGroup = Boolean(link.group) && link.group !== filteredLinks[index - 1]?.group
