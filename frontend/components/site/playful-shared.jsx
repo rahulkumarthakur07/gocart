@@ -134,4 +134,3 @@ export const Review = ({ review, product, color, reply }) => (
 export const storeReviews = (store) => store.products
     .flatMap((product) => product.rating.map((review) => ({ review, product })))
     .sort((a, b) => b.review.rating - a.review.rating || new Date(b.review.createdAt) - new Date(a.review.createdAt))
-

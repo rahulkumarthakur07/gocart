@@ -42,12 +42,10 @@ export function favoritesOf(blocks, page, store) {
 
 // What the store itself has for a field of the Playful theme, shown while the field is empty.
 export function storeValue(store, type, key) {
-    const [offer, second] = store.offers
+    const [offer] = store.offers
     const about = (item) => item && `${offerLabel(item, store.currency)} ${item.productName || 'everything in store'}`
     const pictures = () => topProducts(store.products).flatMap(({ images }) => images.slice(0, 1))
     switch (`${type}.${key}`) {
-        case 'play-bar.text': return about(offer)
-        case 'play-bar.text2': return about(second)
         case 'play-hero.text': return store.description
         case 'play-hero.image': return pictures()[0]
         case 'play-hero.image2': return pictures()[1]

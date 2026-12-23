@@ -90,10 +90,10 @@ export const BLOCKS = {
   'play-bar': {
     label: 'Announcement',
     theme: 'playful',
-    hint: 'The strip above everything. Without text it shows your running offers.',
+    hint: 'The strip above everything. Without text it is not shown.',
     once: true,
     fields: {
-      text: { kind: 'text', label: 'Announcement', max: 80, ask: 'What should every visitor know first?', example: 'Free delivery over $35' },
+      text: { kind: 'text', label: 'Announcement', max: 80, example: 'Free delivery over $35' },
       text2: { kind: 'text', label: 'Second announcement', max: 80, example: 'New: the autumn collection is here' },
     },
   },

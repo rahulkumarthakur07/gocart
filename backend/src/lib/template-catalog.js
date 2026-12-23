@@ -12,7 +12,6 @@ export const TEMPLATES = [
     description: 'A colorful storefront with stickers, category circles, reviews and a newsletter. It fills itself from your store and asks for the rest.',
     plans: ['growth', 'business'],
     page: page([
-      ['play-bar', {}],
       ['play-nav', {}],
       ['play-hero', { button: 'Shop now', button2: 'Browse categories' }],
       ['play-categories', {}],
