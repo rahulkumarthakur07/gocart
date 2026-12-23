@@ -13,6 +13,23 @@ const startOf = (day, days = 0) => {
     return date.toISOString()
 }
 
+const SIZE_KEY = 'gocart_rows'
+export const SIZES = [10, 20, 50, 100]
+
+// How many rows a table shows. The choice is remembered in this browser for every table, except
+// one with a number of its own (`own`).
+function useSize(own) {
+    const [size, setSize] = useState(() => {
+        const saved = own || (typeof window === 'undefined' ? 0 : Number(localStorage.getItem(SIZE_KEY)))
+        return own || SIZES.includes(saved) ? Number(saved) : SIZES[0]
+    })
+    const change = (next) => {
+        if (!own) localStorage.setItem(SIZE_KEY, next)
+        setSize(next)
+    }
+    return [size, change]
+}
+
 // One page of a list, for TableCard. The server searches, filters and sorts, so only the rows
 // on the screen are loaded. `defaults` is what the list asks for until someone chooses, e.g.
 // { sort: 'created', dir: 'desc' }.
@@ -21,6 +38,7 @@ const startOf = (day, days = 0) => {
 export function useList(path, defaults = {}, { inAddress = true } = {}) {
     const params = useSearchParams()
     const [local, setLocal] = useState({})
+    const [size, setSize] = useSize(defaults.pageSize)
     const query = { ...defaults, ...(inAddress ? Object.fromEntries([...params].filter(([name]) => !OTHERS.includes(name))) : local) }
 
     // Changes what is asked for, and goes to page 1 unless a page is chosen. '' clears a value.
@@ -37,13 +55,20 @@ export function useList(path, defaults = {}, { inAddress = true } = {}) {
     const asked = new URLSearchParams(Object.entries({
         ...rest,
         page: rest.page || 1,
+        pageSize: size,
         after: after && startOf(after),
         before: before && startOf(before, 1),
     }).filter(([, value]) => value))
     asked.sort()
     const { data, fresh, failed } = useLoaded(path && `${path}${path.includes('?') ? '&' : '?'}${asked}`)
 
-    return { data, fresh, failed, query, choose }
+    // Starts at page 1 again: the old page number means other rows now.
+    const resize = (next) => {
+        setSize(next)
+        choose({})
+    }
+
+    return { data, fresh, failed, query, choose, size, resize }
 }
 
 const compare = (a, b) => {
@@ -53,7 +78,8 @@ const compare = (a, b) => {
 
 // The same for a short list that is already loaded: `sort` of a column and `test` or `date` of
 // a filter are functions of a row.
-export function useLocalList(items, { searchText, filters, columns }, pageSize = 10) {
+export function useLocalList(items, { searchText, filters, columns }) {
+    const [pageSize, setSize] = useSize()
     const [query, setQuery] = useState({})
     const choose = (change) => setQuery((current) => ({ ...current, page: 1, ...change }))
 
@@ -75,5 +101,9 @@ export function useLocalList(items, { searchText, filters, columns }, pageSize =
     const pageCount = Math.max(1, Math.ceil(found.length / pageSize))
     const page = Math.min(query.page || 1, pageCount)
     const data = { items: found.slice((page - 1) * pageSize, page * pageSize), total: found.length, page, pageCount }
-    return { data, fresh: true, failed: null, query, choose }
+    const resize = (next) => {
+        setSize(next)
+        choose({})
+    }
+    return { data, fresh: true, failed: null, query, choose, size: pageSize, resize }
 }

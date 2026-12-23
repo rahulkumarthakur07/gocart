@@ -6,7 +6,7 @@ import { prisma } from './prisma.js'
 // filters it names. Without ?page= it answers with everything, as storefronts from before
 // paging expect.
 const PAGE_SIZE = 10
-const MAX_PAGE_SIZE = 50
+const MAX_PAGE_SIZE = 100
 
 export const isPaged = (query) => query.page !== undefined
 

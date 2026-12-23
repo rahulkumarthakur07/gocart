@@ -7,7 +7,7 @@ import StatCards from "@/components/dashboard/StatCards"
 import { getStoredUser } from "@/lib/auth-client"
 import { formatMoney } from "@/lib/money"
 import { can, isStaff } from "@/lib/permissions"
-import { useList } from "@/lib/list"
+import { SIZES, useList } from "@/lib/list"
 import { useLoaded } from "@/lib/loaded"
 import { rangeQuery, useRange } from "@/lib/range"
 import { salesCards } from "@/lib/sales-cards"
@@ -26,7 +26,7 @@ export default function Dashboard() {
     const { data: dashboardData, fresh, failed } = useLoaded(query && `/api/vendor/dashboard?${query}`)
     const { data: report, fresh: reportFresh, failed: reportFailed } = useLoaded(query && dashboardData?.features.salesReports && `/api/vendor/reports?${query}`)
 
-    const { data: reviews, choose } = useList(can('reviews.read') && '/api/vendor/reviews', { sort: 'created', dir: 'desc', pageSize: '5' }, { inAddress: false })
+    const { data: reviews, choose, size, resize } = useList(can('reviews.read') && '/api/vendor/reviews', { sort: 'created', dir: 'desc', pageSize: '5' }, { inAddress: false })
 
     if (!dashboardData) return failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />
 
@@ -155,7 +155,7 @@ export default function Dashboard() {
                         </tbody>
                     </table>
                 </div>
-                <DashboardPagination page={reviews.page} pageCount={reviews.pageCount} onPage={(page) => choose({ page: String(page) })} />
+                <DashboardPagination page={reviews.page} pageCount={reviews.pageCount} onPage={(page) => choose({ page: String(page) })} size={size} onSize={resize} sizes={[5, ...SIZES]} />
             </div>}
         </div>
     )

@@ -50,7 +50,7 @@ const SearchBox = ({ value, onSearch }) => {
 // items: { label, options: [{ label, test(item) }] } or { label, date(item) }.
 const TableCard = ({ list, items = nothing, noun, title, columns, searchText, renderRow, empty, action, filters = nothing }) => {
     const local = useLocalList(items, { searchText, filters, columns })
-    const { data, fresh, failed, query, choose } = list || local
+    const { data, fresh, failed, query, choose, size, resize } = list || local
 
     if (!data) return failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />
 
@@ -127,7 +127,7 @@ const TableCard = ({ list, items = nothing, noun, title, columns, searchText, re
                     </tbody>
                 </table>
             </div>
-            <DashboardPagination page={data.page} pageCount={data.pageCount} onPage={(page) => choose({ page: String(page) })} />
+            <DashboardPagination page={data.page} pageCount={data.pageCount} onPage={(page) => choose({ page: String(page) })} size={size} onSize={resize} />
         </div>
     )
 }
