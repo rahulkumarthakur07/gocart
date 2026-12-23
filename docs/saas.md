@@ -27,6 +27,12 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - While it is closed nobody can handle orders placed during the trial, except that shoppers can still cancel. An admin should decide before the trial ends.
 - Rejecting closes the store at once. Applying again does not start a new trial. Stores that were waiting before the `store_trial` migration have none either.
 
+## Sign-in protection
+
+- `backend/src/lib/limits.js` counts tries in the `RateLimit` table: 10 passwords for one account from one address in 15 minutes, 100 from everywhere. A right password clears the count. A code allows 5 wrong guesses, and an email address gets 10 codes an hour.
+- One IP address may register 20 times and ask for 30 codes an hour. This needs the visitor's own address: if the API only sees its proxy (127.0.0.1), these IP limits are skipped. Set `TRUST_PROXY` to the number of proxies if there is more than one.
+- Both apps send `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy`.
+
 ## Dashboard tour
 
 - An owner without products gets a tour the first time they open `/store`. It shows the menu, then adds a first category and product with them. The steps are in `frontend/components/store/StoreTour.jsx`, drawn by driver.js, which loads only for the tour.

@@ -31,6 +31,17 @@ if (!process.env.JWT_SECRET) {
 
 const app = express()
 
+// Reads the visitor's address from X-Forwarded-For when a proxy on this machine sends it.
+// TRUST_PROXY is the number of proxies in front of the API, if there are more.
+app.set('trust proxy', Number(process.env.TRUST_PROXY) || 'loopback')
+app.disable('x-powered-by')
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('X-Frame-Options', 'DENY')
+  res.setHeader('Referrer-Policy', 'no-referrer')
+  next()
+})
+
 app.use(
   cors({
     origin: corsOriginOption(),

@@ -89,6 +89,7 @@ model OtpCode {
   purpose   OtpPurpose
   expiresAt DateTime
   consumed  Boolean    @default(false)
+  attempts  Int        @default(0)
   createdAt DateTime   @default(now())
 
   @@index([email, purpose])
@@ -324,6 +325,15 @@ model Coupon {
   isPublic    Boolean
   expiresAt   DateTime
   createdAt   DateTime @default(now())
+}
+
+/// How often something was tried, such as signing in to one account. See lib/limits.js.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
 }
 
 /// Storefront offer strip. One row. href is a site path such as /shop.

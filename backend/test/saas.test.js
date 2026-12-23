@@ -526,6 +526,31 @@ test('every vendor route checks staff permissions', async () => {
   assert.equal((await call('GET', '/api/admin/stores', { token: staff })).status, 403)
 })
 
+test('sign-in and codes stop after too many wrong tries, without locking out other places', async () => {
+  const email = 'pending@gocart.local'
+  const from = (ip, url, body) => fetch(base + url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip }, body: JSON.stringify(body) })
+  const tryLogin = async (ip, password) => (await from(ip, '/api/auth/login', { email, password })).status
+  for (let n = 0; n < 9; n += 1) assert.equal(await tryLogin('203.0.113.5', 'wrong'), 401)
+  assert.equal(await tryLogin('203.0.113.5', 'Vendor123!'), 200, 'a right password clears the count')
+  for (let n = 0; n < 10; n += 1) assert.equal(await tryLogin('203.0.113.5', 'wrong'), 401)
+  const blocked = await from('203.0.113.5', '/api/auth/login', { email, password: 'Vendor123!' })
+  assert.equal(blocked.status, 429)
+  assert.ok(Number(blocked.headers.get('retry-after')) > 0)
+  assert.match((await blocked.json()).error, /Try again in \d+ minutes/)
+  assert.equal(blocked.headers.get('x-powered-by'), null)
+  assert.equal(await tryLogin('203.0.113.6', 'Vendor123!'), 200)
+
+  await prisma.rateLimit.updateMany({ data: { resetAt: new Date(Date.now() - 1000) } })
+  assert.equal(await tryLogin('203.0.113.5', 'wrong'), 401, 'it opens again by itself')
+
+  // Five guesses for a code, also when they are sent together. Then even the right one fails.
+  const { data } = await call('POST', '/api/auth/forgot-password', { body: { email } })
+  const guess = (otp) => call('POST', '/api/auth/verify-otp', { body: { email, purpose: 'RESET_PASSWORD', otp } })
+  const guesses = await Promise.all(Array.from({ length: 8 }, () => guess('000000')))
+  assert.deepEqual(guesses.map(({ status }) => status).sort(), [400, 400, 400, 400, 400, 429, 429, 429])
+  assert.equal((await guess(data.devOtp)).status, 429)
+})
+
 test('the brief catalogue has the same products and prices, without what a card does not show', async () => {
   const [full, brief] = [(await call('GET', '/api/products')).data, (await call('GET', '/api/products?brief=1')).data]
   const card = ({ id, name, price, basePrice, offer, inStock, category, images, rating }) =>

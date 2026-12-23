@@ -25,6 +25,8 @@ run(['prisma/seed.js'])
 
 const { default: app } = await import('../src/app.js')
 export const { prisma } = await import('../src/lib/prisma.js')
+// The seed leaves these. Tries from the last run would count.
+await prisma.rateLimit.deleteMany()
 
 const server = app.listen(0)
 await new Promise((resolve) => server.once('listening', resolve))

@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../lib/prisma.js'
 import { AppError, asyncHandler, requireFields } from '../lib/http.js'
+import { limitIp } from '../lib/limits.js'
 import {
   liveStoreWhere,
   locationOf,
@@ -144,6 +145,7 @@ router.post(
 // The newsletter form of a store page. It never says whether an address was there already.
 router.post(
   '/:slug/subscribe',
+  limitIp('subscribe', 30, 60),
   asyncHandler(async (req, res) => {
     const address = email(req.body.email).toLowerCase()
     const store = await prisma.store.findFirst({ where: { username: req.params.slug.toLowerCase(), ...liveStoreWhere() }, select: { id: true } })
