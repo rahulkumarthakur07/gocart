@@ -5,7 +5,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, PlusIcon, StarIcon } from "lucide-react"
 import { useDispatch, useSelector } from "react-redux"
-import { paginate } from "@/components/dashboard/DashboardPagination"
+import { pageNumbers, paginate } from "@/components/dashboard/DashboardPagination"
 import { addToCart } from "@/lib/features/cart/cartSlice"
 import { thumbUrl } from "@/lib/images"
 import { formatMoney, offerLabel } from "@/lib/money"
@@ -111,11 +111,6 @@ export const CardGrid = ({ products }) => (
         {products.map((product, index) => <Card key={product.id} product={product} color={tiles[index % 4]} />)}
     </div>
 )
-
-// The first and last page, and those around the current one. A 0 is a gap.
-const pageNumbers = (page, count) => Array.from({ length: count }, (_, index) => index + 1)
-    .filter((number) => number === 1 || number === count || Math.abs(number - page) <= 1)
-    .flatMap((number, index, all) => index && number - all[index - 1] > 1 ? [0, number] : [number])
 
 // Splits a list into pages. The page number is in the address, as `param`.
 export const Paged = ({ items, size, label, param = 'page', params, children }) => {

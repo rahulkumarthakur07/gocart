@@ -1,50 +1,41 @@
 'use client'
-import { useEffect, useState } from "react"
-import { toast } from "react-hot-toast"
-import Loading from "@/components/Loading"
 import AdminTabs from "@/components/admin/AdminTabs"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import { api } from "@/lib/api"
+import { offerFilters } from "@/lib/filters"
+import { useList } from "@/lib/list"
 import { formatMoney, offerLabel } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { offerStatus } from "@/lib/offers"
 
 const columns = [
-    { label: 'Offer' },
-    { label: 'Store' },
+    { label: 'Offer', sort: 'name' },
+    { label: 'Store', sort: 'store' },
     { label: 'Discount' },
-    { label: 'Orders', className: 'hidden md:table-cell' },
+    { label: 'Orders', sort: 'used', desc: true, className: 'hidden md:table-cell' },
     { label: 'Discount given', className: 'hidden md:table-cell' },
     { label: 'Status' },
     { label: 'Action' },
 ]
+const filters = [...offerFilters, { name: 'review', label: 'Any discount', options: [{ value: 'yes', label: 'Needs review' }] }]
 
 export default function AdminOffers() {
 
-    const [offers, setOffers] = useState(null)
+    const list = useList('/api/admin/offers', { sort: 'created', dir: 'desc' })
 
-    useEffect(() => {
-        api('/api/admin/offers').then(setOffers).catch((error) => { toast.error(error.message); setOffers([]) })
-    }, [])
-
-    const pause = async (offer) => {
-        const saved = await notify(api(`/api/admin/offers/${offer.id}/pause`, { method: 'POST' }), 'Pausing offer...', 'Offer paused')
-        if (saved) setOffers((current) => current.map((item) => item.id === offer.id ? { ...item, isActive: false, isLive: false } : item))
-    }
-
-    if (!offers) return <Loading />
+    const pause = (offer) => notify(api(`/api/admin/offers/${offer.id}/pause`, { method: 'POST' }), 'Pausing offer...', 'Offer paused')
 
     return (
         <>
             <AdminTabs group="Products" />
             <p className="mb-4 text-sm text-slate-500">Offers of 50% or more are marked for review.</p>
             <TableCard
-                items={offers}
+                list={list}
                 noun="offers"
                 columns={columns}
+                filters={filters}
                 empty="No offers yet"
-                searchText={(offer) => [offer.name, offer.store.name, offer.product?.name].join(' ')}
                 renderRow={(offer) => (
                     <tr key={offer.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                         <td className="px-4 py-3">

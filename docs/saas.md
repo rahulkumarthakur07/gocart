@@ -51,6 +51,15 @@ Every link uses `frontend/components/Link.jsx`, and code that opens a page uses 
 - Sign-in pages are not kept once they are left, and neither is the cart once the order is placed (`replace: true`).
 - Opening a list or menu page (cart, shop, orders) that is already in the history of the tab goes back to it instead of adding it again: Cart → Product → Cart leaves one cart. A page of a single item is always a step (`item` in `navigation.js`), so "back" from a product returns to where it was opened. This needs the browser's Navigation API. In a browser without it the page is added as usual.
 
+## Dashboard lists and loading
+
+- The large tables of `/store` and `/admin` load one page at a time. The API searches, filters and sorts (`backend/src/lib/lists.js`, and `customers.js` for customers): `?page=2&pageSize=10&q=lamp&sort=price&dir=desc&stock=low&after=...&before=...` answers `{ items, total, page, pageCount }` plus what the page needs, such as `counts` or `categories`. Without `?page=` the same routes answer with everything, as older storefronts expect.
+- A page uses `useList(path, { sort, dir })` from `frontend/lib/list.js` and passes it to `TableCard`. The choice is in the address, so "back" and a reload keep it. Short lists that are loaded whole (categories, currencies, staff, templates, publish log, integration requests) pass `items`, and `TableCard` does the same in the browser.
+- To make a column sortable, add its name to `sorts` of the route and `sort` to the column. For a filter: `filters` of the route and of `TableCard`.
+- `useLoaded` in `frontend/lib/loaded.js` keeps answers in memory, per account. A page opened again within 20 seconds shows them without a request. After that it shows them and loads new ones behind. Saving anything through `api()` empties it, and what is on the screen loads again, so pages do not patch their lists themselves.
+- Only the homepage and `/shop` load the catalogue, as `/api/products?brief=1` (no descriptions, options or review texts). Dashboards do not load the cart.
+- The dashboard shows itself with the account known from the last visit while `/api/auth/me` checks it.
+
 ## Prices and offers
 
 `backend/src/lib/pricing.js` calculates every price, for both the cart and checkout.
@@ -140,7 +149,7 @@ Nothing here has been deployed. The deploy workflow does not run migrations.
 1. Back up the database.
 2. If it was created with `prisma db push`, it has no migration history. Mark the older migrations as applied first: `npx prisma migrate resolve --applied 20251222120000_init`, then the same for `20261223000000_rename_from_name_default`.
 3. Run `npm run db:migrate:deploy`. It drops `Product.inStock` and gives each product that was in stock a **placeholder quantity of 20**. Vendors must set real counts.
-4. Deploy the API, then the storefront. The storefront needs the new API: product pages read `variants`. The old API cannot run against the new schema, so expect a short gap.
+4. Deploy the API, then the storefront. The storefront needs the new API: product pages read `variants` and dashboard tables read pages. The old API cannot run against the new schema, so expect a short gap.
 5. Keep `backend/uploads/` between deploys and include it in backups, or set `UPLOAD_DIR` to a folder outside the app.
 
 Never run the seed in production. It deletes every row, and refuses to run unless the database is on the same machine.

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react"
-import { api } from "./api"
 
 export const MAX_DAYS = 366
 export const presets = { week: 'This week', '7d': 'Last 7 days', '30d': 'Last 30 days', month: 'This month' }
@@ -34,7 +33,9 @@ export function useRange(fallback, options = presets) {
 
     const save = (next) => {
         const query = rangeQuery(next)
-        window.history.replaceState(null, '', `${window.location.pathname}?${query}`)
+        // The rest of the address belongs to the page, such as what its table shows.
+        const others = [...new URLSearchParams(window.location.search)].filter(([name]) => !['from', 'to', 'range'].includes(name))
+        window.history.replaceState(null, '', `${window.location.pathname}?${new URLSearchParams([...others, ...new URLSearchParams(query)])}`)
         sessionStorage.setItem(`range:${window.location.pathname}`, query)
         setRange(next)
     }
@@ -47,22 +48,4 @@ export function useRange(fallback, options = presets) {
     }, [])
 
     return [range, save]
-}
-
-// Loads `path`, and again when it changes. `fresh` is false while `data` still belongs to the
-// path before it, so a page can keep its layout without showing old numbers.
-export function useLoaded(path) {
-    const [state, setState] = useState({})
-
-    useEffect(() => {
-        if (!path) return
-        let current = true
-        api(path)
-            .then((data) => current && setState({ path, data }))
-            .catch((error) => current && setState((old) => ({ ...old, path, failed: error.message })))
-        return () => { current = false }
-    }, [path])
-
-    const settled = Boolean(path) && state.path === path
-    return { data: state.data, fresh: settled && !state.failed, failed: settled ? state.failed : null }
 }

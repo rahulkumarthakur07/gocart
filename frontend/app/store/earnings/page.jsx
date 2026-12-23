@@ -1,4 +1,5 @@
 'use client'
+import { useRef } from "react"
 import { CircleDollarSignIcon, PackageCheckIcon, ShoppingBagIcon, TruckIcon } from "lucide-react"
 import Loading from "@/components/Loading"
 import OtherCurrencyNote from "@/components/dashboard/OtherCurrencyNote"
@@ -7,52 +8,68 @@ import StatCards from "@/components/dashboard/StatCards"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import { formatMoney } from "@/lib/money"
-import { presets, rangeQuery, useLoaded, useRange } from "@/lib/range"
+import { paymentFilter, statusFilter } from "@/lib/filters"
+import { useList } from "@/lib/list"
+import { presets, rangeQuery, useRange } from "@/lib/range"
 
 // The totals and the table cover the same orders. All of them, unless dates are chosen.
 const options = { all: 'All time', ...presets }
 
 const columns = [
-    { label: 'Date' },
+    { label: 'Date', sort: 'created', desc: true },
     { label: 'Order ID', className: 'hidden lg:table-cell' },
-    { label: 'Payment', className: 'hidden md:table-cell' },
-    { label: 'Subtotal', className: 'hidden md:table-cell' },
+    { label: 'Payment', sort: 'payment', className: 'hidden md:table-cell' },
+    { label: 'Subtotal', sort: 'subtotal', desc: true, className: 'hidden md:table-cell' },
     { label: 'Discounts', className: 'hidden md:table-cell' },
-    { label: 'Total' },
-    { label: 'Status' },
+    { label: 'Total', sort: 'total', desc: true },
+    { label: 'Status', sort: 'status' },
 ]
+// Cancelled orders are not in here.
+const filters = [{ ...statusFilter, options: statusFilter.options.filter(({ value }) => value !== 'CANCELLED') }, paymentFilter]
 
 export default function StoreEarnings() {
 
     const [range, setRange] = useRange('all', options)
     const all = range?.range === 'all'
-    const { data: earnings, fresh, failed } = useLoaded(range && `/api/vendor/earnings${all ? '' : `?${rangeQuery(range)}`}`)
+    const list = useList(range && `/api/vendor/earnings${all ? '' : `?${rangeQuery(range)}`}`, { sort: 'created', dir: 'desc' })
+    const { data, failed } = list
+    // The dates the totals on the screen are for. Another page of the table keeps them.
+    const counted = useRef(null)
+    if (list.fresh) counted.current = rangeQuery(range)
+    const pick = (next) => {
+        setRange(next)
+        list.choose({})
+    }
 
     if (!range) return <Loading />
-    if (!fresh) return (
+    if (!data) return (
         <div className="flex flex-col gap-6 text-slate-500">
-            <RangePicker range={range} onChange={setRange} options={options} />
+            <RangePicker range={range} onChange={pick} options={options} />
             {failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />}
         </div>
     )
 
+    const earnings = data.totals
+    const current = counted.current === rangeQuery(range)
+    const amount = (value) => current ? formatMoney(value, earnings.currency) : '…'
+
     return (
         <div className="flex flex-col gap-6 text-slate-500">
-            <RangePicker range={range} onChange={setRange} options={options} period={earnings} />
+            <RangePicker range={range} onChange={pick} options={options} period={current ? earnings : null} />
             <StatCards cards={[
-                { title: all ? 'Total Earnings' : 'Earnings', value: formatMoney(earnings.total, earnings.currency), icon: CircleDollarSignIcon },
-                { title: 'Delivered', value: formatMoney(earnings.delivered, earnings.currency), icon: PackageCheckIcon },
-                { title: 'In Progress', value: formatMoney(earnings.inProgress, earnings.currency), icon: TruckIcon },
-                { title: 'Delivered Orders', value: earnings.deliveredOrders, icon: ShoppingBagIcon },
+                { title: all ? 'Total Earnings' : 'Earnings', value: amount(earnings.total), icon: CircleDollarSignIcon },
+                { title: 'Delivered', value: amount(earnings.delivered), icon: PackageCheckIcon },
+                { title: 'In Progress', value: amount(earnings.inProgress), icon: TruckIcon },
+                { title: 'Delivered Orders', value: current ? earnings.deliveredOrders : '…', icon: ShoppingBagIcon },
             ]} />
             <p className="text-sm">Order values after discounts. Cancelled orders are left out. Online payouts are not available yet, so this is not a record of money you have received.</p>
             <OtherCurrencyNote count={earnings.otherCurrencyOrders} currency={earnings.currency} />
             <TableCard
-                items={earnings.orders}
+                list={list}
+                filters={filters}
                 noun="orders"
                 columns={columns}
                 empty={all ? 'No orders found' : 'No orders in this period'}
-                searchText={(order) => [order.id, order.paymentMethod, order.status.replaceAll('_', ' ')].join(' ')}
                 renderRow={(order) => {
                     const discount = order.offerDiscount + order.couponDiscount
                     return (

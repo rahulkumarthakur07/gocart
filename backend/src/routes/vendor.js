@@ -27,6 +27,8 @@ import {
 import { allows, can, ownerOnly, parseStaffAccess, PERMISSIONS, ROLE_PERMISSIONS } from '../lib/staff.js'
 import { compareSales, daySeries, during, hasPeriod, parsePeriod, storeTraffic, visitorsPerDay } from '../lib/analytics.js'
 import { removeUnused } from '../lib/images.js'
+import { listCustomers } from '../lib/customers.js'
+import { byOfferStatus, byOfferType, byPayment, byRating, byStatus, byStock, has, oneOf, sendList, yesNo } from '../lib/lists.js'
 import { listPlans } from '../lib/sites.js'
 import { optionLabel, optionsInclude, parseDetails, parseOptions, saveProduct } from '../lib/variants.js'
 import { bool, date, email, image, imageList, integer, money, text } from '../lib/validate.js'
@@ -118,15 +120,20 @@ router.get(
     const seesOrders = allows(req, 'orders.read')
     const range = parsePeriod(req.query, 'week')
     const plan = await getEffectivePlan(storeId)
-    const [products, totalOrders, revenue, otherCurrencyOrders, ratings, traffic, sales] = await Promise.all([
+    const isLow = { storeId, quantity: { lte: prisma.product.fields.lowStockThreshold } }
+    const [totalProducts, lowStock, low, totalOrders, revenue, otherCurrencyOrders, ratings, traffic, sales] = await Promise.all([
+      prisma.product.count({ where: { storeId } }),
+      prisma.product.count({ where: isLow }),
       prisma.product.findMany({
-        where: { storeId },
+        where: isLow,
         select: { id: true, name: true, quantity: true, lowStockThreshold: true, published: true },
         orderBy: { quantity: 'asc' },
+        take: 10,
       }),
       prisma.order.count({ where: { storeId } }),
       prisma.order.aggregate({ where: inCurrency(req), _sum: { total: true } }),
       prisma.order.count({ where: inOtherCurrency(req) }),
+      // The newest, for a storefront from before the reviews table had pages.
       prisma.rating.findMany({
         where: { product: { storeId } },
         include: {
@@ -134,24 +141,25 @@ router.get(
           product: { select: { id: true, name: true, category: true } },
         },
         orderBy: { createdAt: 'desc' },
+        take: 20,
       }),
       seesOrders ? storeTraffic(storeId, range) : null,
       seesOrders && plan.salesReports ? compareSales({ storeId }, range, req.store.currency) : null,
     ])
     // Revenue is for the owner only, like every other money total.
     const hideMoney = (figures) => (owner ? figures : { ...figures, revenue: null, otherCurrencyOrders: null })
-    const low = products.filter((p) => p.quantity <= p.lowStockThreshold)
 
     res.json({
-      totalProducts: seesProducts ? products.length : null,
+      totalProducts: seesProducts ? totalProducts : null,
       totalOrders: seesOrders ? totalOrders : null,
       traffic: traffic && { ...range.label, days: range.days, ...traffic },
       period: sales && { ...hideMoney(sales), previous: hideMoney(sales.previous) },
       totalEarnings: owner ? roundMoney(revenue._sum.total, req.store.currency.decimalPlaces) : null,
       otherCurrencyOrders: owner ? otherCurrencyOrders : null,
       currency: req.store.currency,
-      lowStock: seesProducts ? low.length : null,
-      // Naming the products is the plan's inventory alert; the count is for everyone.
+      lowStock: seesProducts ? lowStock : null,
+      // Naming the products is the plan's inventory alert; the count is for everyone. The
+      // ones with the least stock.
       lowStockProducts: plan.inventoryAlerts && seesProducts ? low : [],
       features: {
         inventoryAlerts: plan.inventoryAlerts,
@@ -280,13 +288,36 @@ router.get(
   }),
 )
 
+const byProduct = {
+  created: (dir) => ({ createdAt: dir }),
+  name: (dir) => ({ name: dir }),
+  category: (dir) => ({ category: dir }),
+  sku: (dir) => ({ sku: { sort: dir, nulls: 'last' } }),
+  mrp: (dir) => ({ mrp: dir }),
+  price: (dir) => ({ price: dir }),
+  quantity: (dir) => ({ quantity: dir }),
+  lowStockThreshold: (dir) => ({ lowStockThreshold: dir }),
+}
+
 const listProducts = asyncHandler(async (req, res) => {
-  const products = await prisma.product.findMany({
-    where: { storeId: req.store.id },
-    include: optionsInclude,
-    orderBy: { createdAt: 'desc' },
+  const where = { storeId: req.store.id }
+  // Only what a list to choose from needs.
+  if (req.query.names) {
+    return res.json(await prisma.product.findMany({ where, select: { id: true, name: true }, orderBy: { name: 'asc' } }))
+  }
+  await sendList(req, res, {
+    model: 'product',
+    args: { include: optionsInclude },
+    where,
+    search: (q) => ['name', 'category', 'description', 'sku'].map((column) => ({ [column]: has(q) })),
+    filters: { stock: byStock, category: (category) => ({ category }), published: yesNo({ published: true }, { published: false }) },
+    sorts: byProduct,
+    sort: ['created', 'desc'],
+    map: (products) => products.map((product) => serializeVendorProduct(product, req.store.currency)),
+    extra: async () => ({
+      categories: (await prisma.product.findMany({ where, distinct: ['category'], select: { category: true }, orderBy: { category: 'asc' } })).map((row) => row.category),
+    }),
   })
-  res.json(products.map((product) => serializeVendorProduct(product, req.store.currency)))
 })
 router.get('/products', can('products.read'), listProducts)
 router.get('/inventory', can('inventory.read'), listProducts)
@@ -328,52 +359,94 @@ router.patch(
   }),
 )
 
-// One product with its sales and stock history. Low stock is on the product for every
-// plan; lowStockAlert is the plan's inventory alert. Sales name customers, so they need
-// orders.read and are null without it.
+const saleSelect = {
+  id: true,
+  quantity: true,
+  price: true,
+  color: true,
+  size: true,
+  order: { select: { id: true, createdAt: true, status: true, user: { select: { name: true } }, ...orderCurrencySelect } },
+}
+const serializeSale = ({ id, quantity, price, color, size, order }) => ({
+  id,
+  orderId: order.id,
+  createdAt: order.createdAt,
+  customer: order.user.name,
+  variant: optionLabel(color, size),
+  quantity,
+  price,
+  currency: serializeOrder(order).currency,
+  status: order.status,
+})
+const movementSelect = { id: true, type: true, change: true, quantityAfter: true, variant: true, orderId: true, createdAt: true }
+
+// One product. Low stock is on the product for every plan; lowStockAlert is the plan's
+// inventory alert. unitsSold needs orders.read and is null without it.
+// Its sales and stock history have pages of their own below. Without ?brief= they are all in
+// the answer, for a storefront from before those pages.
 router.get(
   '/inventory/:id',
   can('inventory.read'),
   asyncHandler(async (req, res) => {
     const { id } = await findOwned('product', req, 'Product')
-    const product = await prisma.product.findUniqueOrThrow({ where: { id }, include: optionsInclude })
-    const storeId = req.store.id
-    const [items, movements, plan] = await Promise.all([
-      prisma.orderItem.findMany({
-        where: { productId: product.id, order: { storeId } },
-        select: {
-          id: true,
-          quantity: true,
-          price: true,
-          color: true,
-          size: true,
-          order: { select: { id: true, createdAt: true, status: true, user: { select: { name: true } }, ...orderCurrencySelect } },
-        },
-        orderBy: { order: { createdAt: 'desc' } },
-      }),
-      prisma.stockMovement.findMany({
-        where: { productId: product.id, product: { storeId } },
-        select: { id: true, type: true, change: true, quantityAfter: true, variant: true, orderId: true, createdAt: true },
-        orderBy: { id: 'desc' },
-      }),
-      getEffectivePlan(storeId),
+    const seesOrders = allows(req, 'orders.read')
+    const brief = Boolean(req.query.brief)
+    const sold = { productId: id, order: { storeId: req.store.id } }
+    const [product, plan, units, items, movements] = await Promise.all([
+      prisma.product.findUniqueOrThrow({ where: { id }, include: optionsInclude }),
+      getEffectivePlan(req.store.id),
+      prisma.orderItem.aggregate({ where: { ...sold, order: { ...sold.order, status: { not: 'CANCELLED' } } }, _sum: { quantity: true } }),
+      !brief && seesOrders ? prisma.orderItem.findMany({ where: sold, select: saleSelect, orderBy: { order: { createdAt: 'desc' } } }) : null,
+      !brief ? prisma.stockMovement.findMany({ where: { productId: id }, select: movementSelect, orderBy: { id: 'desc' } }) : null,
     ])
     const serialized = serializeVendorProduct(product, req.store.currency)
     res.json({
       product: serialized,
       lowStockAlert: plan.inventoryAlerts && serialized.lowStock,
-      sales: !allows(req, 'orders.read') ? null : items.map(({ id: itemId, quantity, price, color, size, order }) => ({
-        id: itemId,
-        orderId: order.id,
-        createdAt: order.createdAt,
-        customer: order.user.name,
-        variant: optionLabel(color, size),
-        quantity,
-        price,
-        currency: serializeOrder(order).currency,
-        status: order.status,
-      })),
-      movements,
+      unitsSold: seesOrders ? units._sum.quantity ?? 0 : null,
+      ...(!brief && { sales: items?.map(serializeSale) ?? null, movements }),
+    })
+  }),
+)
+
+// Sales name customers, so they also need orders.read.
+router.get(
+  '/inventory/:id/sales',
+  can('inventory.read'),
+  can('orders.read'),
+  asyncHandler(async (req, res) => {
+    const { id } = await findOwned('product', req, 'Product')
+    const withOrder = (key) => (dir) => ({ order: { [key]: dir } })
+    const { after, before, ...query } = req.query
+    const [from, until] = [after, before].map((value) => value && date(value, 'Date'))
+    await sendList({ query }, res, {
+      model: 'orderItem',
+      args: { select: saleSelect },
+      where: { productId: id, order: { storeId: req.store.id, ...((from || until) && { createdAt: { ...(from && { gte: from }), ...(until && { lt: until }) } }) } },
+      search: (q) => [{ orderId: has(q) }, { color: has(q) }, { size: has(q) }, { order: { user: { name: has(q) } } }],
+      filters: { status: (value) => byStatus(value) && { order: byStatus(value) } },
+      sorts: { created: withOrder('createdAt'), status: withOrder('status'), customer: (dir) => ({ order: { user: { name: dir } } }), quantity: (dir) => ({ quantity: dir }), price: (dir) => ({ price: dir }) },
+      sort: ['created', 'desc'],
+      map: (items) => items.map(serializeSale),
+    })
+  }),
+)
+
+router.get(
+  '/inventory/:id/movements',
+  can('inventory.read'),
+  asyncHandler(async (req, res) => {
+    const { id } = await findOwned('product', req, 'Product')
+    await sendList(req, res, {
+      model: 'stockMovement',
+      args: { select: movementSelect },
+      where: { productId: id },
+      search: (q) => [{ orderId: has(q) }, { variant: has(q) }],
+      filters: { type: oneOf(['ADJUSTMENT', 'SALE', 'CANCEL_RESTOCK'], (type) => ({ type })) },
+      dates: 'createdAt',
+      // The ids follow the real order, also when two changes share a moment.
+      sorts: { created: () => [], change: (dir) => ({ change: dir }) },
+      sort: ['created', 'desc'],
     })
   }),
 )
@@ -435,12 +508,35 @@ router.get(
   '/orders',
   can('orders.read', 'shipping.write'),
   asyncHandler(async (req, res) => {
-    const orders = await prisma.order.findMany({
-      where: { storeId: req.store.id },
-      include: orderInclude,
-      orderBy: { createdAt: 'desc' },
+    const where = { storeId: req.store.id }
+    const seesOrders = allows(req, 'orders.read')
+    const inAddress = (q) => ['name', 'street', 'city', 'state', 'zip', 'country', 'phone'].map((column) => ({ address: { [column]: has(q) } }))
+    await sendList(req, res, {
+      model: 'order',
+      args: { include: orderInclude },
+      where,
+      // Shipping staff cannot search or sort by what orderFor() leaves out.
+      search: (q) => [
+        { id: has(q) },
+        ...inAddress(q),
+        { orderItems: { some: { product: { name: has(q) } } } },
+        ...(seesOrders ? [{ user: { name: has(q) } }, { user: { email: has(q) } }, { coupon: { path: ['code'], string_contains: q.toUpperCase() } }] : []),
+      ],
+      filters: { status: byStatus, ...(seesOrders && { payment: byPayment }) },
+      dates: 'createdAt',
+      sorts: {
+        created: (dir) => ({ createdAt: dir }),
+        status: (dir) => ({ status: dir }),
+        name: (dir) => ({ address: { name: dir } }),
+        ...(seesOrders && { total: (dir) => ({ total: dir }), customer: (dir) => ({ user: { name: dir } }), payment: (dir) => ({ paymentMethod: dir }) }),
+      },
+      sort: ['created', 'desc'],
+      map: (orders) => orders.map((order) => orderFor(req, order)),
+      // How many orders have each status, whatever the filters.
+      extra: async () => ({
+        counts: Object.fromEntries((await prisma.order.groupBy({ by: ['status'], where, _count: true })).map((row) => [row.status, row._count])),
+      }),
     })
-    res.json(orders.map((order) => orderFor(req, order)))
   }),
 )
 
@@ -487,32 +583,7 @@ router.get(
   '/customers',
   can('customers.read'),
   asyncHandler(async (req, res) => {
-    const storeId = req.store.id
-    const [users, orders, spend, others] = await Promise.all([
-      prisma.user.findMany({
-        where: { buyerOrders: { some: { storeId } } },
-        select: { id: true, name: true, email: true, image: true },
-      }),
-      prisma.order.groupBy({ by: ['userId'], where: { storeId }, _count: true, _max: { createdAt: true } }),
-      prisma.order.groupBy({ by: ['userId'], where: inCurrency(req), _sum: { total: true } }),
-      prisma.order.groupBy({ by: ['userId'], where: inOtherCurrency(req), _count: true }),
-    ])
-    const ordersOf = new Map(orders.map((row) => [row.userId, row]))
-    const spentBy = new Map(spend.map((row) => [row.userId, row._sum.total]))
-    const othersBy = new Map(others.map((row) => [row.userId, row._count]))
-
-    res.json(
-      users
-        .map((user) => ({
-          ...user,
-          orders: ordersOf.get(user.id)?._count || 0,
-          lastOrderAt: ordersOf.get(user.id)?._max.createdAt || null,
-          spent: roundMoney(spentBy.get(user.id), req.store.currency.decimalPlaces),
-          currency: req.store.currency,
-          otherCurrencyOrders: othersBy.get(user.id) || 0,
-        }))
-        .sort((a, b) => b.lastOrderAt - a.lastOrderAt),
-    )
+    res.json(await listCustomers(req.query, { storeId: req.store.id, currency: req.store.currency, sort: ['lastOrder', 'desc'] }))
   }),
 )
 
@@ -546,19 +617,31 @@ const reviewSelect = {
   reply: true,
   repliedAt: true,
   user: { select: { name: true, image: true } },
-  product: { select: { id: true, name: true, images: true } },
+  product: { select: { id: true, name: true, images: true, category: true } },
 }
 
 router.get(
   '/reviews',
   can('reviews.read'),
   asyncHandler(async (req, res) => {
-    const reviews = await prisma.rating.findMany({
-      where: { product: { storeId: req.store.id } },
-      select: reviewSelect,
-      orderBy: { createdAt: 'desc' },
+    const where = { product: { storeId: req.store.id } }
+    await sendList(req, res, {
+      model: 'rating',
+      args: { select: reviewSelect },
+      where,
+      search: (q) => [{ review: has(q) }, { product: { name: has(q) } }, { user: { name: has(q) } }],
+      filters: { rating: byRating, reply: yesNo({ reply: { not: null } }, { reply: null }), product: (productId) => ({ productId }) },
+      dates: 'createdAt',
+      sorts: { created: (dir) => ({ createdAt: dir }), rating: (dir) => ({ rating: dir }), product: (dir) => ({ product: { name: dir } }), customer: (dir) => ({ user: { name: dir } }) },
+      sort: ['created', 'desc'],
+      extra: async () => {
+        const [all, products] = await Promise.all([
+          prisma.rating.aggregate({ where, _avg: { rating: true }, _count: true }),
+          prisma.product.findMany({ where: { storeId: req.store.id, rating: { some: {} } }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+        ])
+        return { average: all._avg.rating, reviews: all._count, products }
+      },
     })
-    res.json(reviews)
   }),
 )
 
@@ -590,35 +673,53 @@ router.get(
   ownerOnly,
   asyncHandler(async (req, res) => {
     const range = hasPeriod(req.query) ? parsePeriod(req.query) : null
-    const rows = await prisma.order.findMany({
-      where: { storeId: req.store.id, status: { not: 'CANCELLED' }, ...(range && { createdAt: during(range) }) },
-      select: {
-        id: true,
-        createdAt: true,
-        status: true,
-        paymentMethod: true,
-        subtotal: true,
-        offerDiscount: true,
-        couponDiscount: true,
-        total: true,
-        ...orderCurrencySelect,
-      },
-      orderBy: { createdAt: 'desc' },
-    })
     const { currency } = req.store
-    const orders = rows.map(serializeOrder)
-    const counted = orders.filter((order) => order.currency.code === currency.code)
-    const sum = (list) => roundMoney(list.reduce((n, order) => n + order.total, 0), currency.decimalPlaces)
-    const delivered = counted.filter((order) => order.status === 'DELIVERED')
-    res.json({
-      ...range?.label,
-      currency,
-      otherCurrencyOrders: orders.length - counted.length,
-      total: sum(counted),
-      delivered: sum(delivered),
-      inProgress: sum(counted.filter((order) => order.status !== 'DELIVERED')),
-      deliveredOrders: delivered.length,
-      orders,
+    const where = { storeId: req.store.id, status: { not: 'CANCELLED' }, ...(range && { createdAt: during(range) }) }
+    const totals = async () => {
+      const groups = await prisma.order.groupBy({ by: ['status', 'currencyCode'], where, _count: true, _sum: { total: true } })
+      const counted = groups.filter((group) => group.currencyCode === currency.code)
+      const [delivered, rest] = [true, false].map((done) => counted.filter((group) => (group.status === 'DELIVERED') === done))
+      const sum = (list) => roundMoney(list.reduce((n, group) => n + group._sum.total, 0), currency.decimalPlaces)
+      const count = (list) => list.reduce((n, group) => n + group._count, 0)
+      return {
+        ...range?.label,
+        currency,
+        otherCurrencyOrders: count(groups) - count(counted),
+        total: sum(counted),
+        delivered: sum(delivered),
+        inProgress: sum(rest),
+        deliveredOrders: count(delivered),
+      }
+    }
+    await sendList(req, res, {
+      model: 'order',
+      args: {
+        select: {
+          id: true,
+          createdAt: true,
+          status: true,
+          paymentMethod: true,
+          subtotal: true,
+          offerDiscount: true,
+          couponDiscount: true,
+          total: true,
+          ...orderCurrencySelect,
+        },
+      },
+      where,
+      search: (q) => [{ id: has(q) }],
+      filters: { status: byStatus, payment: byPayment },
+      sorts: {
+        created: (dir) => ({ createdAt: dir }),
+        subtotal: (dir) => ({ subtotal: dir }),
+        total: (dir) => ({ total: dir }),
+        status: (dir) => ({ status: dir }),
+        payment: (dir) => ({ paymentMethod: dir }),
+      },
+      sort: ['created', 'desc'],
+      map: (orders) => orders.map(serializeOrder),
+      extra: async () => ({ totals: await totals() }),
+      all: async (orders) => ({ ...(await totals()), orders }),
     })
   }),
 )
@@ -672,12 +773,21 @@ router.get(
   '/offers',
   ownerOnly,
   asyncHandler(async (req, res) => {
-    const offers = await prisma.offer.findMany({
+    await sendList(req, res, {
+      model: 'offer',
+      args: { include: offerInclude },
       where: { storeId: req.store.id },
-      include: offerInclude,
-      orderBy: { createdAt: 'desc' },
+      search: (q) => [{ name: has(q) }, { product: { name: has(q) } }],
+      filters: { status: byOfferStatus, type: byOfferType, scope: (value) => ({ store: { productId: null }, product: { productId: { not: null } } })[value] },
+      sorts: {
+        created: (dir) => ({ createdAt: dir }),
+        name: (dir) => ({ name: dir }),
+        ends: (dir) => ({ endsAt: dir }),
+        used: (dir) => ({ usedCount: dir }),
+      },
+      sort: ['created', 'desc'],
+      map: (offers) => offers.map((offer) => serializeOffer(offer, req.store.currency)),
     })
-    res.json(offers.map((offer) => serializeOffer(offer, req.store.currency)))
   }),
 )
 

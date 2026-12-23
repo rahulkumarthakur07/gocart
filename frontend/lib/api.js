@@ -14,6 +14,15 @@ export async function fetchApiHealth() {
     return { ok: res.ok, status: res.status, data }
 }
 
+// Called after something is saved, so that what is on the screen can load again.
+const listeners = new Set()
+export function onChange(listener) {
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+}
+// These change nothing that a page has loaded.
+const QUIET = /^\/api\/(cart|visits|uploads)\b/
+
 export async function api(path, { method = 'GET', body, token } = {}) {
     const authToken = token ?? (typeof window !== 'undefined' ? localStorage.getItem('gocart_token') : null)
 
@@ -33,5 +42,6 @@ export async function api(path, { method = 'GET', body, token } = {}) {
         error.data = data
         throw error
     }
+    if (method !== 'GET' && !QUIET.test(path)) listeners.forEach((listener) => listener())
     return data
 }

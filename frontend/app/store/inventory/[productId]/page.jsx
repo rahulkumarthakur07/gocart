@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Link from "@/components/Link"
 import { useParams } from "next/navigation"
 import { ArrowLeftIcon, BellIcon, PackageIcon, PencilIcon, PrinterIcon, ShoppingBagIcon, TriangleAlertIcon } from "lucide-react"
@@ -13,6 +13,9 @@ import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import { api } from "@/lib/api"
 import { getStoredUser } from "@/lib/auth-client"
+import { dateFilter, statusFilter } from "@/lib/filters"
+import { useList } from "@/lib/list"
+import { useLoaded } from "@/lib/loaded"
 import { formatMoney } from "@/lib/money"
 import { can } from "@/lib/permissions"
 import { printOrder } from "@/lib/print-order"
@@ -20,18 +23,18 @@ import { stockRows } from "@/components/store/StockFields"
 import toast from "react-hot-toast"
 
 const salesColumns = [
-    { label: 'Date' },
+    { label: 'Date', sort: 'created', desc: true },
     { label: 'Order ID' },
-    { label: 'Customer' },
-    { label: 'Quantity' },
-    { label: 'Price' },
-    { label: 'Status' },
+    { label: 'Customer', sort: 'customer' },
+    { label: 'Quantity', sort: 'quantity', desc: true },
+    { label: 'Price', sort: 'price', desc: true },
+    { label: 'Status', sort: 'status' },
     { label: 'Action' },
 ]
 const stockColumns = [
-    { label: 'Date' },
+    { label: 'Date', sort: 'created', desc: true },
     { label: 'Type' },
-    { label: 'Change' },
+    { label: 'Change', sort: 'change' },
     { label: 'Stock after' },
     { label: 'Order ID' },
     { label: 'Action' },
@@ -42,38 +45,26 @@ const movementLabels = {
     CANCEL_RESTOCK: 'Cancelled order',
 }
 
-const orderStatuses = ['ORDER_PLACED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED']
-const statusLabel = (status) => status.charAt(0) + status.slice(1).replaceAll('_', ' ').toLowerCase()
-const dateFilter = { label: 'Date', date: (row) => row.createdAt }
-const salesFilters = [
-    { label: 'Any status', options: orderStatuses.map((status) => ({ label: statusLabel(status), test: (sale) => sale.status === status })) },
-    dateFilter,
-]
-const stockFilters = [
-    { label: 'Any type', options: Object.entries(movementLabels).map(([type, label]) => ({ label, test: (movement) => movement.type === type })) },
-    dateFilter,
-]
+const salesFilters = [statusFilter, dateFilter]
+const stockFilters = [{ name: 'type', label: 'Any type', options: Object.entries(movementLabels).map(([value, label]) => ({ value, label })) }, dateFilter]
 
 const formatDate = (value) => new Date(value).toLocaleString()
 
 export default function StoreInventoryProduct() {
 
     const { productId } = useParams()
-    const [data, setData] = useState(null)
-    const [failed, setFailed] = useState('')
+    const path = `/api/vendor/inventory/${productId}`
+    const { data, failed } = useLoaded(`${path}?brief=1`)
+    const seesOrders = can('orders.read')
+    const sales = useList(seesOrders && `${path}/sales`, { sort: 'created', dir: 'desc' }, { inAddress: false })
+    const movements = useList(`${path}/movements`, { sort: 'created', dir: 'desc' }, { inAddress: false })
 
     const [editing, setEditing] = useState(false)
-
-    const load = () => api(`/api/vendor/inventory/${productId}`).then(setData).catch((error) => setFailed(error.message))
-
-    useEffect(() => { load() }, [productId])
 
     if (failed) return <p className="py-20 text-center text-slate-400">{failed}</p>
     if (!data) return <Loading />
 
-    const { product, lowStockAlert, sales, movements } = data
-    // sales is null for staff who may not see orders.
-    const unitsSold = sales?.reduce((sum, sale) => sale.status === 'CANCELLED' ? sum : sum + sale.quantity, 0)
+    const { product, lowStockAlert, unitsSold } = data
 
     const canEdit = can('inventory.write')
     const adjustStock = canEdit && { label: 'Adjust stock', icon: PencilIcon, onClick: () => setEditing(true) }
@@ -86,7 +77,7 @@ export default function StoreInventoryProduct() {
         }
     }
     // The summary has prices, so it is for people who may see orders.
-    const printSale = (orderId) => Boolean(orderId && sales) && { label: 'Print order', icon: PrinterIcon, onClick: () => print(orderId) }
+    const printSale = (orderId) => Boolean(orderId && seesOrders) && { label: 'Print order', icon: PrinterIcon, onClick: () => print(orderId) }
 
     return (
         <div className="flex flex-col gap-6 text-slate-500">
@@ -137,18 +128,17 @@ export default function StoreInventoryProduct() {
             <StatCards cards={[
                 { title: 'Current Stock', value: product.quantity, icon: PackageIcon },
                 { title: 'Low Stock Level', value: product.lowStockThreshold, icon: BellIcon },
-                ...(sales ? [{ title: 'Units Sold', value: unitsSold, icon: ShoppingBagIcon }] : []),
+                ...(seesOrders ? [{ title: 'Units Sold', value: unitsSold, icon: ShoppingBagIcon }] : []),
             ]} />
 
-            {sales && <section>
+            {seesOrders && <section>
                 <h2 className="mb-3 text-base font-medium text-slate-800">Sales history</h2>
                 <TableCard
-                    items={sales}
-                    noun={sales.length === 1 ? 'order' : 'orders'}
+                    list={sales}
+                    noun={sales.data?.total === 1 ? 'order' : 'orders'}
                     columns={salesColumns}
                     empty="No sales found"
                     filters={salesFilters}
-                    searchText={(sale) => [sale.orderId, sale.customer, sale.variant, sale.status.replaceAll('_', ' ')].join(' ')}
                     renderRow={(sale) => (
                         <tr key={sale.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                             <td className="whitespace-nowrap px-4 py-3">{formatDate(sale.createdAt)}</td>
@@ -166,12 +156,11 @@ export default function StoreInventoryProduct() {
             <section>
                 <h2 className="mb-3 text-base font-medium text-slate-800">Stock history</h2>
                 <TableCard
-                    items={movements}
-                    noun={movements.length === 1 ? 'change' : 'changes'}
+                    list={movements}
+                    noun={movements.data?.total === 1 ? 'change' : 'changes'}
                     columns={stockColumns}
                     empty="No stock changes recorded yet"
                     filters={stockFilters}
-                    searchText={(movement) => [movementLabels[movement.type], movement.variant, movement.orderId].join(' ')}
                     renderRow={(movement) => (
                         <tr key={movement.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                             <td className="whitespace-nowrap px-4 py-3">{formatDate(movement.createdAt)}</td>
@@ -185,7 +174,7 @@ export default function StoreInventoryProduct() {
                 />
             </section>
 
-            {editing && <InventoryDrawer product={product} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load() }} />}
+            {editing && <InventoryDrawer product={product} onClose={() => setEditing(false)} onSaved={() => setEditing(false)} />}
         </div>
     )
 }

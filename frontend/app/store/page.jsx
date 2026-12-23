@@ -7,30 +7,31 @@ import StatCards from "@/components/dashboard/StatCards"
 import { getStoredUser } from "@/lib/auth-client"
 import { formatMoney } from "@/lib/money"
 import { can, isStaff } from "@/lib/permissions"
-import { rangeQuery, useLoaded, useRange } from "@/lib/range"
+import { useList } from "@/lib/list"
+import { useLoaded } from "@/lib/loaded"
+import { rangeQuery, useRange } from "@/lib/range"
 import { salesCards } from "@/lib/sales-cards"
-import DashboardPagination, { paginate } from "@/components/dashboard/DashboardPagination"
+import DashboardPagination from "@/components/dashboard/DashboardPagination"
 import Loading from "@/components/Loading"
 import { CircleDollarSignIcon, EyeIcon, PackageIcon, PercentIcon, ShoppingBasketIcon, StarIcon, TagsIcon, UsersIcon } from "lucide-react"
 import Link from "@/components/Link"
 import { useNavigate } from "@/lib/navigation"
-import { useState } from "react"
 
 export default function Dashboard() {
 
     const navigate = useNavigate()
 
-    const [page, setPage] = useState(1)
     const [range, setRange] = useRange('week')
     const query = range && rangeQuery(range)
     const { data: dashboardData, fresh, failed } = useLoaded(query && `/api/vendor/dashboard?${query}`)
     const { data: report, fresh: reportFresh, failed: reportFailed } = useLoaded(query && dashboardData?.features.salesReports && `/api/vendor/reports?${query}`)
 
+    const { data: reviews, choose } = useList(can('reviews.read') && '/api/vendor/reviews', { sort: 'created', dir: 'desc', pageSize: '5' }, { inAddress: false })
+
     if (!dashboardData) return failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />
 
     const { lowStockProducts } = dashboardData
-    const { ratings, traffic, period, currency } = dashboardData
-    const paged = paginate(ratings || [], page, 5)
+    const { traffic, period, currency } = dashboardData
     const owner = !isStaff(getStoredUser())
     // The API sends null for what this staff member may not see.
     const cards = [
@@ -104,9 +105,9 @@ export default function Dashboard() {
                 </div>
             )}
 
-            {ratings && <div className="mt-6 overflow-hidden rounded-xl border border-slate-100">
+            {reviews && <div className="mt-6 overflow-hidden rounded-xl border border-slate-100">
                 <div className="border-b border-slate-100 px-4 py-3">
-                    <h2 className="text-sm font-medium text-slate-800">Total Reviews ({ratings.length})</h2>
+                    <h2 className="text-sm font-medium text-slate-800">Total Reviews ({reviews.total})</h2>
                 </div>
                 <div className="overflow-x-auto">
                     <table className="min-w-full text-sm">
@@ -120,8 +121,8 @@ export default function Dashboard() {
                             </tr>
                         </thead>
                         <tbody>
-                            {!paged.items.length && <tr><td colSpan={5} className="px-4 py-12 text-center text-slate-400">No reviews yet</td></tr>}
-                            {paged.items.map((review) => (
+                            {!reviews.items.length && <tr><td colSpan={5} className="px-4 py-12 text-center text-slate-400">No reviews yet</td></tr>}
+                            {reviews.items.map((review) => (
                                 <tr key={review.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                                     <td className="px-4 py-3">
                                         <div className="flex items-center gap-3">
@@ -154,7 +155,7 @@ export default function Dashboard() {
                         </tbody>
                     </table>
                 </div>
-                <DashboardPagination page={paged.page} pageCount={paged.pageCount} onPage={setPage} />
+                <DashboardPagination page={reviews.page} pageCount={reviews.pageCount} onPage={(page) => choose({ page: String(page) })} />
             </div>}
         </div>
     )

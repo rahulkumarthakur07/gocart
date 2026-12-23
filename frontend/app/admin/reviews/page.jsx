@@ -1,37 +1,30 @@
 'use client'
-import { useEffect, useState } from "react"
-import { toast } from "react-hot-toast"
 import Avatar from "@/components/Avatar"
-import Loading from "@/components/Loading"
 import ProductImage from "@/components/ProductImage"
 import Rating from "@/components/Rating"
 import TableCard from "@/components/dashboard/TableCard"
-import { api } from "@/lib/api"
+import { dateFilter, ratingFilter } from "@/lib/filters"
+import { useList } from "@/lib/list"
 
 const columns = [
-    { label: 'Product' },
-    { label: 'Review' },
-    { label: 'Customer', className: 'hidden md:table-cell' },
-    { label: 'Date', className: 'hidden md:table-cell' },
+    { label: 'Product', sort: 'product' },
+    { label: 'Review', sort: 'rating', desc: true },
+    { label: 'Customer', sort: 'customer', className: 'hidden md:table-cell' },
+    { label: 'Date', sort: 'created', desc: true, className: 'hidden md:table-cell' },
 ]
+const filters = [ratingFilter, dateFilter]
 
 export default function AdminReviews() {
 
-    const [reviews, setReviews] = useState(null)
-
-    useEffect(() => {
-        api('/api/admin/reviews').then(setReviews).catch((error) => { toast.error(error.message); setReviews([]) })
-    }, [])
-
-    if (!reviews) return <Loading />
+    const list = useList('/api/admin/reviews', { sort: 'created', dir: 'desc' })
 
     return (
         <TableCard
-            items={reviews}
+            list={list}
             noun="reviews"
             columns={columns}
+            filters={filters}
             empty="No reviews yet"
-            searchText={(review) => [review.product.name, review.product.store.name, review.user.name, review.user.email, review.review].join(' ')}
             renderRow={(review) => (
                 <tr key={review.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                     <td className="px-4 py-3">

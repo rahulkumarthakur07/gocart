@@ -46,7 +46,7 @@ import { categoriesOf } from "@/lib/categories"
                         ))}
                     </nav>
                 )}
-                {status === 'loading' || status === 'idle' ? <Loading /> : !filteredProducts.length && (
+                {!products.length && (status === 'loading' || status === 'idle') ? <Loading /> : !filteredProducts.length && (
                     <p className="my-32 text-center text-2xl sm:text-4xl font-semibold text-slate-400">{status === 'failed' ? 'Could not load products' : 'No products found'}</p>
                 )}
                 <div className="grid grid-cols-2 sm:flex flex-wrap gap-6 xl:gap-12 mx-auto mb-32">

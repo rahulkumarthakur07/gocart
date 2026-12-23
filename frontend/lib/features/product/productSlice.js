@@ -1,7 +1,7 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import { api } from '@/lib/api'
 
-export const fetchProducts = createAsyncThunk('product/fetch', () => api('/api/products'))
+export const fetchProducts = createAsyncThunk('product/fetch', () => api('/api/products?brief=1'))
 
 const productSlice = createSlice({
     name: 'product',
@@ -10,20 +10,25 @@ const productSlice = createSlice({
         // idle | loading | ready | failed
         status: 'idle',
     },
-    reducers: {},
+    reducers: {
+        // Prices or stock changed: StoreSync loads the list again on the next page that shows it.
+        productsChanged: (state) => { state.status = 'idle' },
+    },
     extraReducers: (builder) => {
         builder
             .addCase(fetchProducts.pending, (state) => {
-                if (state.status !== 'ready') state.status = 'loading'
+                state.status = 'loading'
             })
             .addCase(fetchProducts.fulfilled, (state, action) => {
                 state.list = action.payload
                 state.status = 'ready'
             })
             .addCase(fetchProducts.rejected, (state) => {
-                if (state.status !== 'ready') state.status = 'failed'
+                state.status = 'failed'
             })
     }
 })
+
+export const { productsChanged } = productSlice.actions
 
 export default productSlice.reducer

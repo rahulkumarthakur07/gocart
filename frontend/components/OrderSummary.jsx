@@ -7,7 +7,7 @@ import { useNavigate } from '@/lib/navigation';
 import { api } from '@/lib/api';
 import { getToken } from '@/lib/auth-client';
 import { clearCart } from '@/lib/features/cart/cartSlice';
-import { fetchProducts } from '@/lib/features/product/productSlice';
+import { productsChanged } from '@/lib/features/product/productSlice';
 import { formatMoney } from '@/lib/money';
 
 // The classes of the marketplace. A themed store passes its own, with `address` for the form.
@@ -69,7 +69,7 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/
             });
             toast.success(storeCount > 1 ? `Order placed with ${storeCount} stores` : 'Order placed', { id: pending });
             dispatch(clearCart());
-            dispatch(fetchProducts());
+            dispatch(productsChanged());
             // The cart is empty now: "back" skips it.
             navigate('/orders', { replace: true });
         } catch (error) {

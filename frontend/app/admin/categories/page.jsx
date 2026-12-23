@@ -1,35 +1,29 @@
 'use client'
-import { useEffect, useState } from "react"
-import { toast } from "react-hot-toast"
+import { useState } from "react"
 import Loading from "@/components/Loading"
 import TableCard from "@/components/dashboard/TableCard"
 import { api } from "@/lib/api"
+import { useLoaded } from "@/lib/loaded"
 import { notify } from "@/lib/notify"
 
 const field = "w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
-const columns = [{ label: 'Category' }, { label: 'Products' }, { label: 'Action' }]
-const byName = (a, b) => a.name.localeCompare(b.name)
+const columns = [{ label: 'Category', sort: (category) => category.name }, { label: 'Products', sort: (category) => category.products, desc: true }, { label: 'Action' }]
+const filters = [{ label: 'Used or not', options: [{ label: 'With products', test: (category) => category.products > 0 }, { label: 'Without products', test: (category) => !category.products }] }]
 
 export default function AdminCategories() {
 
-    const [categories, setCategories] = useState(null)
+    const { data: categories, failed } = useLoaded('/api/admin/categories')
     const [name, setName] = useState('')
     // The category being renamed: { id, name }, or null.
     const [editing, setEditing] = useState(null)
     const [saving, setSaving] = useState(false)
-
-    useEffect(() => {
-        api('/api/admin/categories').then(setCategories).catch((error) => { toast.error(error.message); setCategories([]) })
-    }, [])
 
     const addCategory = async (e) => {
         e.preventDefault()
         setSaving(true)
         const saved = await notify(api('/api/admin/categories', { method: 'POST', body: { name } }), 'Adding category...', 'Category added')
         setSaving(false)
-        if (!saved) return
-        setCategories((current) => [...current, saved])
-        setName('')
+        if (saved) setName('')
     }
 
     const renameCategory = async (e) => {
@@ -37,18 +31,15 @@ export default function AdminCategories() {
         setSaving(true)
         const saved = await notify(api(`/api/admin/categories/${editing.id}`, { method: 'PATCH', body: { name: editing.name } }), 'Saving category...', 'Category saved')
         setSaving(false)
-        if (!saved) return
-        setCategories((current) => current.map((category) => category.id === saved.id ? saved : category))
-        setEditing(null)
+        if (saved) setEditing(null)
     }
 
     const deleteCategory = async (category) => {
         if (!confirm(`Delete ${category.name}?`)) return
-        const done = await notify(api(`/api/admin/categories/${category.id}`, { method: 'DELETE' }), 'Deleting category...', 'Category deleted')
-        if (done) setCategories((current) => current.filter((item) => item.id !== category.id))
+        await notify(api(`/api/admin/categories/${category.id}`, { method: 'DELETE' }), 'Deleting category...', 'Category deleted')
     }
 
-    if (!categories) return <Loading />
+    if (!categories) return failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />
 
     return (
         <div className="text-sm text-slate-500">
@@ -62,9 +53,10 @@ export default function AdminCategories() {
             </form>
 
             <TableCard
-                items={[...categories].sort(byName)}
+                items={categories}
                 noun="categories"
                 columns={columns}
+                filters={filters}
                 empty="No categories yet"
                 searchText={(category) => category.name}
                 renderRow={(category) => editing?.id === category.id ? (

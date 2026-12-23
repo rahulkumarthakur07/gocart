@@ -1,11 +1,14 @@
 'use client'
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
-const DashboardPagination = ({ page, pageCount, onPage }) => {
-    const pages = Array.from({ length: pageCount }, (_, index) => index + 1)
+// The first and last page, and those around the current one. A 0 is a gap: 1 … 4 5 6 … 100.
+export const pageNumbers = (page, count) => Array.from({ length: count }, (_, index) => index + 1)
+    .filter((number) => number === 1 || number === count || Math.abs(number - page) <= 1 || (page === 1 && number === 3))
+    .flatMap((number, index, all) => index && number - all[index - 1] > 1 ? [0, number] : [number])
 
+const DashboardPagination = ({ page, pageCount, onPage }) => {
     return (
-        <div className="flex flex-wrap items-center justify-end gap-1 border-t border-slate-100 px-4 py-3 text-sm text-slate-500">
+        <nav aria-label="Pages" className="flex flex-wrap items-center justify-end gap-1 border-t border-slate-100 px-4 py-3 text-sm text-slate-500">
             <button
                 type="button"
                 onClick={() => onPage(page - 1)}
@@ -14,16 +17,18 @@ const DashboardPagination = ({ page, pageCount, onPage }) => {
             >
                 <ChevronLeft size={16} /> Previous
             </button>
-            {pages.map((item) => (
+            {pageNumbers(page, pageCount).map((item, index) => item ? (
                 <button
-                    key={item}
+                    key={index}
                     type="button"
                     onClick={() => onPage(item)}
+                    aria-label={`Page ${item}`}
+                    aria-current={item === page ? 'page' : undefined}
                     className={`min-w-8 rounded-md px-2.5 py-1 ${item === page ? 'bg-slate-100 font-medium text-slate-800' : 'hover:bg-slate-50'}`}
                 >
                     {item}
                 </button>
-            ))}
+            ) : <span key={index} aria-hidden="true" className="px-1">…</span>)}
             <button
                 type="button"
                 onClick={() => onPage(page + 1)}
@@ -32,7 +37,7 @@ const DashboardPagination = ({ page, pageCount, onPage }) => {
             >
                 Next <ChevronRight size={16} />
             </button>
-        </div>
+        </nav>
     )
 }
 

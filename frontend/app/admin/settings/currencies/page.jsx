@@ -13,15 +13,16 @@ import { notify } from "@/lib/notify"
 const field = "mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400 disabled:bg-slate-50 disabled:text-slate-400"
 const rowButton = "whitespace-nowrap rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200"
 const columns = [
-    { label: 'Code' },
-    { label: 'Name', className: 'hidden md:table-cell' },
+    { label: 'Code', sort: (currency) => currency.code },
+    { label: 'Name', className: 'hidden md:table-cell', sort: (currency) => currency.name },
     { label: 'Symbol' },
     { label: 'Decimals', className: 'hidden md:table-cell' },
-    { label: 'Stores', className: 'hidden md:table-cell' },
+    { label: 'Stores', className: 'hidden md:table-cell', sort: (currency) => currency.stores, desc: true },
     { label: 'Default', className: 'hidden md:table-cell' },
     { label: 'Status' },
     { label: 'Action' },
 ]
+const filters = [{ label: 'Any status', options: [{ label: 'Active', test: (currency) => currency.isActive }, { label: 'Inactive', test: (currency) => !currency.isActive }] }]
 const newCurrency = { code: '', name: '', symbol: '', decimalPlaces: 2, locale: 'en-US', isActive: true, isDefault: false }
 const isUsed = (currency) => currency.stores > 0 || currency.orders > 0
 
@@ -115,6 +116,7 @@ export default function AdminCurrencies() {
                 items={currencies}
                 noun="currencies"
                 columns={columns}
+                filters={filters}
                 empty="No currencies yet"
                 searchText={(currency) => [currency.code, currency.name, currency.symbol].join(' ')}
                 renderRow={(currency) => (

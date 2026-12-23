@@ -8,7 +8,7 @@ import { useImageCropper } from "@/components/ImageCropper"
 import Loading from "@/components/Loading"
 import { api } from "@/lib/api"
 import { fetchCurrentUser } from "@/lib/auth-client"
-import { fetchProducts } from "@/lib/features/product/productSlice"
+import { productsChanged } from "@/lib/features/product/productSlice"
 import { thumbUrl } from "@/lib/images"
 import { notify } from "@/lib/notify"
 import { uploadImage } from "@/lib/upload"
@@ -53,7 +53,7 @@ export default function StoreSettings() {
         setStore(saved)
         setLogoFile(null)
         // The shop pages keep the product list in memory, with its prices.
-        if (switching) dispatch(fetchProducts())
+        if (switching) dispatch(productsChanged())
         // Updates the name and logo in the sidebar
         await fetchCurrentUser().catch(() => {})
         window.dispatchEvent(new Event('gocart-auth'))

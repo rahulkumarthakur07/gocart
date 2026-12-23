@@ -1,39 +1,31 @@
 'use client'
-import { useEffect, useState } from "react"
 import Link from "@/components/Link"
 import { EyeOffIcon, SquarePenIcon, Trash2Icon, UploadIcon } from "lucide-react"
-import toast from "react-hot-toast"
 import Loading from "@/components/Loading"
 import IconButton from "@/components/dashboard/IconButton"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import TemplateThumb from "@/components/site/TemplateThumb"
 import { api } from "@/lib/api"
+import { useLoaded } from "@/lib/loaded"
 import { notify } from "@/lib/notify"
 
 const columns = [
-    { label: 'Template' },
+    { label: 'Template', sort: (template) => template.name },
     { label: 'Plans', className: 'hidden md:table-cell' },
     { label: 'Status' },
-    { label: 'Stores', className: 'hidden lg:table-cell' },
+    { label: 'Stores', sort: (template) => template.stores, desc: true, className: 'hidden lg:table-cell' },
     { label: 'Action' },
 ]
+const filters = [{ label: 'Any status', options: [{ label: 'Published', test: (template) => template.isPublished }, { label: 'Draft', test: (template) => !template.isPublished }] }]
 
 export default function AdminTemplates() {
 
-    const [data, setData] = useState(null)
+    const { data, failed } = useLoaded('/api/admin/templates')
 
-    useEffect(() => {
-        api('/api/admin/templates').then(setData).catch((error) => { toast.error(error.message); setData({ templates: [], plans: [] }) })
-    }, [])
+    if (!data) return failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />
 
-    if (!data) return <Loading />
-
-    const setTemplates = (change) => setData((current) => ({ ...current, templates: change(current.templates) }))
-    const send = async (template, action, loading, success) => {
-        const saved = await notify(api(`/api/admin/templates/${template.id}/${action}`, { method: 'POST' }), loading, success)
-        if (saved) setTemplates((list) => list.map((item) => item.id === saved.id ? saved : item))
-    }
+    const send = (template, action, loading, success) => notify(api(`/api/admin/templates/${template.id}/${action}`, { method: 'POST' }), loading, success)
     const publish = (template) => {
         if (confirm(`Publish ${template.name}? Vendors on its plans can choose it. Stores that already use it keep their page until they update it themselves.`)) send(template, 'publish', 'Publishing...', 'Template published')
     }
@@ -42,8 +34,7 @@ export default function AdminTemplates() {
     }
     const remove = async (template) => {
         if (!confirm(`Delete ${template.name}?`)) return
-        const done = await notify(api(`/api/admin/templates/${template.id}`, { method: 'DELETE' }), 'Deleting template...', 'Template deleted')
-        if (done) setTemplates((list) => list.filter((item) => item.id !== template.id))
+        await notify(api(`/api/admin/templates/${template.id}`, { method: 'DELETE' }), 'Deleting template...', 'Template deleted')
     }
 
     return (
@@ -51,6 +42,7 @@ export default function AdminTemplates() {
             items={data.templates}
             noun={data.templates.length === 1 ? 'template' : 'templates'}
             columns={columns}
+            filters={filters}
             empty="No templates yet"
             searchText={(template) => `${template.name} ${template.description}`}
             action={<Link href="/admin/templates/new" className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Create template</Link>}

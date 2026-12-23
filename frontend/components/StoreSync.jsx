@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef } from "react"
+import { usePathname } from "next/navigation"
 import { useDispatch, useSelector } from "react-redux"
 import { api } from "@/lib/api"
 import { clearSession, getToken } from "@/lib/auth-client"
@@ -30,6 +31,12 @@ export default function StoreSync() {
     const saved = useRef('')
     const saving = useRef(Promise.resolve())
     const loadingFor = useRef(undefined)
+    const pathname = usePathname()
+    const productStatus = useSelector(state => state.product.status)
+    // The homepage and the shop show the whole catalogue. No other page needs it.
+    const showsProducts = pathname === '/' || pathname === '/shop'
+    // Dashboards have no cart.
+    const isDashboard = /^\/(store|admin)(\/|$)/.test(pathname)
 
     // Declared before the loader so it cannot save the empty initial cart.
     useEffect(() => {
@@ -48,8 +55,15 @@ export default function StoreSync() {
     }, [cartItems])
 
     useEffect(() => {
-        dispatch(fetchProducts())
         dispatch(fetchCurrencies())
+    }, [dispatch])
+
+    useEffect(() => {
+        if (showsProducts && productStatus === 'idle') dispatch(fetchProducts())
+    }, [dispatch, showsProducts, productStatus])
+
+    useEffect(() => {
+        if (isDashboard) return
 
         const load = async () => {
             const token = getToken()
@@ -103,7 +117,7 @@ export default function StoreSync() {
             window.removeEventListener('gocart-auth', load)
             window.removeEventListener('storage', load)
         }
-    }, [dispatch])
+    }, [dispatch, isDashboard])
 
     return null
 }

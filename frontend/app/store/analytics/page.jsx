@@ -10,7 +10,8 @@ import StatCards from "@/components/dashboard/StatCards"
 import { getStoredUser } from "@/lib/auth-client"
 import { formatMoney } from "@/lib/money"
 import { isStaff } from "@/lib/permissions"
-import { rangeQuery, useLoaded, useRange } from "@/lib/range"
+import { useLoaded } from "@/lib/loaded"
+import { rangeQuery, useRange } from "@/lib/range"
 
 const card = "rounded-xl border border-slate-100 p-5"
 

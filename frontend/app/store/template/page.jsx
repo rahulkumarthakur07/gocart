@@ -18,13 +18,14 @@ import { notify } from "@/lib/notify"
 import { favoritesOf, mergePage, openQuestions } from "@/lib/site"
 
 const columns = [
-    { label: 'Version' },
+    { label: 'Version', sort: (version) => version.number, desc: true },
     { label: 'Published' },
-    { label: 'By', className: 'hidden md:table-cell' },
-    { label: 'Template', className: 'hidden sm:table-cell' },
+    { label: 'By', className: 'hidden md:table-cell', sort: (version) => version.publishedBy },
+    { label: 'Template', className: 'hidden sm:table-cell', sort: (version) => version.templateName },
     { label: 'Note', className: 'hidden lg:table-cell' },
     { label: 'Action' },
 ]
+const filters = [{ label: 'Date', date: (version) => version.createdAt }]
 const black = "rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800"
 const gray = "rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200"
 const warning = "rounded-lg bg-amber-50 px-3 py-2 text-amber-600"
@@ -146,6 +147,7 @@ export default function StoreTemplate() {
                     items={versions}
                     noun={versions.length === 1 ? 'version' : 'versions'}
                     columns={columns}
+                    filters={filters}
                     empty="Nothing published yet"
                     searchText={(version) => [version.number, version.templateName, version.publishedBy, version.note].join(' ')}
                     renderRow={(version) => (

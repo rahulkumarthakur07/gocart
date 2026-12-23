@@ -1,76 +1,65 @@
 'use client'
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { format } from "date-fns"
 import { PauseIcon, PencilIcon, PlayIcon, Trash2Icon } from "lucide-react"
-import { toast } from "react-hot-toast"
-import Loading from "@/components/Loading"
 import OfferDrawer from "@/components/store/OfferDrawer"
 import IconButton from "@/components/dashboard/IconButton"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import { api } from "@/lib/api"
+import { offerFilters } from "@/lib/filters"
+import { useList } from "@/lib/list"
+import { useLoaded } from "@/lib/loaded"
 import { offerLabel } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { offerStatus } from "@/lib/offers"
 
 const columns = [
-    { label: 'Offer' },
+    { label: 'Offer', sort: 'name' },
     { label: 'Discount' },
     { label: 'Applies to', className: 'hidden md:table-cell' },
-    { label: 'Dates', className: 'hidden lg:table-cell' },
-    { label: 'Used', className: 'hidden md:table-cell' },
+    { label: 'Dates', sort: 'ends', className: 'hidden lg:table-cell' },
+    { label: 'Used', sort: 'used', desc: true, className: 'hidden md:table-cell' },
     { label: 'Status' },
     { label: 'Action' },
+]
+const filters = [
+    ...offerFilters,
+    { name: 'scope', label: 'Applies to anything', options: [{ value: 'store', label: 'Whole store' }, { value: 'product', label: 'One product' }] },
 ]
 const day = (date) => format(date, 'yyyy-MM-dd')
 
 export default function StoreOffers() {
 
-    const [offers, setOffers] = useState(null)
-    const [products, setProducts] = useState([])
-    const [currency, setCurrency] = useState(null)
+    const list = useList('/api/vendor/offers', { sort: 'created', dir: 'desc' })
     // The offer in the sidebar: one of the list, 'new', or null.
     const [open, setOpen] = useState(null)
 
-    useEffect(() => {
-        Promise.all([api('/api/vendor/offers'), api('/api/vendor/products'), api('/api/vendor/currency')])
-            .then(([offerList, productList, storeCurrency]) => { setOffers(offerList); setProducts(productList); setCurrency(storeCurrency) })
-            .catch((error) => { toast.error(error.message); setOffers([]) })
-    }, [])
-
-    const replace = (saved) => setOffers((current) => current.map((item) => item.id === saved.id ? saved : item))
-
-    const onSaved = (saved) => {
-        if (open === 'new') setOffers((current) => [saved, ...current])
-        else replace(saved)
-        setOpen(null)
-    }
+    // The sidebar needs these; the list does not.
+    const { data: products } = useLoaded(open && '/api/vendor/products?names=1')
+    const { data: currency } = useLoaded(open && '/api/vendor/currency')
 
     const toggleActive = async (offer) => {
-        const saved = await notify(
+        await notify(
             api(`/api/vendor/offers/${offer.id}`, { method: 'PATCH', body: { isActive: !offer.isActive } }),
             'Updating data...', offer.isActive ? 'Offer paused' : 'Offer resumed',
         )
-        if (saved) replace(saved)
     }
 
     const deleteOffer = async (offer) => {
         if (!confirm(`Delete ${offer.name}?`)) return
-        const done = await notify(api(`/api/vendor/offers/${offer.id}`, { method: 'DELETE' }), 'Deleting offer...', 'Offer deleted')
-        if (done) setOffers((current) => current.filter((item) => item.id !== offer.id))
+        await notify(api(`/api/vendor/offers/${offer.id}`, { method: 'DELETE' }), 'Deleting offer...', 'Offer deleted')
     }
-
-    if (!offers) return <Loading />
 
     return (
         <>
             <TableCard
-                items={offers}
+                list={list}
+                filters={filters}
                 noun="offers"
                 columns={columns}
                 empty="No offers yet"
                 action={<button onClick={() => setOpen('new')} className="whitespace-nowrap rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Add Offer</button>}
-                searchText={(offer) => [offer.name, offer.product?.name || 'whole store'].join(' ')}
                 renderRow={(offer) => (
                     <tr key={offer.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                         <td className="px-4 py-3 font-medium text-slate-800">{offer.name}</td>
@@ -89,7 +78,7 @@ export default function StoreOffers() {
                     </tr>
                 )}
             />
-            {open && <OfferDrawer offer={open === 'new' ? null : open} products={products} currency={currency} onClose={() => setOpen(null)} onSaved={onSaved} />}
+            {open && <OfferDrawer offer={open === 'new' ? null : open} products={products || []} currency={currency} onClose={() => setOpen(null)} onSaved={() => setOpen(null)} />}
         </>
     )
 }

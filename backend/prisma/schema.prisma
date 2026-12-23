@@ -142,6 +142,7 @@ model Product {
 
   @@unique([storeId, sku])
   @@index([category])
+  @@index([storeId, createdAt])
 }
 
 /// A color of a product, with its own images.
@@ -207,6 +208,10 @@ model Order {
   user    User    @relation("BuyerRelation", fields: [userId], references: [id])
   store   Store   @relation(fields: [storeId], references: [id])
   address Address @relation(fields: [addressId], references: [id])
+
+  @@index([storeId, createdAt])
+  @@index([userId])
+  @@index([createdAt])
 }
 
 model OrderItem {
@@ -271,6 +276,7 @@ model Rating {
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@unique([userId, productId, orderId])
+  @@index([productId])
 }
 
 model Address {
@@ -288,6 +294,8 @@ model Address {
 
   Order Order[]
   user  User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Coupon {

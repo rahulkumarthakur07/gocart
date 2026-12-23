@@ -1,10 +1,10 @@
 'use client'
-import { useEffect, useState } from "react"
+import { Fragment, useEffect, useState } from "react"
 import Loading from "../Loading"
 import Link from "@/components/Link"
 import { ArrowRightIcon, ChartNoAxesColumnIcon, CircleDollarSignIcon, CircleUserIcon, CreditCardIcon, HomeIcon, LayoutListIcon, LayoutTemplateIcon, PackageIcon, PlugIcon, SquarePenIcon, StarIcon, StoreIcon, TagIcon, TruckIcon, UserCogIcon, UsersIcon } from "lucide-react"
 import DashboardShell, { isActive } from "../dashboard/DashboardShell"
-import { fetchCurrentUser, getStoredUser, loginPath } from "@/lib/auth-client"
+import { fetchCurrentUser, getStoredUser, getToken, loginPath } from "@/lib/auth-client"
 import { isStaff, permissionNames } from "@/lib/permissions"
 import { usePathname, useRouter } from "next/navigation"
 
@@ -34,6 +34,8 @@ const staffLinks = (staff) => [
     profileLink,
 ]
 
+const isOpen = (store) => store?.status === 'approved' && store.isActive
+
 const blockedMessage = (store) => {
     if (!store) return 'You do not have a store yet'
     if (store.status === 'pending') return 'Your store is waiting for admin approval'
@@ -51,12 +53,23 @@ const StoreLayout = ({ children }) => {
     // The signed-in user, when they work here without owning the store.
     const [staffUser, setStaffUser] = useState(null)
 
+    const show = (user) => {
+        setStoreInfo(isStaff(user) ? user.staff.store : user.store)
+        setStaffUser(isStaff(user) ? user : null)
+    }
+
     const fetchIsSeller = async () => {
+        // Starts with what is known from the last page, so the dashboard does not wait for
+        // this check. The API checks every request by itself.
+        const known = getToken() && getStoredUser()
+        if (isOpen(known?.store || known?.staff?.store)) {
+            show(known)
+            setLoading(false)
+        }
         try {
             const user = await fetchCurrentUser()
             if (!user) return router.replace(loginPath())
-            setStoreInfo(isStaff(user) ? user.staff.store : user.store)
-            setStaffUser(isStaff(user) ? user : null)
+            show(user)
         } catch {
             setFailed(true)
         }
@@ -78,7 +91,7 @@ const StoreLayout = ({ children }) => {
 
     return loading ? (
         <Loading />
-    ) : storeInfo?.status === 'approved' && storeInfo.isActive ? (
+    ) : isOpen(storeInfo) ? (
         <DashboardShell
             badge={staffUser ? "Staff" : "com"}
             links={links}
@@ -88,7 +101,8 @@ const StoreLayout = ({ children }) => {
                 image: storeInfo?.logo,
             }}
         >
-            {allowed ? children : <p className="py-20 text-center text-slate-400">You do not have access to this page</p>}
+            {/* Permissions that changed since the last visit: the page starts again with them. */}
+            {allowed ? <Fragment key={String(staffUser?.staff.permissions)}>{children}</Fragment> : <p className="py-20 text-center text-slate-400">You do not have access to this page</p>}
         </DashboardShell>
     ) : (
         <div className="min-h-screen flex flex-col items-center justify-center text-center px-6">

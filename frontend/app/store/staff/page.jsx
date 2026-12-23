@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Link from "@/components/Link"
 import { PencilIcon, Trash2Icon } from "lucide-react"
 import { toast } from "react-hot-toast"
@@ -10,51 +10,42 @@ import IconButton from "@/components/dashboard/IconButton"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import { api } from "@/lib/api"
+import { useLoaded } from "@/lib/loaded"
 import { notify } from "@/lib/notify"
 import { permissionNames, roleNames } from "@/lib/permissions"
 
 const columns = [
-    { label: 'Person' },
-    { label: 'Role' },
+    { label: 'Person', sort: (member) => member.user?.name || member.email },
+    { label: 'Role', sort: (member) => roleNames[member.role] || 'Custom' },
     { label: 'Can', className: 'hidden lg:table-cell' },
     { label: 'Status', className: 'hidden md:table-cell' },
     { label: 'Action' },
 ]
+const filters = [
+    { label: 'Any role', options: [...Object.entries(roleNames).map(([role, label]) => ({ label, test: (member) => member.role === role })), { label: 'Custom', test: (member) => !member.role }] },
+    { label: 'Any status', options: [{ label: 'Active', test: (member) => Boolean(member.joinedAt) }, { label: 'Invited', test: (member) => !member.joinedAt }] },
+]
 
 export default function StoreStaff() {
 
-    const [data, setData] = useState(null)
-    const [failed, setFailed] = useState('')
+    const { data, failed } = useLoaded('/api/vendor/staff')
     // The person in the sidebar: a member, 'new', or null.
     const [open, setOpen] = useState(null)
-
-    useEffect(() => {
-        api('/api/vendor/staff')
-            .then(setData)
-            .catch((error) => setFailed(error.message))
-    }, [])
 
     if (failed) return <p className="py-20 text-center text-slate-400">{failed}</p>
     if (!data) return <Loading />
 
     const { members, maxStaff, permissions, roles } = data
     const full = members.length >= maxStaff
-    const setMembers = (change) => setData((current) => ({ ...current, members: change(current.members) }))
 
     const onSaved = (saved) => {
-        if (open === 'new') {
-            setMembers((current) => [...current, saved])
-            if (!saved.emailSent) toast('No email was sent. Share the invite link with them.', { duration: 6000 })
-        } else {
-            setMembers((current) => current.map((member) => member.id === saved.id ? saved : member))
-        }
+        if (open === 'new' && !saved.emailSent) toast('No email was sent. Share the invite link with them.', { duration: 6000 })
         setOpen(null)
     }
 
     const remove = async (member) => {
         if (!confirm(member.joinedAt ? `Remove ${member.user.name}? They lose access straight away.` : `Cancel the invite for ${member.email}?`)) return
-        const done = await notify(api(`/api/vendor/staff/${member.id}`, { method: 'DELETE' }), 'Removing...', member.joinedAt ? 'Staff member removed' : 'Invite cancelled')
-        if (done) setMembers((current) => current.filter((item) => item.id !== member.id))
+        await notify(api(`/api/vendor/staff/${member.id}`, { method: 'DELETE' }), 'Removing...', member.joinedAt ? 'Staff member removed' : 'Invite cancelled')
     }
 
     const copyLink = async () => {
@@ -84,6 +75,7 @@ export default function StoreStaff() {
                 items={members}
                 noun="people"
                 columns={columns}
+                filters={filters}
                 empty="No staff yet"
                 action={<button disabled={full} onClick={() => setOpen('new')} className="whitespace-nowrap rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400">Create staff</button>}
                 searchText={(member) => [member.user?.name, member.email, roleNames[member.role]].join(' ')}

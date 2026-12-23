@@ -35,9 +35,9 @@ const toneOf = (status) => {
 }
 
 const requestColumns = [
-    { label: 'Store' },
-    { label: 'Integration' },
-    { label: 'Plan', className: 'hidden md:table-cell' },
+    { label: 'Store', sort: (row) => row.store.name },
+    { label: 'Integration', sort: (row) => row.name },
+    { label: 'Plan', className: 'hidden md:table-cell', sort: (row) => row.plan?.name },
     { label: 'Action' },
 ]
 
@@ -111,6 +111,7 @@ const IntegrationsBoard = ({ marketplace = false }) => {
                         items={data.requests || []}
                         noun="requests"
                         columns={requestColumns}
+                        filters={[{ label: 'Any integration', options: [...new Set((data.requests || []).map((row) => row.name))].map((name) => ({ label: name, test: (row) => row.name === name })) }]}
                         searchText={(row) => `${row.store.name} ${row.name} ${row.plan?.name || ''}`}
                         empty="No integration requests"
                         renderRow={(row) => (

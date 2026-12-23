@@ -4,7 +4,7 @@ export const isStaff = (user) => Boolean(user?.staff && !user.store)
 
 // Whether the signed-in user may do this in the store. Owners may do everything. This only
 // decides what to show: the API checks every request itself. Use it on pages inside
-// StoreLayout, which refreshes the stored user before it shows them.
+// StoreLayout, which refreshes the stored user and starts the page again if this changed.
 export function can(...permissions) {
     const user = getStoredUser()
     return !isStaff(user) || permissions.some((name) => user.staff.permissions.includes(name))

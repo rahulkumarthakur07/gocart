@@ -1,41 +1,34 @@
 'use client'
-import { useEffect, useState } from "react"
-import { toast } from "react-hot-toast"
 import Avatar from "@/components/Avatar"
-import Loading from "@/components/Loading"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
-import { api } from "@/lib/api"
+import { dateFilter, paymentFilter, statusFilter } from "@/lib/filters"
+import { useList } from "@/lib/list"
 import { formatMoney } from "@/lib/money"
 
 const columns = [
-    { label: 'Customer' },
+    { label: 'Customer', sort: 'customer' },
     { label: 'Order ID', className: 'hidden lg:table-cell' },
-    { label: 'Store' },
+    { label: 'Store', sort: 'store' },
     { label: 'Items', className: 'hidden md:table-cell' },
-    { label: 'Total' },
-    { label: 'Payment', className: 'hidden lg:table-cell' },
-    { label: 'Status' },
-    { label: 'Date', className: 'hidden md:table-cell' },
+    { label: 'Total', sort: 'total', desc: true },
+    { label: 'Payment', sort: 'payment', className: 'hidden lg:table-cell' },
+    { label: 'Status', sort: 'status' },
+    { label: 'Date', sort: 'created', desc: true, className: 'hidden md:table-cell' },
 ]
+const filters = [statusFilter, paymentFilter, dateFilter]
 
 export default function AdminOrders() {
 
-    const [orders, setOrders] = useState(null)
-
-    useEffect(() => {
-        api('/api/admin/orders').then(setOrders).catch((error) => { toast.error(error.message); setOrders([]) })
-    }, [])
-
-    if (!orders) return <Loading />
+    const list = useList('/api/admin/orders', { sort: 'created', dir: 'desc' })
 
     return (
         <TableCard
-            items={orders}
+            list={list}
             noun="orders"
             columns={columns}
+            filters={filters}
             empty="No orders yet"
-            searchText={(order) => [order.id, order.user.name, order.user.email, order.store.name, order.paymentMethod, order.status.replaceAll('_', ' ')].join(' ')}
             renderRow={(order) => (
                 <tr key={order.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                     <td className="px-4 py-3">

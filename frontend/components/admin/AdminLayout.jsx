@@ -4,7 +4,7 @@ import Loading from "../Loading"
 import Link from "@/components/Link"
 import { ArrowRightIcon, CreditCardIcon, HomeIcon, LayoutListIcon, LayoutTemplateIcon, PlugIcon, SettingsIcon, ShoppingBasketIcon, StarIcon, StoreIcon, TagsIcon, TicketPercentIcon, UsersIcon } from "lucide-react"
 import DashboardShell from "../dashboard/DashboardShell"
-import { fetchCurrentUser, loginPath } from "@/lib/auth-client"
+import { fetchCurrentUser, getStoredUser, getToken, loginPath } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
 
 const adminLinks = [
@@ -29,6 +29,12 @@ const AdminLayout = ({ children }) => {
     const [loading, setLoading] = useState(true)
 
     const fetchIsAdmin = async () => {
+        // Starts with what is known from the last page, like StoreLayout.
+        const known = getToken() && getStoredUser()
+        if (known?.role === 'ADMIN') {
+            setUser(known)
+            setLoading(false)
+        }
         try {
             const current = await fetchCurrentUser()
             if (!current) return router.replace(loginPath())

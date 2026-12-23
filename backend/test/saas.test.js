@@ -441,6 +441,9 @@ const STAFF_ACCESS = {
   'DELETE /products/:id': ['products.write'],
   'GET /inventory': ['inventory.read'],
   'GET /inventory/:id': ['inventory.read'],
+  // These name customers, so inventory.read alone is not enough either.
+  'GET /inventory/:id/sales': [],
+  'GET /inventory/:id/movements': ['inventory.read'],
   'PATCH /inventory/:id': ['inventory.write'],
   'GET /orders': ['orders.read', 'shipping.write'],
   'GET /orders/:id': ['orders.read', 'shipping.write'],
@@ -498,6 +501,126 @@ test('every vendor route checks staff permissions', async () => {
   }
   await prisma.staffMember.update({ where: { id: member.id }, data: { permissions: ROLE_PERMISSIONS.ORDERS } })
   assert.equal((await call('GET', '/api/admin/stores', { token: staff })).status, 403)
+})
+
+test('the brief catalogue has the same products and prices, without what a card does not show', async () => {
+  const [full, brief] = [(await call('GET', '/api/products')).data, (await call('GET', '/api/products?brief=1')).data]
+  const card = ({ id, name, price, basePrice, offer, inStock, category, images, rating }) =>
+    ({ id, name, price, basePrice, offer, inStock, category, images, rating: rating.map((r) => r.rating).sort() })
+  assert.deepEqual(brief.map(card), full.map(card))
+  for (const key of ['description', 'details', 'variants', 'colors', 'sku']) assert.ok(!(key in brief[0]), key)
+})
+
+test('dashboard lists answer one page at a time, searched, filtered and sorted by the server', async () => {
+  const get = async (path, token = happy) => {
+    const { status, data } = await call('GET', `/api/${path}`, { token })
+    assert.equal(status, 200, `${path}: ${JSON.stringify(data)}`)
+    return data
+  }
+  const store = await prisma.store.findUnique({ where: { username: 'happyshop' } })
+  await prisma.product.createMany({
+    data: Array.from({ length: 23 }, (_, index) => ({
+      name: `Paged ${String(index).padStart(2, '0')}`, description: 'd', mrp: 10, price: 5, images: [], category: lamp.category,
+      storeId: store.id, quantity: index % 3 ? 50 : 0, published: index !== 1,
+    })),
+  })
+
+  // Every row is on exactly one page, and a page past the end is the last one.
+  const pages = [1, 2, 3].map((page) => get(`vendor/products?q=PAGED&sort=name&dir=asc&page=${page}`))
+  const [first, , last] = await Promise.all(pages)
+  assert.deepEqual([first.total, first.pageCount, first.items.length, last.items.length], [23, 3, 10, 3])
+  assert.ok(first.categories.includes(lamp.category))
+  const names = (await Promise.all(pages)).flatMap((page) => page.items.map((item) => item.name))
+  assert.deepEqual(names, [...new Set(names)].sort())
+  assert.equal((await get('vendor/products?q=paged&page=99')).page, 3)
+  assert.equal((await get('vendor/products?q=paged&page=x&pageSize=9999')).items.length, 23)
+  assert.equal((await get('vendor/products?q=paged&stock=out&page=1')).total, 8)
+  assert.equal((await get('vendor/products?q=paged&stock=in&published=no&page=1')).total, 1)
+  assert.equal((await get('vendor/products?q=nothing-like-this&page=1')).total, 0)
+  assert.equal((await get('vendor/products?names=1')).length, await prisma.product.count({ where: { storeId: store.id } }))
+
+  // Low stock follows each product's own level.
+  const all = await get('vendor/inventory')
+  for (const [stock, test] of [['low', (p) => p.quantity > 0 && p.quantity <= p.lowStockThreshold], ['in', (p) => p.quantity > p.lowStockThreshold]]) {
+    assert.equal((await get(`vendor/inventory?stock=${stock}&page=1`)).total, all.filter(test).length, stock)
+  }
+
+  // Each list has the same rows with and without pages, stays in its own store, and takes
+  // every sort. An unknown sort or filter is ignored.
+  const lists = {
+    'vendor/products': ['name', 'category', 'sku', 'mrp', 'price', 'quantity', 'lowStockThreshold'],
+    'vendor/orders': ['total', 'customer', 'name', 'payment', 'status'],
+    'vendor/customers': ['name', 'orders', 'spent', 'lastOrder'],
+    'vendor/reviews': ['rating', 'product', 'customer'],
+    'vendor/earnings': ['subtotal', 'total', 'status', 'payment'],
+    'vendor/offers': ['name', 'ends', 'used'],
+    [`vendor/inventory/${lamp.id}/sales`]: ['status', 'customer', 'quantity', 'price'],
+    [`vendor/inventory/${lamp.id}/movements`]: ['change'],
+    'admin/stores': ['name', 'owner', 'plan'],
+    'admin/stores/pending': ['name'],
+    'admin/customers': ['name', 'orders', 'spent', 'lastOrder'],
+    'admin/products': ['name', 'store', 'category', 'price', 'quantity'],
+    'admin/orders': ['customer', 'store', 'total', 'payment', 'status'],
+    'admin/reviews': ['rating', 'product', 'customer'],
+    'admin/coupons': ['code', 'discount', 'expires'],
+    'admin/subscriptions': ['name', 'plan', 'products', 'ends', 'request'],
+    'admin/offers': ['name', 'store', 'used'],
+  }
+  for (const [path, sorts] of Object.entries(lists)) {
+    const token = path.startsWith('admin') ? admin : happy
+    const data = await get(path, token)
+    const everything = Array.isArray(data) ? data : data.orders || data.stores
+    for (const sort of ['created', 'x; DROP', ...sorts]) {
+      const found = []
+      for (let page = 1, count = 1; page <= count; page++) {
+        const part = await get(`${path}?page=${page}&pageSize=20&dir=desc&nope=1&sort=${encodeURIComponent(sort)}`, token)
+        assert.deepEqual([part.page, part.total], [page, everything.length], `${path} ${sort}`)
+        found.push(...part.items)
+        count = part.pageCount
+      }
+      const key = (row) => String(row.id ?? row.code)
+      assert.deepEqual(found.map(key).sort(), everything.map(key).sort(), `${path} by ${sort}`)
+    }
+  }
+
+  // Filters agree with the rows they show.
+  const orders = await get('vendor/orders')
+  const placed = await get('vendor/orders?status=ORDER_PLACED,PROCESSING&page=1&pageSize=50')
+  assert.equal(placed.total, orders.filter((o) => ['ORDER_PLACED', 'PROCESSING'].includes(o.status)).length)
+  assert.equal(Object.values(placed.counts).reduce((a, b) => a + b, 0), orders.length)
+  assert.equal((await get('vendor/orders?after=2001-01-01T00:00:00Z&before=2002-01-01T00:00:00Z&page=1')).total, 0)
+  assert.equal((await get('vendor/orders?after=2001-01-01T00:00:00Z&page=1')).total, orders.length)
+  const { orders: list, ...totals } = await get('vendor/earnings')
+  assert.deepEqual((await get('vendor/earnings?status=DELIVERED&page=1')).totals, totals)
+  const reviews = await get('vendor/reviews')
+  const five = await get('vendor/reviews?rating=5&page=1')
+  assert.deepEqual([five.total, five.reviews], [reviews.filter((r) => r.rating === 5).length, reviews.length])
+  const buyers = await get('vendor/customers')
+  const average = buyers.reduce((sum, c) => sum + c.spent, 0) / buyers.length
+  assert.equal((await get('vendor/customers?show=high&page=1')).total, buyers.filter((c) => c.spent > average).length)
+  assert.equal((await get('vendor/customers?show=repeat&page=1')).total, buyers.filter((c) => c.orders > 1).length)
+  const offers = await get('admin/offers', admin)
+  assert.equal((await get('admin/offers?status=active&page=1', admin)).total, offers.filter((o) => o.isLive).length)
+  assert.equal((await get('admin/offers?review=yes&page=1', admin)).total, offers.filter((o) => o.needsReview).length)
+  const live = (await get('admin/products', admin)).filter((p) => p.isLive).length
+  assert.equal((await get('admin/products?status=live&page=1', admin)).total, live)
+
+  const detail = await get(`vendor/inventory/${lamp.id}`)
+  const brief = await get(`vendor/inventory/${lamp.id}?brief=1`)
+  assert.deepEqual([brief.sales, brief.movements, brief.unitsSold], [undefined, undefined, detail.sales.reduce((n, s) => (s.status === 'CANCELLED' ? n : n + s.quantity), 0)])
+  assert.equal((await call('GET', `/api/vendor/inventory/${headphones.id}/movements`, { token: happy })).status, 404)
+  assert.equal((await call('GET', `/api/vendor/inventory/${headphones.id}/sales`, { token: happy })).status, 404)
+
+  // Staff who only ship cannot find an order by the account behind it, nor sort by its total.
+  const { id } = await prisma.staffMember.findFirst({ where: { email: 'staff@gocart.local' } })
+  const staff = await login('staff@gocart.local', 'Staff123!')
+  await prisma.staffMember.update({ where: { id }, data: { permissions: ['shipping.write'] } })
+  assert.equal((await get('vendor/orders?q=customer%40gocart&page=1', staff)).total, 0)
+  const [byTotal, byDate] = [await get('vendor/orders?sort=total&dir=asc&page=1', staff), await get('vendor/orders?page=1', staff)]
+  assert.deepEqual(byTotal, byDate)
+  assert.deepEqual(Object.keys(byDate.items[0]).sort(), ['address', 'createdAt', 'id', 'orderItems', 'status'])
+  await prisma.staffMember.update({ where: { id }, data: { permissions: ROLE_PERMISSIONS.ORDERS } })
+  await prisma.product.deleteMany({ where: { name: { startsWith: 'Paged ' } } })
 })
 
 test('staff see and change only what their permissions cover, in their own store', async () => {

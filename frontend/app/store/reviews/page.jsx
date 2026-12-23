@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { MessageSquareIcon, StarIcon } from "lucide-react"
 import Avatar from "@/components/Avatar"
 import Loading from "@/components/Loading"
@@ -8,30 +8,27 @@ import Rating from "@/components/Rating"
 import StatCards from "@/components/dashboard/StatCards"
 import TableCard from "@/components/dashboard/TableCard"
 import { api } from "@/lib/api"
+import { dateFilter, ratingFilter } from "@/lib/filters"
+import { useList } from "@/lib/list"
 import { notify } from "@/lib/notify"
 import { can } from "@/lib/permissions"
 
 const columns = [
-    { label: 'Product' },
-    { label: 'Review' },
-    { label: 'Customer', className: 'hidden md:table-cell' },
-    { label: 'Date', className: 'hidden md:table-cell' },
+    { label: 'Product', sort: 'product' },
+    { label: 'Review', sort: 'rating', desc: true },
+    { label: 'Customer', sort: 'customer', className: 'hidden md:table-cell' },
+    { label: 'Date', sort: 'created', desc: true, className: 'hidden md:table-cell' },
 ]
 
 export default function StoreReviews() {
 
-    const [reviews, setReviews] = useState(null)
-    const [failed, setFailed] = useState('')
+    const list = useList('/api/vendor/reviews', { sort: 'created', dir: 'desc' })
+    const { data, failed } = list
     // The reply being written: { id, text }, or null.
     const [draft, setDraft] = useState(null)
     const [saving, setSaving] = useState(false)
 
-    useEffect(() => {
-        api('/api/vendor/reviews').then(setReviews).catch((error) => setFailed(error.message))
-    }, [])
-
-    if (failed) return <p className="py-20 text-center text-slate-400">{failed}</p>
-    if (!reviews) return <Loading />
+    if (!data) return failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />
 
     const saveReply = async (id, reply) => {
         setSaving(true)
@@ -40,35 +37,29 @@ export default function StoreReviews() {
             'Saving reply...', reply ? 'Reply saved' : 'Reply removed',
         )
         setSaving(false)
-        if (!saved) return
-        setReviews((current) => current.map((review) => review.id === saved.id ? saved : review))
-        setDraft(null)
+        if (saved) setDraft(null)
     }
 
-    const products = [...new Map(reviews.map(({ product }) => [product.id, product.name]))]
+    const { average, reviews, products } = data
     const filters = [
-        { label: 'Any rating', options: [5, 4, 3, 2, 1].map((stars) => ({ label: stars === 1 ? '1 star' : `${stars} stars`, test: (review) => review.rating === stars })) },
-        { label: 'Any reply', options: [
-            { label: 'Not replied', test: (review) => !review.reply },
-            { label: 'Replied', test: (review) => Boolean(review.reply) },
-        ] },
-        ...(products.length > 1 ? [{ label: 'Any product', options: products.map(([id, name]) => ({ label: name, test: (review) => review.product.id === id })) }] : []),
+        ratingFilter,
+        { name: 'reply', label: 'Any reply', options: [{ value: 'no', label: 'Not replied' }, { value: 'yes', label: 'Replied' }] },
+        ...(products.length > 1 ? [{ name: 'product', label: 'Any product', options: products.map(({ id, name }) => ({ value: id, label: name })) }] : []),
+        dateFilter,
     ]
-    const average = reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
 
     return (
         <div className="flex flex-col gap-6">
             <StatCards cards={[
-                { title: 'Average Rating', value: reviews.length ? `${average.toFixed(1)} / 5` : '—', icon: StarIcon },
-                { title: 'Total Reviews', value: reviews.length, icon: MessageSquareIcon },
+                { title: 'Average Rating', value: reviews ? `${average.toFixed(1)} / 5` : '—', icon: StarIcon },
+                { title: 'Total Reviews', value: reviews, icon: MessageSquareIcon },
             ]} />
             <TableCard
-                items={reviews}
+                list={list}
                 noun="reviews"
                 columns={columns}
                 empty="No reviews yet"
                 filters={filters}
-                searchText={(review) => [review.product.name, review.user.name, review.review].join(' ')}
                 renderRow={(review) => (
                     <tr key={review.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                         <td className="px-4 py-3">

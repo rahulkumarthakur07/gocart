@@ -1,51 +1,40 @@
 'use client'
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Avatar from "@/components/Avatar"
 import CustomerDrawer from "@/components/store/CustomerDrawer"
-import Loading from "@/components/Loading"
 import TableCard from "@/components/dashboard/TableCard"
-import { api } from "@/lib/api"
+import { useList } from "@/lib/list"
 import { formatMoney } from "@/lib/money"
 
 const columns = [
-    { label: 'Customer' },
-    { label: 'Orders' },
-    { label: 'Spent' },
-    { label: 'Last order', className: 'hidden md:table-cell' },
+    { label: 'Customer', sort: 'name' },
+    { label: 'Orders', sort: 'orders', desc: true },
+    { label: 'Spent', sort: 'spent', desc: true },
+    { label: 'Last order', sort: 'lastOrder', desc: true, className: 'hidden md:table-cell' },
 ]
+const filters = [{
+    name: 'show',
+    label: 'All customers',
+    options: [
+        { value: 'recent', label: 'Ordered in the last 30 days' },
+        { value: 'repeat', label: 'Repeat customers' },
+        { value: 'high', label: 'High spend (above average)' },
+    ],
+}]
 
 export default function StoreCustomers() {
 
-    const [customers, setCustomers] = useState(null)
-    const [failed, setFailed] = useState('')
+    const list = useList('/api/vendor/customers', { sort: 'lastOrder', dir: 'desc' })
     const [open, setOpen] = useState(null)
-
-    useEffect(() => {
-        api('/api/vendor/customers').then(setCustomers).catch((error) => setFailed(error.message))
-    }, [])
-
-    if (failed) return <p className="py-20 text-center text-slate-400">{failed}</p>
-    if (!customers) return <Loading />
-
-    const average = customers.reduce((sum, customer) => sum + customer.spent, 0) / customers.length
-    const filters = [{
-        label: 'All customers',
-        options: [
-            { label: 'Ordered in the last 30 days', test: (customer) => Date.now() - new Date(customer.lastOrderAt) < 30 * 86400000 },
-            { label: 'Repeat customers', test: (customer) => customer.orders > 1 },
-            { label: 'High spend (above average)', test: (customer) => customer.spent > average },
-        ],
-    }]
 
     return (
         <>
             <TableCard
-                items={customers}
+                list={list}
                 noun="customers"
                 columns={columns}
                 empty="No customers yet"
                 filters={filters}
-                searchText={(customer) => [customer.name, customer.email].join(' ')}
                 renderRow={(customer) => (
                     <tr key={customer.id} onClick={() => setOpen(customer)} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50/70">
                         <td className="px-4 py-3">

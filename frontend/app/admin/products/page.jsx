@@ -1,24 +1,23 @@
 'use client'
-import { useEffect, useState } from "react"
 import Link from "@/components/Link"
-import { toast } from "react-hot-toast"
-import Loading from "@/components/Loading"
 import ProductImage from "@/components/ProductImage"
 import AdminTabs from "@/components/admin/AdminTabs"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
-import { api } from "@/lib/api"
+import { categoryFilter, stockFilter } from "@/lib/filters"
+import { useList } from "@/lib/list"
 import { formatMoney } from "@/lib/money"
 
 const columns = [
-    { label: 'Product' },
-    { label: 'Store' },
-    { label: 'Category', className: 'hidden md:table-cell' },
-    { label: 'Price' },
-    { label: 'Quantity', className: 'hidden md:table-cell' },
+    { label: 'Product', sort: 'name' },
+    { label: 'Store', sort: 'store' },
+    { label: 'Category', sort: 'category', className: 'hidden md:table-cell' },
+    { label: 'Price', sort: 'price' },
+    { label: 'Quantity', sort: 'quantity', className: 'hidden md:table-cell' },
     { label: 'Stock', className: 'hidden md:table-cell' },
     { label: 'Status' },
 ]
+const statusFilter = { name: 'status', label: 'Any status', options: [{ value: 'live', label: 'Live' }, { value: 'offline', label: 'Store not live' }, { value: 'unpublished', label: 'Unpublished' }] }
 
 const productStatus = (product) => {
     if (product.isLive) return 'Live'
@@ -27,23 +26,17 @@ const productStatus = (product) => {
 
 export default function AdminProducts() {
 
-    const [products, setProducts] = useState(null)
-
-    useEffect(() => {
-        api('/api/admin/products').then(setProducts).catch((error) => { toast.error(error.message); setProducts([]) })
-    }, [])
-
-    if (!products) return <Loading />
+    const list = useList('/api/admin/products', { sort: 'created', dir: 'desc' })
 
     return (
         <>
             <AdminTabs group="Products" />
             <TableCard
-                items={products}
+                list={list}
                 noun="products"
                 columns={columns}
+                filters={[statusFilter, stockFilter, categoryFilter(list.data?.categories)]}
                 empty="No products yet"
-                searchText={(product) => [product.name, product.store.name, product.category, product.sku].join(' ')}
                 renderRow={(product) => (
                     <tr key={product.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                         <td className="px-4 py-3">

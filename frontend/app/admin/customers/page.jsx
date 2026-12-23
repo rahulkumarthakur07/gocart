@@ -1,40 +1,35 @@
 'use client'
-import { useEffect, useState } from "react"
-import { toast } from "react-hot-toast"
 import Avatar from "@/components/Avatar"
-import Loading from "@/components/Loading"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
-import { api } from "@/lib/api"
 import { useDefaultCurrency } from "@/lib/features/currency/currencySlice"
+import { useList } from "@/lib/list"
 import { formatMoney } from "@/lib/money"
 
 const columns = [
-    { label: 'Customer' },
-    { label: 'Orders' },
-    { label: 'Spent' },
-    { label: 'Last order', className: 'hidden md:table-cell' },
+    { label: 'Customer', sort: 'name' },
+    { label: 'Orders', sort: 'orders', desc: true },
+    { label: 'Spent', sort: 'spent', desc: true },
+    { label: 'Last order', sort: 'lastOrder', desc: true, className: 'hidden md:table-cell' },
     { label: 'Email', className: 'hidden md:table-cell' },
+]
+const filters = [
+    { name: 'show', label: 'All customers', options: [{ value: 'ordered', label: 'Has ordered' }, { value: 'none', label: 'No orders yet' }, { value: 'recent', label: 'Ordered in the last 30 days' }, { value: 'repeat', label: 'Repeat customers' }] },
+    { name: 'verified', label: 'Any email', options: [{ value: 'yes', label: 'Verified' }, { value: 'no', label: 'Not verified' }] },
 ]
 
 export default function AdminCustomers() {
 
     const currency = useDefaultCurrency()
-    const [customers, setCustomers] = useState(null)
-
-    useEffect(() => {
-        api('/api/admin/customers').then(setCustomers).catch((error) => { toast.error(error.message); setCustomers([]) })
-    }, [])
-
-    if (!customers) return <Loading />
+    const list = useList('/api/admin/customers', { sort: 'name', dir: 'asc' })
 
     return (
         <TableCard
-            items={customers}
+            list={list}
             noun="customers"
+            filters={filters}
             columns={columns.map((column) => column.label === 'Spent' && currency ? { ...column, label: `Spent (${currency.code})` } : column)}
             empty="No customers yet"
-            searchText={(customer) => [customer.name, customer.email].join(' ')}
             renderRow={(customer) => (
                 <tr key={customer.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                     <td className="px-4 py-3">

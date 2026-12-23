@@ -1,53 +1,41 @@
 'use client'
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Link from "@/components/Link"
 import { HistoryIcon, PencilIcon } from "lucide-react"
-import { toast } from "react-hot-toast"
-import Loading from "@/components/Loading"
 import ProductImage from "@/components/ProductImage"
 import InventoryDrawer from "@/components/store/InventoryDrawer"
 import IconButton from "@/components/dashboard/IconButton"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
-import { api } from "@/lib/api"
+import { categoryFilter, stockFilter } from "@/lib/filters"
+import { useList } from "@/lib/list"
 import { can } from "@/lib/permissions"
 
 const columns = [
-    { label: 'Product' },
-    { label: 'SKU', className: 'hidden md:table-cell' },
+    { label: 'Product', sort: 'name' },
+    { label: 'SKU', sort: 'sku', className: 'hidden md:table-cell' },
     { label: 'Stock' },
-    { label: 'Quantity' },
-    { label: 'Low stock level', className: 'hidden md:table-cell' },
+    { label: 'Quantity', sort: 'quantity' },
+    { label: 'Low stock level', sort: 'lowStockThreshold', className: 'hidden md:table-cell' },
     { label: 'Action' },
 ]
+
 export default function StoreInventory() {
 
-    const [products, setProducts] = useState(null)
+    // What runs out first is on top.
+    const list = useList('/api/vendor/inventory', { sort: 'quantity', dir: 'asc' })
     const [editing, setEditing] = useState(null)
 
-    useEffect(() => {
-        api('/api/vendor/inventory')
-            .then((items) => setProducts(items.sort((a, b) => a.quantity - b.quantity)))
-            .catch((error) => { toast.error(error.message); setProducts([]) })
-    }, [])
-
-    if (!products) return <Loading />
-
     const canEdit = can('inventory.write')
-
-    const onSaved = (saved) => {
-        setProducts((current) => current.map((item) => item.id === saved.id ? saved : item))
-        setEditing(null)
-    }
 
     return (
         <>
             <TableCard
-                items={products}
+                list={list}
+                filters={[stockFilter, categoryFilter(list.data?.categories)]}
                 noun="products"
                 columns={columns}
                 empty="No products found"
-                searchText={(product) => [product.name, product.sku].join(' ')}
                 renderRow={(product) => (
                     <tr key={product.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                         <td className="px-4 py-3">
@@ -72,7 +60,7 @@ export default function StoreInventory() {
                     </tr>
                 )}
             />
-            {editing && <InventoryDrawer product={editing} onClose={() => setEditing(null)} onSaved={onSaved} />}
+            {editing && <InventoryDrawer product={editing} onClose={() => setEditing(null)} onSaved={() => setEditing(null)} />}
         </>
     )
 }

@@ -1,45 +1,39 @@
 'use client'
-import { useEffect, useState } from "react"
-import { toast } from "react-hot-toast"
 import Avatar from "@/components/Avatar"
 import Loading from "@/components/Loading"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import { api } from "@/lib/api"
+import { useList } from "@/lib/list"
 import { useDefaultCurrency } from "@/lib/features/currency/currencySlice"
 import { formatMoney } from "@/lib/money"
 import { notify } from "@/lib/notify"
 
 const columns = [
-    { label: 'Store' },
-    { label: 'Plan' },
+    { label: 'Store', sort: 'name' },
+    { label: 'Plan', sort: 'plan' },
     { label: 'Status' },
-    { label: 'Products', className: 'hidden md:table-cell' },
-    { label: 'Period ends', className: 'hidden lg:table-cell' },
-    { label: 'Request' },
+    { label: 'Products', sort: 'products', desc: true, className: 'hidden md:table-cell' },
+    { label: 'Period ends', sort: 'ends', className: 'hidden lg:table-cell' },
+    { label: 'Request', sort: 'request', desc: true },
+]
+const filters = (plans) => [
+    { name: 'plan', label: 'Any plan', options: plans.map((plan) => ({ value: plan.id, label: plan.name })) },
+    { name: 'status', label: 'Any status', options: [['active', 'Active'], ['trialing', 'Trialing'], ['past_due', 'Past due'], ['canceled', 'Canceled'], ['expired', 'Expired']].map(([value, label]) => ({ value, label })) },
+    { name: 'request', label: 'Request or not', options: [{ value: 'yes', label: 'Has a request' }, { value: 'no', label: 'No request' }] },
 ]
 const select = "rounded-lg border border-slate-200 px-2 py-1 text-xs text-slate-600"
 
 export default function AdminSubscriptions() {
 
     const currency = useDefaultCurrency()
-    const [data, setData] = useState(null)
+    // Open plan requests come first.
+    const list = useList('/api/admin/subscriptions', { sort: 'request', dir: 'desc' })
+    const { data, failed } = list
 
-    useEffect(() => {
-        api('/api/admin/subscriptions').then(setData).catch((error) => { toast.error(error.message); setData({ plans: [], stores: [] }) })
-    }, [])
+    if (!data) return failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />
 
-    if (!data) return <Loading />
-
-    const update = async (store, body, success) => {
-        const saved = await notify(api(`/api/admin/subscriptions/${store.id}`, { method: 'PATCH', body }), 'Updating plan...', success)
-        if (!saved) return
-        const { lapsed, ...subscription } = saved
-        setData((current) => ({
-            ...current,
-            stores: current.stores.map((item) => item.id === store.id ? { ...item, lapsed, subscription } : item),
-        }))
-    }
+    const update = (store, body, success) => notify(api(`/api/admin/subscriptions/${store.id}`, { method: 'PATCH', body }), 'Updating plan...', success)
 
     const changePlan = (store, planId) => {
         const plan = data.plans.find((item) => item.id === planId)
@@ -52,16 +46,16 @@ export default function AdminSubscriptions() {
                 {data.plans.map((plan) => (
                     <div key={plan.id} className="rounded-xl border border-slate-100 p-5">
                         <p className="text-sm">{plan.name} ({plan.price ? `${formatMoney(plan.price, currency)} / month` : 'Free'})</p>
-                        <b className="mt-2 block text-2xl font-semibold text-slate-800">{data.stores.filter((store) => store.subscription?.planId === plan.id).length} stores</b>
+                        <b className="mt-2 block text-2xl font-semibold text-slate-800">{plan.stores} stores</b>
                     </div>
                 ))}
             </div>
             <TableCard
-                items={[...data.stores].sort((a, b) => Boolean(b.subscription?.requestedPlan) - Boolean(a.subscription?.requestedPlan))}
+                list={list}
+                filters={filters(data.plans)}
                 noun="stores"
                 columns={columns}
                 empty="No stores found"
-                searchText={(store) => [store.name, store.username, store.subscription?.plan.name].join(' ')}
                 renderRow={(store) => {
                     const { subscription } = store
                     return (

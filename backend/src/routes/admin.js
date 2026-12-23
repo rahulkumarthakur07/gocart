@@ -4,9 +4,11 @@ import { AppError, asyncHandler, requireFields } from '../lib/http.js'
 import { requireAdmin } from '../middleware/auth.js'
 import { encryptSecret } from '../lib/secret.js'
 import { currencySelect, getDefaultCurrency, orderCurrencySelect, roundMoney, serializeOrder } from '../lib/currency.js'
-import { isLiveStore, serializeVendorProduct } from '../lib/catalog.js'
+import { isLiveStore, liveStoreWhere, serializeVendorProduct } from '../lib/catalog.js'
 import { isOfferLive } from '../lib/pricing.js'
 import { getSubscription, isLapsed, periodEndFrom, withStoreLock } from '../lib/plans.js'
+import { listCustomers } from '../lib/customers.js'
+import { byOfferStatus, byOfferType, byPayment, byRating, byStatus, byStock, has, oneOf, sendList, yesNo } from '../lib/lists.js'
 import { compareSales, daySeries, during, parsePeriod } from '../lib/analytics.js'
 import { date, money, text } from '../lib/validate.js'
 import { getSmtpRecord, parseSmtpBody, publicSmtpSettings, sendMail } from '../lib/mail.js'
@@ -72,28 +74,47 @@ router.get(
   }),
 )
 
+const storeSearch = (q) => [
+  ...['name', 'username', 'email'].map((column) => ({ [column]: has(q) })),
+  { user: { name: has(q) } },
+  { user: { email: has(q) } },
+]
+const byStore = {
+  created: (dir) => ({ createdAt: dir }),
+  name: (dir) => ({ name: dir }),
+  owner: (dir) => ({ user: { name: dir } }),
+  plan: (dir) => ({ subscription: { plan: { sortOrder: dir } } }),
+}
+const byPlan = (planId) => ({ subscription: { planId } })
+
 router.get(
   '/stores',
   asyncHandler(async (req, res) => {
-    const status = req.query.status ? String(req.query.status) : undefined
-    const stores = await prisma.store.findMany({
-      where: status ? { status } : { status: 'approved' },
-      include: storeInclude,
-      orderBy: { createdAt: 'desc' },
+    await sendList(req, res, {
+      model: 'store',
+      args: { include: storeInclude },
+      where: { status: req.query.status ? String(req.query.status) : 'approved' },
+      search: storeSearch,
+      filters: { active: yesNo({ isActive: true }, { isActive: false }), plan: byPlan },
+      sorts: byStore,
+      sort: ['created', 'desc'],
+      extra: async () => ({ plans: await prisma.plan.findMany({ select: { id: true, name: true }, orderBy: { sortOrder: 'asc' } }) }),
     })
-    res.json(stores)
   }),
 )
 
 router.get(
   '/stores/pending',
-  asyncHandler(async (_req, res) => {
-    const stores = await prisma.store.findMany({
+  asyncHandler(async (req, res) => {
+    await sendList(req, res, {
+      model: 'store',
+      args: { include: storeInclude },
       where: { status: 'pending' },
-      include: storeInclude,
-      orderBy: { createdAt: 'desc' },
+      search: storeSearch,
+      dates: 'createdAt',
+      sorts: byStore,
+      sort: ['created', 'desc'],
     })
-    res.json(stores)
   }),
 )
 
@@ -150,60 +171,50 @@ router.patch(
 // Spend only covers orders in the default currency.
 router.get(
   '/customers',
-  asyncHandler(async (_req, res) => {
-    const currency = await getDefaultCurrency()
-    const earning = { status: { not: 'CANCELLED' } }
-    const [users, orders, spend, others] = await Promise.all([
-      prisma.user.findMany({
-        where: { OR: [{ role: 'CUSTOMER' }, { buyerOrders: { some: {} } }] },
-        select: { id: true, name: true, email: true, image: true, role: true, emailVerified: true },
-        orderBy: { name: 'asc' },
-      }),
-      prisma.order.groupBy({ by: ['userId'], _count: true, _max: { createdAt: true } }),
-      prisma.order.groupBy({
-        by: ['userId'],
-        where: { ...earning, currencyCode: currency.code },
-        _sum: { total: true },
-      }),
-      prisma.order.groupBy({
-        by: ['userId'],
-        where: { ...earning, currencyCode: { not: currency.code } },
-        _count: true,
-      }),
-    ])
-    const ordersOf = new Map(orders.map((row) => [row.userId, row]))
-    const spentBy = new Map(spend.map((row) => [row.userId, row._sum.total]))
-    const othersBy = new Map(others.map((row) => [row.userId, row._count]))
-
-    res.json(
-      users.map((user) => ({
-        ...user,
-        orders: ordersOf.get(user.id)?._count || 0,
-        lastOrderAt: ordersOf.get(user.id)?._max.createdAt || null,
-        spent: roundMoney(spentBy.get(user.id), currency.decimalPlaces),
-        otherCurrencyOrders: othersBy.get(user.id) || 0,
-      })),
-    )
+  asyncHandler(async (req, res) => {
+    res.json(await listCustomers(req.query, { currency: await getDefaultCurrency(), sort: ['name', 'asc'] }))
   }),
 )
 
 router.get(
   '/products',
-  asyncHandler(async (_req, res) => {
-    const products = await prisma.product.findMany({
-      include: {
-        store: {
-          select: { id: true, name: true, username: true, status: true, isActive: true, currency: { select: currencySelect } },
+  asyncHandler(async (req, res) => {
+    await sendList(req, res, {
+      model: 'product',
+      args: {
+        include: {
+          store: {
+            select: { id: true, name: true, username: true, status: true, isActive: true, currency: { select: currencySelect } },
+          },
         },
       },
-      orderBy: { createdAt: 'desc' },
-    })
-    res.json(
-      products.map((product) => ({
+      search: (q) => [...['name', 'category', 'sku'].map((column) => ({ [column]: has(q) })), { store: { name: has(q) } }],
+      filters: {
+        stock: byStock,
+        category: (category) => ({ category }),
+        status: (value) => ({
+          live: { published: true, store: liveStoreWhere },
+          offline: { published: true, NOT: { store: liveStoreWhere } },
+          unpublished: { published: false },
+        })[value],
+      },
+      sorts: {
+        created: (dir) => ({ createdAt: dir }),
+        name: (dir) => ({ name: dir }),
+        store: (dir) => ({ store: { name: dir } }),
+        category: (dir) => ({ category: dir }),
+        price: (dir) => ({ price: dir }),
+        quantity: (dir) => ({ quantity: dir }),
+      },
+      sort: ['created', 'desc'],
+      map: (products) => products.map((product) => ({
         ...serializeVendorProduct(product, product.store.currency),
         isLive: product.published && isLiveStore(product.store),
       })),
-    )
+      extra: async () => ({
+        categories: (await prisma.category.findMany({ where: { products: { some: {} } }, select: { name: true }, orderBy: { name: 'asc' } })).map((row) => row.name),
+      }),
+    })
   }),
 )
 
@@ -261,55 +272,96 @@ router.delete(
 
 router.get(
   '/orders',
-  asyncHandler(async (_req, res) => {
-    const orders = await prisma.order.findMany({
-      select: {
-        id: true,
-        total: true,
-        status: true,
-        paymentMethod: true,
-        createdAt: true,
-        ...orderCurrencySelect,
-        user: { select: { id: true, name: true, email: true, image: true } },
-        store: { select: { id: true, name: true } },
-        orderItems: { select: { quantity: true } },
+  asyncHandler(async (req, res) => {
+    await sendList(req, res, {
+      model: 'order',
+      args: {
+        select: {
+          id: true,
+          total: true,
+          status: true,
+          paymentMethod: true,
+          createdAt: true,
+          ...orderCurrencySelect,
+          user: { select: { id: true, name: true, email: true, image: true } },
+          store: { select: { id: true, name: true } },
+          orderItems: { select: { quantity: true } },
+        },
       },
-      orderBy: { createdAt: 'desc' },
-    })
-    res.json(
-      orders.map(({ orderItems, ...order }) => ({
+      search: (q) => [{ id: has(q) }, { user: { name: has(q) } }, { user: { email: has(q) } }, { store: { name: has(q) } }],
+      filters: { status: byStatus, payment: byPayment },
+      dates: 'createdAt',
+      sorts: {
+        created: (dir) => ({ createdAt: dir }),
+        customer: (dir) => ({ user: { name: dir } }),
+        store: (dir) => ({ store: { name: dir } }),
+        total: (dir) => ({ total: dir }),
+        payment: (dir) => ({ paymentMethod: dir }),
+        status: (dir) => ({ status: dir }),
+      },
+      sort: ['created', 'desc'],
+      map: (orders) => orders.map(({ orderItems, ...order }) => ({
         ...serializeOrder(order),
         units: orderItems.reduce((sum, item) => sum + item.quantity, 0),
       })),
-    )
+    })
   }),
 )
 
 router.get(
   '/reviews',
-  asyncHandler(async (_req, res) => {
-    const reviews = await prisma.rating.findMany({
-      select: {
-        id: true,
-        rating: true,
-        review: true,
-        createdAt: true,
-        user: { select: { id: true, name: true, email: true, image: true } },
-        product: { select: { id: true, name: true, images: true, store: { select: { id: true, name: true } } } },
+  asyncHandler(async (req, res) => {
+    await sendList(req, res, {
+      model: 'rating',
+      args: {
+        select: {
+          id: true,
+          rating: true,
+          review: true,
+          createdAt: true,
+          user: { select: { id: true, name: true, email: true, image: true } },
+          product: { select: { id: true, name: true, images: true, store: { select: { id: true, name: true } } } },
+        },
       },
-      orderBy: { createdAt: 'desc' },
+      search: (q) => [
+        { review: has(q) },
+        { user: { name: has(q) } },
+        { user: { email: has(q) } },
+        { product: { name: has(q) } },
+        { product: { store: { name: has(q) } } },
+      ],
+      filters: { rating: byRating },
+      dates: 'createdAt',
+      sorts: {
+        created: (dir) => ({ createdAt: dir }),
+        rating: (dir) => ({ rating: dir }),
+        product: (dir) => ({ product: { name: dir } }),
+        customer: (dir) => ({ user: { name: dir } }),
+      },
+      sort: ['created', 'desc'],
     })
-    res.json(reviews)
   }),
 )
 
 router.get(
   '/coupons',
-  asyncHandler(async (_req, res) => {
-    const coupons = await prisma.coupon.findMany({
-      orderBy: { createdAt: 'desc' },
+  asyncHandler(async (req, res) => {
+    await sendList(req, res, {
+      model: 'coupon',
+      id: 'code',
+      search: (q) => [{ code: has(q) }, { description: has(q) }],
+      filters: {
+        status: (value) => ({ active: { expiresAt: { gt: new Date() } }, expired: { expiresAt: { lte: new Date() } } })[value],
+        audience: (value) => ({ new: { forNewUser: true }, member: { forMember: true }, all: { forNewUser: false, forMember: false } })[value],
+      },
+      sorts: {
+        created: (dir) => ({ createdAt: dir }),
+        code: () => [],
+        discount: (dir) => ({ discount: dir }),
+        expires: (dir) => ({ expiresAt: dir }),
+      },
+      sort: ['created', 'desc'],
     })
-    res.json(coupons)
   }),
 )
 
@@ -346,21 +398,39 @@ router.delete(
 
 router.get(
   '/subscriptions',
-  asyncHandler(async (_req, res) => {
-    const [stores, plans] = await Promise.all([
-      prisma.store.findMany({
-        include: { ...storeInclude, _count: { select: { Product: true } } },
-        orderBy: { createdAt: 'desc' },
-      }),
-      prisma.plan.findMany({ orderBy: { sortOrder: 'asc' } }),
-    ])
-    res.json({
-      plans,
-      stores: stores.map(({ _count, ...store }) => ({
+  asyncHandler(async (req, res) => {
+    const plans = await prisma.plan.findMany({ orderBy: { sortOrder: 'asc' } })
+    await sendList(req, res, {
+      model: 'store',
+      args: { include: { ...storeInclude, _count: { select: { Product: true } } } },
+      search: storeSearch,
+      filters: {
+        plan: byPlan,
+        status: (value) => {
+          const ended = { subscription: { currentPeriodEnd: { lte: new Date() } } }
+          if (value === 'expired') return ended
+          return ['trialing', 'active', 'past_due', 'canceled'].includes(value) ? { subscription: { status: value }, NOT: ended } : undefined
+        },
+        request: yesNo({ subscription: { requestedPlanId: { not: null } } }, { NOT: { subscription: { requestedPlanId: { not: null } } } }),
+      },
+      sorts: {
+        ...byStore,
+        products: (dir) => ({ Product: { _count: dir } }),
+        ends: (dir) => ({ subscription: { currentPeriodEnd: { sort: dir, nulls: 'last' } } }),
+        // Open plan requests first, the newest on top.
+        request: (dir) => [{ subscription: { requestedAt: { sort: dir, nulls: 'last' } } }, { createdAt: 'desc' }],
+      },
+      sort: req.query.page === undefined ? ['created', 'desc'] : ['request', 'desc'],
+      map: (stores) => stores.map(({ _count, ...store }) => ({
         ...store,
         productCount: _count.Product,
         lapsed: store.subscription ? isLapsed(store.subscription) : false,
       })),
+      extra: async () => {
+        const used = await prisma.subscription.groupBy({ by: ['planId'], _count: true })
+        return { plans: plans.map((plan) => ({ ...plan, stores: used.find((row) => row.planId === plan.id)?._count ?? 0 })) }
+      },
+      all: (stores) => ({ plans, stores }),
     })
   }),
 )
@@ -429,45 +499,58 @@ const DEEP_DISCOUNT = 50
 
 router.get(
   '/offers',
-  asyncHandler(async (_req, res) => {
-    const [offers, totals] = await Promise.all([
-      prisma.offer.findMany({
+  asyncHandler(async (req, res) => {
+    // The database cannot compare an offer with its product's price in a filter.
+    const deep = req.query.review && (await prisma.$queryRaw`
+      SELECT o."id" FROM "Offer" o LEFT JOIN "Product" p ON p."id" = o."productId"
+      WHERE (o."type" = 'PERCENT' AND o."value" >= ${DEEP_DISCOUNT})
+         OR (o."type" = 'FIXED' AND o."value" / NULLIF(p."price", 0) * 100 >= ${DEEP_DISCOUNT - 0.5})`)
+    await sendList(req, res, {
+      model: 'offer',
+      args: {
         include: {
           store: { select: { id: true, name: true, username: true, currency: { select: currencySelect } } },
           product: { select: { id: true, name: true, price: true } },
         },
-        orderBy: { createdAt: 'desc' },
-      }),
-      prisma.$queryRaw`
-        SELECT i."offer"->>'id' AS "offerId",
-               o."currencyCode" AS "code",
-               SUM((i."originalPrice" - i."price") * i."quantity") AS "discount"
-        FROM "OrderItem" i
-        JOIN "Order" o ON o."id" = i."orderId"
-        WHERE i."offer" IS NOT NULL AND o."status" <> 'CANCELLED'
-        GROUP BY 1, 2`,
-    ])
-    // Only orders in the currency the store uses now: others cannot be added to them.
-    const given = new Map(totals.map((row) => [`${row.offerId} ${row.code}`, Number(row.discount)]))
-
-    res.json(
-      offers.map((offer) => {
-        const percent =
-          offer.type === 'PERCENT'
-            ? offer.value
-            : offer.product
-              ? Math.round((offer.value / offer.product.price) * 100)
-              : null
-        return {
-          ...offer,
-          currency: offer.store.currency,
-          isLive: isOfferLive(offer),
-          discountGiven: roundMoney(given.get(`${offer.id} ${offer.store.currency.code}`), offer.store.currency.decimalPlaces),
-          percent,
-          needsReview: percent != null && percent >= DEEP_DISCOUNT,
-        }
-      }),
-    )
+      },
+      search: (q) => [{ name: has(q) }, { store: { name: has(q) } }, { product: { name: has(q) } }],
+      filters: { status: byOfferStatus, type: byOfferType, review: oneOf(['yes'], () => ({ id: { in: deep.map((row) => row.id) } })) },
+      sorts: {
+        created: (dir) => ({ createdAt: dir }),
+        name: (dir) => ({ name: dir }),
+        store: (dir) => ({ store: { name: dir } }),
+        used: (dir) => ({ usedCount: dir }),
+      },
+      sort: ['created', 'desc'],
+      map: async (offers) => {
+        const totals = await prisma.$queryRaw`
+          SELECT i."offer"->>'id' AS "offerId",
+                 o."currencyCode" AS "code",
+                 SUM((i."originalPrice" - i."price") * i."quantity") AS "discount"
+          FROM "OrderItem" i
+          JOIN "Order" o ON o."id" = i."orderId"
+          WHERE i."offer"->>'id' = ANY(${offers.map((offer) => offer.id)}) AND o."status" <> 'CANCELLED'
+          GROUP BY 1, 2`
+        // Only orders in the currency the store uses now: others cannot be added to them.
+        const given = new Map(totals.map((row) => [`${row.offerId} ${row.code}`, Number(row.discount)]))
+        return offers.map((offer) => {
+          const percent =
+            offer.type === 'PERCENT'
+              ? offer.value
+              : offer.product
+                ? Math.round((offer.value / offer.product.price) * 100)
+                : null
+          return {
+            ...offer,
+            currency: offer.store.currency,
+            isLive: isOfferLive(offer),
+            discountGiven: roundMoney(given.get(`${offer.id} ${offer.store.currency.code}`), offer.store.currency.decimalPlaces),
+            percent,
+            needsReview: percent != null && percent >= DEEP_DISCOUNT,
+          }
+        })
+      },
+    })
   }),
 )
 

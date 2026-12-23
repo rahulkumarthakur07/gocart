@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { CheckIcon, PackageIcon, TruckIcon } from "lucide-react"
 import Loading from "@/components/Loading"
 import ShipmentDrawer from "@/components/store/ShipmentDrawer"
@@ -7,8 +7,11 @@ import IconButton from "@/components/dashboard/IconButton"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import { api } from "@/lib/api"
+import { dateFilter } from "@/lib/filters"
+import { useList } from "@/lib/list"
 import { formatMoney } from "@/lib/money"
 import { notify } from "@/lib/notify"
+import { can } from "@/lib/permissions"
 
 // Cancelled orders are not shipped, so they are in none of these.
 const tabs = [
@@ -22,35 +25,29 @@ const nextStep = {
     SHIPPED: { status: 'DELIVERED', label: 'Mark delivered', icon: CheckIcon },
 }
 const columns = [
-    { label: 'Customer' },
+    { label: 'Customer', sort: 'name' },
     { label: 'Address', className: 'hidden md:table-cell' },
     { label: 'Items', className: 'hidden sm:table-cell' },
-    { label: 'Total', className: 'hidden sm:table-cell' },
-    { label: 'Ordered', className: 'hidden lg:table-cell' },
-    { label: 'Status' },
+    { label: 'Total', sort: 'total', desc: true, className: 'hidden sm:table-cell' },
+    { label: 'Ordered', sort: 'created', desc: true, className: 'hidden lg:table-cell' },
+    { label: 'Status', sort: 'status' },
     { label: 'Action' },
 ]
-const filters = [{ label: 'Date', date: (order) => order.createdAt }]
 
 export default function StoreShipping() {
 
-    const [orders, setOrders] = useState(null)
-    const [failed, setFailed] = useState('')
-    const [tab, setTab] = useState(tabs[0])
+    const list = useList('/api/vendor/orders', { status: String(tabs[0].statuses), sort: 'created', dir: 'desc' })
+    const { data, failed, query, choose } = list
     const [saving, setSaving] = useState(null)
-    const [openId, setOpenId] = useState(null)
+    // The order in the sidebar, or null.
+    const [open, setOpen] = useState(null)
 
-    useEffect(() => {
-        api('/api/vendor/orders').then(setOrders).catch((error) => setFailed(error.message))
-    }, [])
+    if (!data) return failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />
 
-    if (failed) return <p className="py-20 text-center text-slate-400">{failed}</p>
-    if (!orders) return <Loading />
-
-    const open = orders.find((order) => order.id === openId)
+    const tab = tabs.find(({ statuses }) => String(statuses) === query.status) || tabs[0]
     // Staff who only ship get no totals.
-    const seesTotals = orders.some((order) => order.total !== undefined)
-    const inTab = ({ statuses }) => orders.filter((order) => statuses.includes(order.status))
+    const seesTotals = can('orders.read')
+    const inTab = ({ statuses }) => statuses.reduce((sum, status) => sum + (data.counts[status] || 0), 0)
 
     const moveOrder = async (order) => {
         setSaving(order.id)
@@ -59,7 +56,7 @@ export default function StoreShipping() {
             'Updating order...', 'Order updated',
         )
         setSaving(null)
-        if (updated) setOrders((current) => current.map((item) => item.id === updated.id ? updated : item))
+        if (updated) setOpen((current) => current && updated)
     }
 
     return (
@@ -68,28 +65,26 @@ export default function StoreShipping() {
                 {tabs.map((item) => (
                     <button
                         key={item.name}
-                        onClick={() => setTab(item)}
+                        onClick={() => choose({ status: String(item.statuses) })}
                         aria-pressed={item === tab}
                         className={`rounded-lg px-3 py-2 text-sm transition ${item === tab ? 'bg-green-50 font-medium text-green-700' : 'text-slate-600 hover:bg-slate-50'}`}
                     >
-                        {item.name} ({inTab(item).length})
+                        {item.name} ({inTab(item)})
                     </button>
                 ))}
             </div>
             <TableCard
-                key={tab.name}
-                items={inTab(tab)}
+                list={list}
                 noun="orders"
                 columns={seesTotals ? columns : columns.filter((column) => column.label !== 'Total')}
-                filters={filters}
+                filters={[dateFilter]}
                 empty={tab.empty}
-                searchText={({ id, address, orderItems }) => [id, address.name, address.street, address.city, address.state, address.zip, address.country, address.phone, ...orderItems.flatMap((item) => [item.product.name, item.color, item.size])].join(' ')}
                 renderRow={(order) => {
                     const { address } = order
                     const step = nextStep[order.status]
                     const units = order.orderItems.reduce((sum, item) => sum + item.quantity, 0)
                     return (
-                        <tr key={order.id} onClick={() => setOpenId(order.id)} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50/70">
+                        <tr key={order.id} onClick={() => setOpen(order)} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50/70">
                             <td className="px-4 py-3">
                                 <button className="text-left font-medium text-slate-800 hover:text-green-700">{address.name}</button>
                                 <p className="text-xs text-slate-400">{address.phone}</p>
@@ -105,7 +100,7 @@ export default function StoreShipping() {
                     )
                 }}
             />
-            {open && <ShipmentDrawer order={open} step={nextStep[open.status]} saving={saving === open.id} onMove={() => moveOrder(open)} onClose={() => setOpenId(null)} />}
+            {open && <ShipmentDrawer order={open} step={nextStep[open.status]} saving={saving === open.id} onMove={() => moveOrder(open)} onClose={() => setOpen(null)} />}
         </>
     )
 }
