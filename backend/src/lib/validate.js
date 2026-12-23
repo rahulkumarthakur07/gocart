@@ -8,6 +8,16 @@ export function text(value, label, max = 200) {
   return result
 }
 
+export function optionalText(value, label, max = 200) {
+  return value == null || String(value).trim() === '' ? null : text(String(value), label, max)
+}
+
+export function optionalLink(value, label) {
+  const result = optionalText(value, label, 500)
+  if (result && !/^https?:\/\/[^\s]+$/i.test(result)) throw new AppError(400, `${label} must start with https://`)
+  return result
+}
+
 export function email(value, label = 'Email') {
   const result = text(value, label)
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(result)) throw new AppError(400, `${label} is invalid`)

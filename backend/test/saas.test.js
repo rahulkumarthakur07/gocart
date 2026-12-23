@@ -331,6 +331,24 @@ test('orders move forward only, and cannot be cancelled once shipped', async () 
   assert.equal((await call('DELETE', `/api/vendor/products/${lamp.id}`, { token: happy })).status, 409)
 })
 
+test('a shipped order can carry a courier and tracking, which its shopper sees', async () => {
+  await setCart({ [lamp.id]: 1 })
+  const { id } = (await checkout()).data.orders[0]
+  const track = (body, token = happy) => call('PATCH', `/api/vendor/orders/${id}/tracking`, { token, body })
+  const ship = (body) => call('PATCH', `/api/vendor/orders/${id}/status`, { token: happy, body: { status: 'SHIPPED', ...body } })
+  assert.equal((await track({ courier: 'NCM' })).status, 409, 'not shipped yet')
+  assert.equal((await ship({ trackingUrl: 'javascript:alert(1)' })).status, 400)
+  const shipped = await ship({ courier: ' NCM ', trackingNumber: 'NP-1' })
+  assert.deepEqual([shipped.status, shipped.data.courier, shipped.data.trackingNumber, shipped.data.trackingUrl], [200, 'NCM', 'NP-1', null])
+  assert.equal((await track({ courier: 'x' }, tech)).status, 404, 'another store')
+  await track({ trackingUrl: 'https://track.example.com/NP-1', trackingNumber: '' })
+  const seen = (await call('GET', `/api/orders/${id}`, { token: customer })).data
+  assert.deepEqual([seen.courier, seen.trackingNumber, seen.trackingUrl], ['NCM', null, 'https://track.example.com/NP-1'])
+  await prisma.stockMovement.deleteMany({ where: { orderId: id } })
+  await prisma.order.delete({ where: { id } })
+  await prisma.product.update({ where: { id: lamp.id }, data: { quantity: { increment: 1 } } })
+})
+
 test('vendors mark cash orders as paid, but not cancelled or card orders', async () => {
   await prisma.product.update({ where: { id: lamp.id }, data: { quantity: 5 } })
   await setCart({ [lamp.id]: 1 })
@@ -502,6 +520,7 @@ const STAFF_ACCESS = {
   'GET /orders/:id': ['orders.read', 'shipping.write'],
   'PATCH /orders/:id': ['orders.write'],
   'PATCH /orders/:id/status': ['orders.write', 'shipping.write'],
+  'PATCH /orders/:id/tracking': ['orders.write', 'shipping.write'],
   'GET /customers': ['customers.read'],
   'GET /customers/:id': ['customers.read'],
   'GET /reviews': ['reviews.read'],
@@ -703,7 +722,7 @@ test('dashboard lists answer one page at a time, searched, filtered and sorted b
   assert.equal((await get('vendor/orders?q=customer%40gocart&page=1', staff)).total, 0)
   const [byTotal, byDate] = [await get('vendor/orders?sort=total&dir=asc&page=1', staff), await get('vendor/orders?page=1', staff)]
   assert.deepEqual(byTotal, byDate)
-  assert.deepEqual(Object.keys(byDate.items[0]).sort(), ['address', 'createdAt', 'id', 'orderItems', 'status'])
+  assert.deepEqual(Object.keys(byDate.items[0]).sort(), ['address', 'courier', 'createdAt', 'id', 'orderItems', 'status', 'trackingNumber', 'trackingUrl'])
   await prisma.staffMember.update({ where: { id }, data: { permissions: ROLE_PERMISSIONS.ORDERS } })
   await prisma.product.deleteMany({ where: { name: { startsWith: 'Paged ' } } })
 })
@@ -724,7 +743,7 @@ test('staff see and change only what their permissions cover, in their own store
   const order = (await checkout()).data.orders[0]
   const orders = await get('orders')
   assert.equal(orders.length, await prisma.order.count({ where: { storeId: happyStore.id } }))
-  assert.deepEqual(Object.keys(orders[0]).sort(), ['address', 'createdAt', 'id', 'orderItems', 'status'])
+  assert.deepEqual(Object.keys(orders[0]).sort(), ['address', 'courier', 'createdAt', 'id', 'orderItems', 'status', 'trackingNumber', 'trackingUrl'])
   assert.equal((await patch(`orders/${order.id}/status`, { status: 'CANCELLED' })).status, 403)
   const moved = await patch(`orders/${order.id}/status`, { status: 'PROCESSING' })
   assert.deepEqual([moved.status, moved.data.status, moved.data.total], [200, 'PROCESSING', undefined])

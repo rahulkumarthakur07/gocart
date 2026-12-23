@@ -8,6 +8,13 @@ import ProductImage from "./ProductImage";
 import { formatMoney } from "@/lib/money";
 import { optionText } from "@/lib/options";
 
+const Tracking = ({ order: { courier, trackingNumber, trackingUrl }, className }) => (courier || trackingNumber || trackingUrl) && (
+    <div className={`text-xs ${className}`}>
+        {(courier || trackingNumber) && <p className="break-words">{[courier, trackingNumber].filter(Boolean).join(': ')}</p>}
+        {trackingUrl && <a href={trackingUrl} target="_blank" rel="noopener noreferrer" className="text-green-600 hover:underline">Track parcel</a>}
+    </div>
+)
+
 const OrderItem = ({ order, onCancel }) => {
 
     const [ratingModal, setRatingModal] = useState(null);
@@ -70,6 +77,7 @@ const OrderItem = ({ order, onCancel }) => {
                         <DotIcon size={10} className="scale-250" />
                         {order.status.split('_').join(' ').toLowerCase()}
                     </div>
+                    <Tracking order={order} className="text-center" />
                     {order.status === 'ORDER_PLACED' && <button onClick={() => onCancel(order)} className="w-full text-center text-red-500 hover:text-red-800 transition">Cancel order</button>}
                 </td>
             </tr>
@@ -88,6 +96,7 @@ const OrderItem = ({ order, onCancel }) => {
                         </span>
                         {order.status === 'ORDER_PLACED' && <button onClick={() => onCancel(order)} className="mx-auto text-red-500">Cancel order</button>}
                     </div>
+                    <Tracking order={order} className="mt-3 text-center" />
                 </td>
             </tr>
             <tr>

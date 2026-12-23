@@ -32,7 +32,7 @@ import { listCustomers } from '../lib/customers.js'
 import { byOfferStatus, byOfferType, byPayment, byRating, byStatus, byStock, has, oneOf, sendList, yesNo } from '../lib/lists.js'
 import { listPlans } from '../lib/sites.js'
 import { optionLabel, optionsInclude, parseDetails, parseOptions, saveProduct } from '../lib/variants.js'
-import { bool, date, email, image, imageList, integer, location, money, moneyOrZero, text } from '../lib/validate.js'
+import { bool, date, email, image, imageList, integer, location, money, moneyOrZero, optionalLink, optionalText, text } from '../lib/validate.js'
 import { requireVendorStore } from '../middleware/auth.js'
 import { addSiteRoutes } from './vendor-site.js'
 
@@ -554,12 +554,15 @@ router.delete(
 // Staff who only ship see what goes where, not prices or the shopper's account.
 function orderFor(req, order) {
   if (allows(req, 'orders.read')) return serializeOrder(order)
-  const { id, status, createdAt, address, orderItems } = order
+  const { id, status, createdAt, address, orderItems, courier, trackingNumber, trackingUrl } = order
   return {
     id,
     status,
     createdAt,
     address,
+    courier,
+    trackingNumber,
+    trackingUrl,
     orderItems: orderItems.map(({ id, productId, quantity, color, size, product }) => ({ id, productId, quantity, color, size, product: { name: product.name } })),
   }
 }
@@ -630,6 +633,26 @@ router.patch(
   }),
 )
 
+// What the body leaves out stays as it is; an empty value removes it.
+const parseTracking = (body) => ({
+  ...(body.courier !== undefined && { courier: optionalText(body.courier, 'Courier', 80) }),
+  ...(body.trackingNumber !== undefined && { trackingNumber: optionalText(body.trackingNumber, 'Tracking number', 80) }),
+  ...(body.trackingUrl !== undefined && { trackingUrl: optionalLink(body.trackingUrl, 'Tracking link') }),
+})
+
+router.patch(
+  '/orders/:id/tracking',
+  can('orders.write', 'shipping.write'),
+  asyncHandler(async (req, res) => {
+    const scope = { id: req.params.id, storeId: req.store.id }
+    const { count } = await prisma.order.updateMany({ where: { ...scope, status: { in: ['SHIPPED', 'DELIVERED'] } }, data: parseTracking(req.body) })
+    const order = await prisma.order.findFirst({ where: scope, include: orderInclude })
+    if (!order) throw new AppError(404, 'Order not found')
+    if (!count) throw new AppError(409, 'Only a shipped order has tracking')
+    res.json(orderFor(req, order))
+  }),
+)
+
 // Shipping staff can move an order forward. Cancelling needs orders.write.
 router.patch(
   '/orders/:id/status',
@@ -650,7 +673,7 @@ router.patch(
     const earlier = ORDER_FLOW.slice(0, ORDER_FLOW.indexOf(status))
     const { count } = await prisma.order.updateMany({
       where: { ...scope, status: { in: earlier } },
-      data: { status },
+      data: { status, ...(['SHIPPED', 'DELIVERED'].includes(status) && parseTracking(req.body)) },
     })
     if (!count) throw new AppError(409, `This order cannot be moved to ${status.replace('_', ' ').toLowerCase()}`)
     res.json(orderFor(req, await prisma.order.findUnique({ where: { id: order.id }, include: orderInclude })))

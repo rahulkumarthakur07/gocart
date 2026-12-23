@@ -216,6 +216,11 @@ model Order {
   // Part of total.
   deliveryFee    Float @default(0)
 
+  // Filled in by the store when it ships.
+  courier        String?
+  trackingNumber String?
+  trackingUrl    String?
+
   // Snapshot of the store's currency when the order was placed. Never rewritten.
   currencyCode          String
   currencySymbol        String

@@ -4,6 +4,7 @@ import Avatar from "@/components/Avatar"
 import ProductImage from "@/components/ProductImage"
 import Drawer, { Fact, drawerField } from "@/components/dashboard/Drawer"
 import StatusPill from "@/components/dashboard/StatusPill"
+import TrackingFields, { trackingChanged, trackingOf } from "@/components/store/TrackingFields"
 import { api } from "@/lib/api"
 import { statusFilter } from "@/lib/filters"
 import { formatMoney } from "@/lib/money"
@@ -26,12 +27,16 @@ const OrderDrawer = ({ order, onChange, onClose }) => {
     const { address, currency, user } = order
     const [status, setStatus] = useState(order.status)
     const [isPaid, setIsPaid] = useState(order.isPaid)
+    const [tracking, setTracking] = useState(() => trackingOf(order))
     const [saving, setSaving] = useState(false)
 
     const next = nextStatuses(order.status)
     // Only cash is marked by hand. A cancelled order can still be set back to not paid.
     const editsPayment = can('orders.write') && order.paymentMethod === 'COD' && (order.status !== 'CANCELLED' || order.isPaid)
-    const dirty = status !== order.status || isPaid !== order.isPaid
+    // Once it ships, or while choosing so.
+    const editsTracking = can('orders.write', 'shipping.write') && ['SHIPPED', 'DELIVERED'].includes(status)
+    const newTracking = editsTracking && trackingChanged(order, tracking)
+    const dirty = status !== order.status || isPaid !== order.isPaid || newTracking
 
     const save = async () => {
         if (!dirty) return onClose()
@@ -39,7 +44,8 @@ const OrderDrawer = ({ order, onChange, onClose }) => {
         setSaving(true)
         const send = async () => {
             if (isPaid !== order.isPaid) onChange(await api(`/api/vendor/orders/${order.id}`, { method: 'PATCH', body: { isPaid } }))
-            if (status !== order.status) onChange(await api(`/api/vendor/orders/${order.id}/status`, { method: 'PATCH', body: { status } }))
+            if (status !== order.status) onChange(await api(`/api/vendor/orders/${order.id}/status`, { method: 'PATCH', body: { status, ...(newTracking && tracking) } }))
+            else if (newTracking) onChange(await api(`/api/vendor/orders/${order.id}/tracking`, { method: 'PATCH', body: tracking }))
             return true
         }
         const saved = await notify(send(), 'Updating order...', 'Order updated')
@@ -59,7 +65,7 @@ const OrderDrawer = ({ order, onChange, onClose }) => {
             title="Order details"
             text={`Ordered ${new Date(order.createdAt).toLocaleString()}`}
             onClose={onClose}
-            onSubmit={next.length || editsPayment ? save : undefined}
+            onSubmit={next.length || editsPayment || editsTracking ? save : undefined}
             submitLabel="Save changes"
             saving={saving}
             dirty={dirty}
@@ -87,6 +93,7 @@ const OrderDrawer = ({ order, onChange, onClose }) => {
                 ) : <dl><Fact label="Payment">{order.isPaid ? 'Paid' : 'Not paid'}</Fact></dl>}
             </div>
             {next.length > 0 && <p className="mt-2 text-xs text-slate-400">An order cannot go back to an earlier status.</p>}
+            {editsTracking && <TrackingFields value={tracking} onChange={setTracking} disabled={saving} />}
 
             <section className="mt-6 border-t border-slate-100 pt-5">
                 <h3 className="font-medium text-slate-800">Customer</h3>
