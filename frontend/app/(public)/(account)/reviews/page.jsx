@@ -38,6 +38,12 @@ export default function Reviews() {
                                 <Rating value={review.rating} />
                                 <p className="mt-2 break-words">{review.review}</p>
                                 <p className="mt-2 text-xs text-slate-400">{new Date(review.createdAt).toDateString()}</p>
+                                {review.reply && (
+                                    <div className="mt-3 border-l-2 border-green-300 pl-4">
+                                        <p className="font-medium text-slate-600">Reply from the store</p>
+                                        <p className="mt-1 break-words">{review.reply}</p>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     ))}

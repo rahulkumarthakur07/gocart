@@ -3,7 +3,9 @@ import Avatar from "@/components/Avatar"
 import OrdersAreaChart from "@/components/OrdersAreaChart"
 import StatCards from "@/components/dashboard/StatCards"
 import { api } from "@/lib/api"
+import { getStoredUser } from "@/lib/auth-client"
 import { formatMoney } from "@/lib/money"
+import { can, isStaff } from "@/lib/permissions"
 import DashboardPagination, { paginate } from "@/components/dashboard/DashboardPagination"
 import Loading from "@/components/Loading"
 import { CircleDollarSignIcon, PackageIcon, ShoppingBasketIcon, StarIcon, TagsIcon } from "lucide-react"
@@ -32,22 +34,26 @@ export default function Dashboard() {
     if (!dashboardData) return failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />
 
     const { lowStockProducts } = dashboardData
-    const paged = paginate(dashboardData.ratings, page, 5)
+    const { ratings } = dashboardData
+    const paged = paginate(ratings || [], page, 5)
+    const owner = !isStaff(getStoredUser())
+    // The API sends null for what this staff member may not see.
+    const cards = [
+        { title: 'Total Products', value: dashboardData.totalProducts, icon: ShoppingBasketIcon },
+        { title: 'Total Earnings', value: dashboardData.totalEarnings === null ? null : formatMoney(dashboardData.totalEarnings), icon: CircleDollarSignIcon },
+        { title: 'Total Orders', value: dashboardData.totalOrders, icon: TagsIcon },
+        { title: 'Low Stock', value: dashboardData.lowStock, icon: PackageIcon },
+    ].filter((card) => card.value !== null)
 
     return (
         <div className="text-slate-500">
-            <StatCards cards={[
-                { title: 'Total Products', value: dashboardData.totalProducts, icon: ShoppingBasketIcon },
-                { title: 'Total Earnings', value: formatMoney(dashboardData.totalEarnings), icon: CircleDollarSignIcon },
-                { title: 'Total Orders', value: dashboardData.totalOrders, icon: TagsIcon },
-                { title: 'Low Stock', value: dashboardData.lowStock, icon: PackageIcon },
-            ]} />
+            {cards.length ? <StatCards cards={cards} /> : <p className="text-sm">Use the menu to open the pages you have access to.</p>}
 
             {lowStockProducts.length > 0 && (
                 <div className="mt-6 rounded-xl border border-slate-100 p-5 text-sm">
                     <div className="flex items-center justify-between">
                         <h2 className="font-medium text-slate-800">Low stock alerts</h2>
-                        <Link href="/store/inventory" className="font-medium text-green-700">Update stock</Link>
+                        {can('inventory.read') && <Link href="/store/inventory" className="font-medium text-green-700">Update stock</Link>}
                     </div>
                     <ul className="mt-3 space-y-2">
                         {lowStockProducts.slice(0, 5).map((product) => (
@@ -77,16 +83,16 @@ export default function Dashboard() {
                         </div>
                     )}
                 </div>
-            ) : !dashboardData.features.salesReports && (
+            ) : owner && !dashboardData.features.salesReports && (
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 p-5 text-sm">
                     <p>Low stock alerts and sales reports come with the Growth plan.</p>
                     <Link href="/store/billing" className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800">See plans</Link>
                 </div>
             )}
 
-            <div className="mt-6 overflow-hidden rounded-xl border border-slate-100">
+            {ratings && <div className="mt-6 overflow-hidden rounded-xl border border-slate-100">
                 <div className="border-b border-slate-100 px-4 py-3">
-                    <h2 className="text-sm font-medium text-slate-800">Total Reviews ({dashboardData.ratings.length})</h2>
+                    <h2 className="text-sm font-medium text-slate-800">Total Reviews ({ratings.length})</h2>
                 </div>
                 <div className="overflow-x-auto">
                     <table className="min-w-full text-sm">
@@ -135,7 +141,7 @@ export default function Dashboard() {
                     </table>
                 </div>
                 <DashboardPagination page={paged.page} pageCount={paged.pageCount} onPage={setPage} />
-            </div>
+            </div>}
         </div>
     )
 }

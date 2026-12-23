@@ -8,6 +8,8 @@ import Rating from "@/components/Rating"
 import StatCards from "@/components/dashboard/StatCards"
 import TableCard from "@/components/dashboard/TableCard"
 import { api } from "@/lib/api"
+import { notify } from "@/lib/notify"
+import { can } from "@/lib/permissions"
 
 const columns = [
     { label: 'Product' },
@@ -20,6 +22,9 @@ export default function StoreReviews() {
 
     const [reviews, setReviews] = useState(null)
     const [failed, setFailed] = useState('')
+    // The reply being written: { id, text }, or null.
+    const [draft, setDraft] = useState(null)
+    const [saving, setSaving] = useState(false)
 
     useEffect(() => {
         api('/api/vendor/reviews').then(setReviews).catch((error) => setFailed(error.message))
@@ -27,6 +32,18 @@ export default function StoreReviews() {
 
     if (failed) return <p className="py-20 text-center text-slate-400">{failed}</p>
     if (!reviews) return <Loading />
+
+    const saveReply = async (id, reply) => {
+        setSaving(true)
+        const saved = await notify(
+            api(`/api/vendor/reviews/${id}`, { method: 'PATCH', body: { reply } }),
+            'Saving reply...', reply ? 'Reply saved' : 'Reply removed',
+        )
+        setSaving(false)
+        if (!saved) return
+        setReviews((current) => current.map((review) => review.id === saved.id ? saved : review))
+        setDraft(null)
+    }
 
     const average = reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
 
@@ -53,6 +70,25 @@ export default function StoreReviews() {
                         <td className="px-4 py-3">
                             <Rating value={review.rating} />
                             <p className="mt-1 max-w-md break-words text-slate-600">{review.review}</p>
+                            {draft?.id === review.id ? (
+                                <form onSubmit={(e) => { e.preventDefault(); saveReply(review.id, draft.text) }} className="mt-3 max-w-md">
+                                    <textarea aria-label="Your reply" autoFocus rows={3} maxLength={1000} placeholder="Shoppers can read your reply" value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} className="w-full resize-none rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400" required />
+                                    <div className="mt-2 flex gap-2">
+                                        <button disabled={saving} className="rounded-lg bg-black px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60">Save</button>
+                                        <button type="button" onClick={() => setDraft(null)} className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200">Cancel</button>
+                                    </div>
+                                </form>
+                            ) : (
+                                <>
+                                    {review.reply && <p className="mt-3 max-w-md break-words border-l-2 border-green-200 pl-3"><span className="font-medium text-slate-800">Your reply</span><br />{review.reply}</p>}
+                                    {can('reviews.reply') && (
+                                        <div className="mt-2 flex gap-2">
+                                            <button onClick={() => setDraft({ id: review.id, text: review.reply || '' })} className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200">{review.reply ? 'Edit reply' : 'Reply'}</button>
+                                            {review.reply && <button disabled={saving} onClick={() => saveReply(review.id, '')} className="px-2 py-1.5 text-xs font-medium text-red-500 hover:text-red-800">Remove</button>}
+                                        </div>
+                                    )}
+                                </>
+                            )}
                         </td>
                         <td className="hidden md:table-cell px-4 py-3">
                             <div className="flex items-center gap-3">

@@ -7,6 +7,7 @@ import ProductImage from "@/components/ProductImage"
 import { api } from "@/lib/api"
 import { formatMoney } from "@/lib/money"
 import { notify } from "@/lib/notify"
+import { can } from "@/lib/permissions"
 import DashboardPagination, { paginate } from "@/components/dashboard/DashboardPagination"
 import StatusPill from "@/components/dashboard/StatusPill"
 import { Search, ShoppingBag } from "lucide-react"
@@ -17,7 +18,7 @@ const FLOW = ['ORDER_PLACED', 'PROCESSING', 'SHIPPED', 'DELIVERED']
 const nextStatuses = (status) => {
     if (!FLOW.includes(status)) return []
     const later = FLOW.slice(FLOW.indexOf(status) + 1)
-    return FLOW.indexOf(status) < FLOW.indexOf('SHIPPED') ? [...later, 'CANCELLED'] : later
+    return FLOW.indexOf(status) < FLOW.indexOf('SHIPPED') && can('orders.write') ? [...later, 'CANCELLED'] : later
 }
 
 export default function StoreOrders() {
@@ -125,13 +126,13 @@ export default function StoreOrders() {
                                         <td className="px-4 py-3" onClick={(e) => { e.stopPropagation() }}>
                                             <div className="flex items-center gap-2">
                                                 <StatusPill value={order.status} />
-                                                <select
+                                                {can('orders.write', 'shipping.write') && <select
                                                     value={order.status}
                                                     onChange={e => updateOrderStatus(order.id, e.target.value)}
                                                     className="rounded-lg border border-slate-200 px-2 py-1 text-xs text-slate-600"
                                                 >
                                                     {[order.status, ...nextStatuses(order.status)].map((status) => <option key={status} value={status}>{status}</option>)}
-                                                </select>
+                                                </select>}
                                             </div>
                                         </td>
                                         <td className="hidden px-4 py-3 text-slate-500 xl:table-cell">

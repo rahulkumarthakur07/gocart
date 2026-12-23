@@ -41,6 +41,12 @@ const ProductDescription = ({ product }) => {
                                 <p className="text-sm max-w-lg my-4">{item.review}</p>
                                 <p className="font-medium text-slate-800">{item.user.name}</p>
                                 <p className="mt-3 font-light">{new Date(item.createdAt).toDateString()}</p>
+                                {item.reply && (
+                                    <div className="mt-4 max-w-lg border-l-2 border-green-300 pl-4">
+                                        <p className="font-medium text-slate-800">Reply from {product.store.name}</p>
+                                        <p className="mt-1 break-words">{item.reply}</p>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     ))}

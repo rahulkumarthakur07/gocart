@@ -2,23 +2,33 @@
 import { useEffect, useState } from "react"
 import Loading from "../Loading"
 import Link from "next/link"
-import { ArrowRightIcon, CircleDollarSignIcon, CreditCardIcon, HomeIcon, LayoutListIcon, PackageIcon, SquarePenIcon, StarIcon, StoreIcon, TagIcon, TruckIcon, UsersIcon } from "lucide-react"
-import DashboardShell from "../dashboard/DashboardShell"
+import { ArrowRightIcon, CircleDollarSignIcon, CircleUserIcon, CreditCardIcon, HomeIcon, LayoutListIcon, PackageIcon, SquarePenIcon, StarIcon, StoreIcon, TagIcon, TruckIcon, UserCogIcon, UsersIcon } from "lucide-react"
+import DashboardShell, { isActive } from "../dashboard/DashboardShell"
 import { fetchCurrentUser, getStoredUser } from "@/lib/auth-client"
-import { useRouter } from "next/navigation"
+import { isStaff, permissionNames } from "@/lib/permissions"
+import { usePathname, useRouter } from "next/navigation"
 
+// `needs` lists the permissions that open a page to staff; any one is enough. Without it
+// the page is for the owner only.
 const storeLinks = [
-    { name: 'Dashboard', href: '/store', icon: HomeIcon },
+    { name: 'Dashboard', href: '/store', needs: Object.keys(permissionNames), icon: HomeIcon },
     { name: 'My Store', href: '/store/settings', icon: StoreIcon },
-    { name: 'Products', href: '/store/manage-product', paths: ['/store/add-product'], icon: SquarePenIcon },
-    { name: 'Inventory', href: '/store/inventory', paths: ['/store/inventory/'], icon: PackageIcon },
-    { name: 'Orders', href: '/store/orders', icon: LayoutListIcon },
-    { name: 'Customers', href: '/store/customers', icon: UsersIcon },
-    { name: 'Shipping', href: '/store/shipping', icon: TruckIcon },
+    { name: 'Products', href: '/store/manage-product', paths: ['/store/add-product'], needs: ['products.read'], icon: SquarePenIcon },
+    { name: 'Inventory', href: '/store/inventory', paths: ['/store/inventory/'], needs: ['inventory.read'], icon: PackageIcon },
+    { name: 'Orders', href: '/store/orders', needs: ['orders.read'], icon: LayoutListIcon },
+    { name: 'Customers', href: '/store/customers', needs: ['customers.read'], icon: UsersIcon },
+    { name: 'Shipping', href: '/store/shipping', needs: ['shipping.write', 'orders.write'], icon: TruckIcon },
     { name: 'Offers', href: '/store/offers', icon: TagIcon },
-    { name: 'Reviews', href: '/store/reviews', icon: StarIcon },
+    { name: 'Reviews', href: '/store/reviews', needs: ['reviews.read'], icon: StarIcon },
     { name: 'Earnings', href: '/store/earnings', icon: CircleDollarSignIcon },
     { name: 'Subscription', href: '/store/billing', icon: CreditCardIcon },
+    { name: 'Staff', href: '/store/staff', icon: UserCogIcon },
+]
+const profileLink = { name: 'Profile', href: '/profile', icon: CircleUserIcon }
+
+const staffLinks = (staff) => [
+    ...storeLinks.filter((link) => link.needs?.some((name) => staff.permissions.includes(name))),
+    profileLink,
 ]
 
 const blockedMessage = (store) => {
@@ -31,15 +41,19 @@ const blockedMessage = (store) => {
 const StoreLayout = ({ children }) => {
 
     const router = useRouter()
+    const pathname = usePathname()
     const [failed, setFailed] = useState(false)
     const [loading, setLoading] = useState(true)
     const [storeInfo, setStoreInfo] = useState(null)
+    // The signed-in user, when they work here without owning the store.
+    const [staffUser, setStaffUser] = useState(null)
 
     const fetchIsSeller = async () => {
         try {
             const user = await fetchCurrentUser()
             if (!user) return router.replace(`/login?next=${window.location.pathname}`)
-            setStoreInfo(user.store)
+            setStoreInfo(isStaff(user) ? user.staff.store : user.store)
+            setStaffUser(isStaff(user) ? user : null)
         } catch {
             setFailed(true)
         }
@@ -54,25 +68,28 @@ const StoreLayout = ({ children }) => {
         return () => window.removeEventListener('gocart-auth', sync)
     }, [])
 
-    const canApply = !failed && (!storeInfo || storeInfo.status === 'rejected')
+    const canApply = !failed && !staffUser && (!storeInfo || storeInfo.status === 'rejected')
+
+    const links = staffUser ? staffLinks(staffUser.staff) : storeLinks
+    const allowed = links.some((link) => isActive(link, pathname))
 
     return loading ? (
         <Loading />
     ) : storeInfo?.status === 'approved' && storeInfo.isActive ? (
         <DashboardShell
-            badge="Store"
-            links={storeLinks}
-            profile={{
+            badge={staffUser ? "Staff" : "Store"}
+            links={links}
+            profile={staffUser ? { name: staffUser.name, email: storeInfo.name, image: staffUser.image } : {
                 name: storeInfo?.name,
                 email: storeInfo?.email,
                 image: storeInfo?.logo,
             }}
         >
-            {children}
+            {allowed ? children : <p className="py-20 text-center text-slate-400">You do not have access to this page</p>}
         </DashboardShell>
     ) : (
         <div className="min-h-screen flex flex-col items-center justify-center text-center px-6">
-            <h1 className="text-2xl sm:text-4xl font-semibold text-slate-400">{failed ? 'Could not load your store' : blockedMessage(storeInfo)}</h1>
+            <h1 className="text-2xl sm:text-4xl font-semibold text-slate-400">{failed ? 'Could not load your store' : staffUser ? `${storeInfo.name} is not active right now` : blockedMessage(storeInfo)}</h1>
             <Link href={canApply ? "/create-store" : "/"} className="bg-slate-700 text-white flex items-center gap-2 mt-8 p-2 px-6 max-sm:text-sm rounded-full">
                 {canApply ? 'Create your store' : 'Go to home'} <ArrowRightIcon size={18} />
             </Link>

@@ -1,7 +1,7 @@
 'use client'
 import AuthShell from '@/components/auth/AuthShell'
 import { api } from '@/lib/api'
-import { redirectAfterAuth, saveSession } from '@/lib/auth-client'
+import { nextQuery, redirectAfterAuth, saveSession } from '@/lib/auth-client'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -24,7 +24,7 @@ export default function LoginPage() {
         } catch (error) {
             if (error.data?.needsVerification) {
                 if (error.data.devOtp) toast.success(`Dev OTP: ${error.data.devOtp}`)
-                router.push(`/verify-otp?email=${encodeURIComponent(form.email)}&purpose=VERIFY_EMAIL`)
+                router.push(`/verify-otp?email=${encodeURIComponent(form.email)}&purpose=VERIFY_EMAIL${nextQuery()}`)
                 return
             }
             toast.error(error.message)

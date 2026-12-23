@@ -8,6 +8,7 @@ import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import { api } from "@/lib/api"
 import { notify } from "@/lib/notify"
+import { can } from "@/lib/permissions"
 
 const columns = [
     { label: 'Product' },
@@ -15,13 +16,13 @@ const columns = [
     { label: 'Stock' },
     { label: 'Quantity' },
     { label: 'Low stock level' },
-    { label: 'Action' },
 ]
 const field = "w-24 rounded-lg border border-slate-200 px-3 py-1.5 outline-none focus:border-green-400"
 
 const InventoryRow = ({ product, onSaved }) => {
     const [quantity, setQuantity] = useState(product.quantity)
     const [threshold, setThreshold] = useState(product.lowStockThreshold)
+    const canEdit = can('inventory.write')
     const changed = Number(quantity) !== product.quantity || Number(threshold) !== product.lowStockThreshold
 
     const save = async () => {
@@ -47,11 +48,11 @@ const InventoryRow = ({ product, onSaved }) => {
             </td>
             <td className="hidden px-4 py-3 text-slate-600 md:table-cell">{product.sku || '—'}</td>
             <td className="px-4 py-3"><StatusPill value={product.quantity === 0 ? 'Out of stock' : product.lowStock ? 'Low stock' : 'In stock'} /></td>
-            <td className="px-4 py-3"><input type="number" min="0" value={quantity} onChange={(e) => setQuantity(e.target.value)} aria-label={`Quantity of ${product.name}`} className={field} /></td>
-            <td className="px-4 py-3"><input type="number" min="0" value={threshold} onChange={(e) => setThreshold(e.target.value)} aria-label={`Low stock level of ${product.name}`} className={field} /></td>
-            <td className="px-4 py-3">
+            <td className="px-4 py-3"><input type="number" min="0" value={quantity} onChange={(e) => setQuantity(e.target.value)} disabled={!canEdit} aria-label={`Quantity of ${product.name}`} className={field} /></td>
+            <td className="px-4 py-3"><input type="number" min="0" value={threshold} onChange={(e) => setThreshold(e.target.value)} disabled={!canEdit} aria-label={`Low stock level of ${product.name}`} className={field} /></td>
+            {canEdit && <td className="px-4 py-3">
                 <button disabled={!changed} onClick={save} className="rounded-lg bg-black px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400">Save</button>
-            </td>
+            </td>}
         </tr>
     )
 }
@@ -72,7 +73,7 @@ export default function StoreInventory() {
         <TableCard
             items={products}
             noun="products"
-            columns={columns}
+            columns={can('inventory.write') ? [...columns, { label: 'Action' }] : columns}
             empty="No products found"
             searchText={(product) => [product.name, product.sku].join(' ')}
             renderRow={(product) => (

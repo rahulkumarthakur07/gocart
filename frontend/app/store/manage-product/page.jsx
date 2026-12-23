@@ -11,6 +11,7 @@ import Toggle from "@/components/dashboard/Toggle"
 import { api } from "@/lib/api"
 import { formatMoney } from "@/lib/money"
 import { notify } from "@/lib/notify"
+import { can } from "@/lib/permissions"
 
 const columns = [
     { label: 'Product' },
@@ -19,9 +20,8 @@ const columns = [
     { label: 'Price' },
     { label: 'Quantity' },
     { label: 'Stock' },
-    { label: 'Published' },
-    { label: 'Action' },
 ]
+const editColumns = [{ label: 'Published' }, { label: 'Action' }]
 
 export default function StoreManageProducts() {
 
@@ -50,6 +50,8 @@ export default function StoreManageProducts() {
 
     if (!products) return <Loading />
 
+    const canEdit = can('products.write')
+
     if (editing) return (
         <ProductForm key={editing.id} product={editing} onCancel={() => setEditing(null)} onSaved={(saved) => { replace(saved); setEditing(null) }} />
     )
@@ -58,9 +60,9 @@ export default function StoreManageProducts() {
         <TableCard
             items={products}
             noun="products"
-            columns={columns}
+            columns={canEdit ? [...columns, ...editColumns] : columns}
             empty="No products found"
-            action={<Link href="/store/add-product" className="whitespace-nowrap rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Add Product</Link>}
+            action={canEdit && <Link href="/store/add-product" className="whitespace-nowrap rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Add Product</Link>}
             searchText={(product) => [product.name, product.category, product.description, product.sku].join(' ')}
             renderRow={(product) => (
                 <tr key={product.id} className="border-t border-slate-100 hover:bg-slate-50/70">
@@ -77,15 +79,15 @@ export default function StoreManageProducts() {
                     <td className="px-4 py-3">
                         <StatusPill value={product.quantity === 0 ? 'Out of stock' : product.lowStock ? 'Low stock' : 'In stock'} />
                     </td>
-                    <td className="px-4 py-3">
+                    {canEdit && <td className="px-4 py-3">
                         <Toggle checked={product.published} onChange={() => togglePublished(product)} label={`Publish ${product.name}`} />
-                    </td>
-                    <td className="px-4 py-3">
+                    </td>}
+                    {canEdit && <td className="px-4 py-3">
                         <div className="flex gap-2">
                             <button onClick={() => setEditing(product)} className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200">Edit</button>
                             <button onClick={() => deleteProduct(product)} className="px-2 py-1.5 text-xs font-medium text-red-500 hover:text-red-800">Delete</button>
                         </div>
-                    </td>
+                    </td>}
                 </tr>
             )}
         />

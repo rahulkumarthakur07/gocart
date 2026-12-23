@@ -46,8 +46,14 @@ export async function fetchCurrentUser() {
 
 export function homePathFor(user) {
     if (user?.role === 'ADMIN') return '/admin'
-    if (user?.role === 'VENDOR') return '/store'
+    if (user?.role === 'VENDOR' || user?.staff) return '/store'
     return '/orders'
+}
+
+// Carries ?next= along to the next sign-in step, e.g. from register to the code page.
+export function nextQuery() {
+    const next = new URLSearchParams(window.location.search).get('next')
+    return next ? `&next=${encodeURIComponent(next)}` : ''
 }
 
 export function redirectAfterAuth(user, router) {
@@ -61,7 +67,8 @@ export function redirectAfterAuth(user, router) {
         router.push('/admin')
         return
     }
-    if (user?.role === 'VENDOR' && user?.store?.status === 'approved' && user?.store?.isActive) {
+    const store = user?.role === 'VENDOR' ? user.store : user?.staff?.store
+    if (store?.status === 'approved' && store.isActive) {
         router.push('/store')
         return
     }

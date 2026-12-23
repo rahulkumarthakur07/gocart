@@ -1,6 +1,7 @@
 'use client'
 import AuthShell from '@/components/auth/AuthShell'
 import { api } from '@/lib/api'
+import { nextQuery } from '@/lib/auth-client'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -25,7 +26,7 @@ export default function RegisterPage() {
             })
             if (data.devOtp) toast.success(`Dev OTP: ${data.devOtp}`)
             toast.success('Check your email for the OTP')
-            router.push(`/verify-otp?email=${encodeURIComponent(data.email)}&purpose=VERIFY_EMAIL`)
+            router.push(`/verify-otp?email=${encodeURIComponent(data.email)}&purpose=VERIFY_EMAIL${nextQuery()}`)
         } catch (error) {
             toast.error(error.message)
             throw error

@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
 
 // A link stays active on its own page and on pages that start with one of its `paths`.
-const isActive = (link, pathname) => link.href === pathname || Boolean(link.paths?.some((path) => pathname.startsWith(path)))
+export const isActive = (link, pathname) => link.href === pathname || Boolean(link.paths?.some((path) => pathname.startsWith(path)))
 
 const DashboardShell = ({ badge, links, profile, children }) => {
     const pathname = usePathname()

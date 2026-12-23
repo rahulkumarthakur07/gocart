@@ -79,6 +79,7 @@ Seeded logins:
 - Vendor: `techbazaar@gocart.local` / `Vendor123!`
 - Vendor waiting for approval: `pending@gocart.local` / `Vendor123!`
 - Customer: `customer@gocart.local` / `Customer123!`
+- Staff of Happy Shop, orders role: `staff@gocart.local` / `Staff123!`
 
 Send `Authorization: Bearer <token>` after `POST /api/auth/login`.
 
@@ -108,7 +109,8 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 | `/cart` | Cart and checkout |
 | `/orders`, `/addresses`, `/reviews`, `/profile` | The shopper's account, signed in only |
 | `/pricing`, `/create-store` | Seller plans and store application |
-| `/store` | Seller dashboard: my store, products, inventory, orders, customers, shipping, offers, reviews, earnings, subscription |
+| `/staff-invite` | Accept or decline an invite to a store's team |
+| `/store` | Seller dashboard: my store, products, inventory, orders, customers, shipping, offers, reviews, earnings, subscription, staff |
 | `/admin` | Admin dashboard: vendors and approvals, customers, products and offers, categories, orders, subscriptions, coupons, reviews, settings (SMTP) |
 
 Plan rules, pricing rules, where Stripe would plug in and the production steps are in [docs/saas.md](./docs/saas.md).

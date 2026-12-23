@@ -2,11 +2,11 @@
 
 ## Plans
 
-| Plan | Price / month | Products | Active offers | Extras |
-|---|---|---|---|---|
-| Starter | Free | 20 | 1 | Store page |
-| Growth | $19 | 200 | 20 | Low stock alerts, sales reports |
-| Business | $49 | Unlimited | Unlimited | Growth extras, advanced reports, priority listing |
+| Plan | Price / month | Products | Active offers | Staff | Extras |
+|---|---|---|---|---|---|
+| Starter | Free | 20 | 1 | 1 | Store page |
+| Growth | $19 | 200 | 20 | 5 | Low stock alerts, sales reports |
+| Business | $49 | Unlimited | Unlimited | 25 | Growth extras, advanced reports, priority listing |
 
 The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` holds the values the seed writes, and the `multivendor_saas` migration inserts the same rows.
 
@@ -16,6 +16,15 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - A paid plan counts until `currentPeriodEnd`, whatever its status (`trialing`, `active`, `past_due`, `canceled`). After that, Starter limits apply until an admin renews it.
 - Unpublished products count towards the product limit. Paused and ended offers do not count towards the offer limit.
 - `User.isPlus` is a shopper membership for member coupons. It has nothing to do with these plans.
+
+## Staff
+
+- The owner invites people by email at `/store/staff`. An invite belongs to that email address: the person signs in or registers with it and accepts at `/staff-invite`. If SMTP is off, the owner passes the link on. `FRONTEND_URL` sets the site it points to (default: the first `CORS_ORIGIN`).
+- An account can be staff in one store only, and cannot also own a store. Staff keep the `CUSTOMER` role and can still shop.
+- Staff and open invites count towards the plan's limit. The owner does not. After a move to a smaller plan, existing staff stay.
+- A role (Manager, Inventory, Orders, Support) is a set of starting permissions from `backend/src/lib/staff.js`. The owner can change them one by one.
+- Every route in `backend/src/routes/vendor.js` is guarded by `can(...)` or `ownerOnly`. A test lists them all, so a new route must be added there. Store settings, offers, earnings, reports, subscription and staff are for the owner only.
+- Permissions are read on every request, so a change or removal works at once.
 
 ## Prices and offers
 

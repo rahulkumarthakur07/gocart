@@ -5,6 +5,7 @@ export function planFeatures(plan) {
     return [
         count(plan.maxProducts, 'product', 'products'),
         count(plan.maxActiveOffers, 'active offer', 'active offers'),
+        count(plan.maxStaff, 'staff member', 'staff members'),
         'Your own store page',
         plan.inventoryAlerts && 'Low stock alerts',
         plan.salesReports && 'Sales reports',

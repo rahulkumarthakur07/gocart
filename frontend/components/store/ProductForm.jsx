@@ -3,6 +3,7 @@ import { assets } from "@/assets/assets"
 import { api } from "@/lib/api"
 import { imageUrl } from "@/lib/images"
 import { notify } from "@/lib/notify"
+import { can } from "@/lib/permissions"
 import { uploadImage } from "@/lib/upload"
 import Image from "next/image"
 import { useEffect, useState } from "react"
@@ -20,6 +21,8 @@ const ProductForm = ({ product, onSaved, onCancel }) => {
         ? Object.fromEntries(Object.keys(blank).map((key) => [key, product[key] ?? ""]))
         : blank)
     const [loading, setLoading] = useState(false)
+    // A new product comes with its first stock. After that, stock needs its own permission.
+    const stockLocked = Boolean(product) && !can('inventory.write')
     const [categories, setCategories] = useState([])
 
     useEffect(() => {
@@ -37,6 +40,7 @@ const ProductForm = ({ product, onSaved, onCancel }) => {
         const body = { ...productInfo, images: uploaded }
         // Orders may have changed the stock while this form was open, so only send it when edited.
         if (product && Number(body.quantity) === product.quantity) delete body.quantity
+        if (product && Number(body.lowStockThreshold) === product.lowStockThreshold) delete body.lowStockThreshold
         return api(product ? `/api/vendor/products/${product.id}` : '/api/vendor/products', {
             method: product ? 'PATCH' : 'POST',
             body,
@@ -97,11 +101,11 @@ const ProductForm = ({ product, onSaved, onCancel }) => {
                 </label>
                 <label className="flex flex-col gap-2 ">
                     Quantity in stock
-                    <input type="number" min="0" step="1" name="quantity" onChange={onChangeHandler} value={productInfo.quantity} placeholder="0" className={field} required />
+                    <input type="number" min="0" step="1" name="quantity" onChange={onChangeHandler} value={productInfo.quantity} placeholder="0" disabled={stockLocked} className={field} required />
                 </label>
                 <label className="flex flex-col gap-2 ">
                     Low stock level
-                    <input type="number" min="0" step="1" name="lowStockThreshold" onChange={onChangeHandler} value={productInfo.lowStockThreshold} className={field} required />
+                    <input type="number" min="0" step="1" name="lowStockThreshold" onChange={onChangeHandler} value={productInfo.lowStockThreshold} disabled={stockLocked} className={field} required />
                 </label>
             </div>
 

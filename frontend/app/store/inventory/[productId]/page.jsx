@@ -48,7 +48,8 @@ export default function StoreInventoryProduct() {
     if (!data) return <Loading />
 
     const { product, lowStockAlert, sales, movements } = data
-    const unitsSold = sales.reduce((sum, sale) => sale.status === 'CANCELLED' ? sum : sum + sale.quantity, 0)
+    // sales is null for staff who may not see orders.
+    const unitsSold = sales?.reduce((sum, sale) => sale.status === 'CANCELLED' ? sum : sum + sale.quantity, 0)
 
     return (
         <div className="flex flex-col gap-6 text-slate-500">
@@ -93,10 +94,10 @@ export default function StoreInventoryProduct() {
             <StatCards cards={[
                 { title: 'Current Stock', value: product.quantity, icon: PackageIcon },
                 { title: 'Low Stock Level', value: product.lowStockThreshold, icon: BellIcon },
-                { title: 'Units Sold', value: unitsSold, icon: ShoppingBagIcon },
+                ...(sales ? [{ title: 'Units Sold', value: unitsSold, icon: ShoppingBagIcon }] : []),
             ]} />
 
-            <section>
+            {sales && <section>
                 <h2 className="mb-3 text-base font-medium text-slate-800">Sales history</h2>
                 <TableCard
                     items={sales}
@@ -115,7 +116,7 @@ export default function StoreInventoryProduct() {
                         </tr>
                     )}
                 />
-            </section>
+            </section>}
 
             <section>
                 <h2 className="mb-3 text-base font-medium text-slate-800">Stock history</h2>
