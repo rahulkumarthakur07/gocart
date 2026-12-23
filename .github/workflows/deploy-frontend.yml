@@ -127,23 +127,28 @@ jobs:
           ACTIVATE=""
           for candidate in \
             /home/yetiwize/nodevenv/yeti-frontend/24/bin/activate \
+            /home/yetiwize/nodevenv/yeti-frontend/22/bin/activate \
+            /home/yetiwize/nodevenv/GoCart/frontend/24/bin/activate \
+            /home/yetiwize/nodevenv/GoCart/frontend/22/bin/activate \
             /home/yetiwize/nodevenv/GoCart/24/bin/activate \
-            /home/yetiwize/nodevenv/gocart/24/bin/activate \
-            /home/yetiwize/nodevenv/frontend/24/bin/activate
+            /home/yetiwize/nodevenv/GoCart/22/bin/activate
           do
-            if [ -f "${candidate}" ]; then
+            if [ -e "${candidate}" ]; then
               ACTIVATE="${candidate}"
               break
             fi
           done
 
-          echo "STEP 1 — Activate cPanel Node.js 24 environment"
+          echo "STEP 1 — Activate cPanel Node.js environment"
           mkdir -p "${DEPLOY_PATH}"
           if [ -z "${ACTIVATE}" ]; then
             echo "::error::No Node.js activate script found for the frontend app."
-            echo "Create Setup Node.js App with Application root yeti-frontend, Node 24, startup server.js"
-            echo "nodevenv apps:"
-            ls -1 /home/yetiwize/nodevenv 2>/dev/null || true
+            echo "Destroy the broken GoCart/frontend app, then Create Application:"
+            echo "  Application root: yeti-frontend"
+            echo "  Startup file: server.js"
+            echo "  Node 22 or 24, Production, URL yetiwize.com"
+            echo "nodevenv tree:"
+            find /home/yetiwize/nodevenv -name activate 2>/dev/null || ls -la /home/yetiwize/nodevenv
             exit 1
           fi
           echo "Using activate: ${ACTIVATE}"
