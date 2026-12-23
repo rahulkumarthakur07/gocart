@@ -175,14 +175,13 @@ jobs:
             exit 1
           fi
 
-          echo "STEP 3 — node_modules symlink check"
-          if [ ! -L "${DEPLOY_PATH}/node_modules" ] && [ ! -e "${DEPLOY_PATH}/node_modules" ]; then
-            echo "::warning::node_modules absent before install; cPanel may create symlink"
-          elif [ -L "${DEPLOY_PATH}/node_modules" ]; then
+          echo "STEP 3 — node_modules layout"
+          if [ -L "${DEPLOY_PATH}/node_modules" ]; then
             echo "node_modules symlink: $(readlink "${DEPLOY_PATH}/node_modules")"
+          elif [ -d "${DEPLOY_PATH}/node_modules" ]; then
+            echo "node_modules is a directory (yeti-frontend Node 24 layout); ok"
           else
-            echo "::error::node_modules exists but is not a symlink; refusing to alter cPanel layout"
-            exit 1
+            echo "::warning::node_modules absent before install; cPanel may create it"
           fi
 
           echo "STEP 4 — npm install (production, ignore-scripts)"
