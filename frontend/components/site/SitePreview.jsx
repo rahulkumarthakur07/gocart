@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react"
 import { XIcon } from "lucide-react"
 import DeviceToggle from "./DeviceToggle"
+import NewTabButton from "./NewTabButton"
 import SiteFrame from "./SiteFrame"
 import StoreSite from "./StoreSite"
 
@@ -21,6 +22,7 @@ const SitePreview = ({ title, store, page, onClose }) => {
                     <p className="min-w-0 truncate font-medium text-slate-800">{title}</p>
                     <div className="flex items-center gap-3">
                         <DeviceToggle device={device} onChange={setDevice} />
+                        <NewTabButton title={title} store={store} page={page} />
                         <button type="button" onClick={onClose} aria-label="Close preview" className="rounded-lg p-2 text-slate-500 hover:bg-slate-50"><XIcon size={18} /></button>
                     </div>
                 </div>

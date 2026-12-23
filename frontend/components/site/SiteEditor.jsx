@@ -7,6 +7,7 @@ import IconButton from "@/components/dashboard/IconButton"
 import { thumbUrl } from "@/lib/images"
 import { openQuestions, storeCategories } from "@/lib/site"
 import DeviceToggle from "./DeviceToggle"
+import NewTabButton from "./NewTabButton"
 import SiteFrame from "./SiteFrame"
 import SiteSetup from "./SiteSetup"
 import StoreSite from "./StoreSite"
@@ -70,8 +71,8 @@ const Field = ({ name, field, value, categories, onChange, onReset, addImage, as
 // The page next to its sections. Clicking a text or image on the page opens its field.
 // onField(sectionId, key, value) changes one. With onSections the sections can also be added,
 // moved, removed and laid out. isChanged and onReset are for content over a template.
-// `details` is an extra tab. With `setup` it opens on the questions the store left open, if any.
-const SiteEditor = ({ blocks, page, store, addImage, onField, onSections, isChanged, onReset, setup, details, tab = 'Sections', onTab, toolbar }) => {
+// `title` names the page in its preview tab. `details` is an extra tab. With `setup` it opens on the questions the store left open, if any.
+const SiteEditor = ({ title, blocks, page, store, addImage, onField, onSections, isChanged, onReset, setup, details, tab = 'Sections', onTab, toolbar }) => {
 
     const [selected, setSelected] = useState(null)
     const [focus, setFocus] = useState(null)
@@ -213,7 +214,10 @@ const SiteEditor = ({ blocks, page, store, addImage, onField, onSections, isChan
             </div>
             <div ref={canvas} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-100">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-2">
-                    <DeviceToggle device={device} onChange={setDevice} />
+                    <div className="flex items-center gap-1">
+                        <DeviceToggle device={device} onChange={setDevice} />
+                        <NewTabButton title={title} store={store} page={page} />
+                    </div>
                     {toolbar}
                 </div>
                 <SiteFrame device={device} className="h-[60dvh] lg:h-auto lg:flex-1">

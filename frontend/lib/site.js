@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react"
+import toast from "react-hot-toast"
 import { offerLabel } from "./money"
 import { uploadImage } from "./upload"
 
@@ -97,4 +98,27 @@ export function useUnsavedWarning(dirty) {
             document.removeEventListener('click', onClick, true)
         }
     }, [dirty])
+}
+
+const PREVIEW = 'template-preview'
+
+// Opens a page in a new tab, with changes that are not saved yet. The tab gets a copy of this
+// one's sessionStorage when it opens. Pictures that are not uploaded show while this tab is open.
+export function openPreview(preview) {
+    try {
+        sessionStorage.setItem(PREVIEW, JSON.stringify(preview))
+        if (!window.open('/template-preview', '_blank')) toast.error('Your browser blocked the new tab')
+    } catch {
+        toast.error('The preview could not be opened')
+    } finally {
+        sessionStorage.removeItem(PREVIEW)
+    }
+}
+
+export function readPreview() {
+    try {
+        return JSON.parse(sessionStorage.getItem(PREVIEW))
+    } catch {
+        return null
+    }
 }

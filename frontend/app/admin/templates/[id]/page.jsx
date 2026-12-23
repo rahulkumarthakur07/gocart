@@ -173,6 +173,7 @@ export default function EditTemplate() {
                 </div>
             </div>
             <SiteEditor
+                title={`${form.name.trim() || 'New'} template`}
                 blocks={data.blocks}
                 page={form.page}
                 store={sample}

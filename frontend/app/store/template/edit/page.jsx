@@ -98,6 +98,7 @@ export default function EditTemplate() {
             {!draft.allowed && <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-amber-600">{draft.templateName} is not available on your {plan.name} plan. You can save this draft, but not publish it.</p>}
 
             <SiteEditor
+                title={`${draft.templateName} draft`}
                 blocks={site.blocks}
                 page={page}
                 store={store}

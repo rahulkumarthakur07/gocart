@@ -7,6 +7,7 @@ import Loading from "@/components/Loading"
 import IconButton from "@/components/dashboard/IconButton"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
+import NewTabButton from "@/components/site/NewTabButton"
 import PublishDrawer from "@/components/site/PublishDrawer"
 import SitePreview from "@/components/site/SitePreview"
 import SubscribersCard from "@/components/site/SubscribersCard"
@@ -123,6 +124,7 @@ export default function StoreTemplate() {
                                 : template.allowed ? <button type="button" onClick={() => choose(template)} className={black}>Use template</button>
                                     : template.available && template.plans.length > 0 && <Link href="/store/billing" className={black}>See plans</Link>}
                             {template.page && <button type="button" onClick={() => setPreview({ title: `${template.name} template`, page: template.page })} className={gray}>Preview</button>}
+                            {template.page && <NewTabButton title={`${template.name} template`} store={store} page={template.page} />}
                         </div>
                     </div>
                 ))}
