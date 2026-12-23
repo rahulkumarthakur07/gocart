@@ -33,6 +33,8 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - Shoppers can cancel until the vendor starts processing. Vendors can cancel until the order ships. Both put the stock back.
 - Orders only move forward.
 - A product that has orders cannot be deleted, only unpublished.
+- Every stock change writes a `StockMovement` (`ADJUSTMENT`, `SALE` or `CANCEL_RESTOCK`) in the same transaction. Code that changes `Product.quantity` must do the same. `/store/inventory/[productId]` shows them next to the product's sales.
+- Stock history starts when the `stock_movements` migration runs. Earlier orders appear under sales, but have no movements.
 
 ## Adding Stripe later
 

@@ -178,11 +178,75 @@ test('upgrades wait for an admin; a lapsed plan falls back to Starter', async ()
   assert.deepEqual([down.data.plan.id, down.data.currentPeriodEnd], ['starter', null])
 })
 
+test('stock history records adjustments, sales and cancels, and matches the stock', async () => {
+  const mug = (await call('POST', '/api/vendor/products', { token: happy, body: product({ name: 'Mug', quantity: 10, lowStockThreshold: 6 }) })).data
+  const inventory = (body) => call('PATCH', `/api/vendor/inventory/${mug.id}`, { token: happy, body })
+  const detail = async () => (await call('GET', `/api/vendor/inventory/${mug.id}`, { token: happy })).data
+
+  assert.equal((await inventory({ adjust: 5 })).data.quantity, 15)
+  assert.equal((await inventory({ adjust: -99 })).status, 409)
+  await inventory({ quantity: 12 })
+  await inventory({ quantity: 12, lowStockThreshold: 7 }) // stock did not change
+  await call('PATCH', `/api/vendor/products/${mug.id}`, { token: happy, body: { quantity: 8, price: 9 } })
+  await call('PATCH', `/api/vendor/products/${mug.id}`, { token: happy, body: { price: 10 } })
+
+  await setCart({ [mug.id]: 2 })
+  const [order] = (await checkout()).data.orders
+  let data = await detail()
+  assert.deepEqual([data.product.quantity, data.product.lowStock, data.lowStockAlert], [6, true, true])
+  assert.equal(data.sales.length, 1)
+  const [sale] = data.sales
+  assert.deepEqual([sale.orderId, sale.quantity, sale.price, sale.status], [order.id, 2, order.orderItems[0].price, 'ORDER_PLACED'])
+  assert.ok(sale.customer && sale.createdAt)
+
+  await Promise.all([1, 2].map(() => call('PATCH', `/api/vendor/orders/${order.id}/status`, { token: happy, body: { status: 'CANCELLED' } })))
+  data = await detail()
+  assert.equal(data.sales[0].status, 'CANCELLED')
+  assert.deepEqual(
+    data.movements.map((m) => [m.type, m.change, m.quantityAfter, m.orderId]),
+    [
+      ['CANCEL_RESTOCK', 2, 8, order.id],
+      ['SALE', -2, 6, order.id],
+      ['ADJUSTMENT', -4, 8, null],
+      ['ADJUSTMENT', -3, 12, null],
+      ['ADJUSTMENT', 5, 15, null],
+      ['ADJUSTMENT', 10, 10, null],
+    ],
+  )
+
+  // Sales and adjustments at the same moment still form one unbroken chain.
+  await setCart({ [mug.id]: 1 })
+  await Promise.all([checkout(), inventory({ adjust: 3 }), inventory({ quantity: 20 }), inventory({ adjust: -1 })])
+  const chain = (await detail()).movements.reverse()
+  let running = 0
+  for (const m of chain) assert.equal((running += m.change), m.quantityAfter)
+  assert.equal(running, await stock(mug.id))
+})
+
+test('low stock is visible on every plan, the alert only on plans that include it', async () => {
+  const store = await prisma.store.findUnique({ where: { username: 'techbazaar' } })
+  const item = await prisma.product.create({ data: { ...product({ quantity: 1 }), images: [], storeId: store.id } })
+  const subscription = await prisma.subscription.findUnique({ where: { storeId: store.id } })
+  const see = async (planId) => {
+    await prisma.subscription.update({ where: { storeId: store.id }, data: { planId, currentPeriodEnd: null } })
+    const { status, data } = await call('GET', `/api/vendor/inventory/${item.id}`, { token: tech })
+    return [status, data.product.lowStock, data.lowStockAlert]
+  }
+  assert.deepEqual(await see('starter'), [200, true, false])
+  assert.deepEqual(await see('growth'), [200, true, true])
+  await prisma.subscription.update({
+    where: { storeId: store.id },
+    data: { planId: subscription.planId, currentPeriodEnd: subscription.currentPeriodEnd },
+  })
+  await prisma.product.delete({ where: { id: item.id } })
+})
+
 test('vendors cannot reach another store', async () => {
   const techStore = await prisma.store.findUnique({ where: { username: 'techbazaar' } })
   const techOffer = await prisma.offer.findFirst({ where: { storeId: techStore.id } })
   const techOrder = await prisma.order.findFirst({ where: { storeId: techStore.id } })
   const attempts = [
+    ['GET', `/api/vendor/inventory/${headphones.id}`],
     ['PATCH', `/api/vendor/products/${headphones.id}`, { price: 1 }],
     ['PATCH', `/api/vendor/inventory/${headphones.id}`, { quantity: 0 }],
     ['DELETE', `/api/vendor/products/${headphones.id}`],

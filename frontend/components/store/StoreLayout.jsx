@@ -11,7 +11,7 @@ const storeLinks = [
     { name: 'Dashboard', href: '/store', icon: HomeIcon },
     { name: 'My Store', href: '/store/settings', icon: StoreIcon },
     { name: 'Products', href: '/store/manage-product', paths: ['/store/add-product'], icon: SquarePenIcon },
-    { name: 'Inventory', href: '/store/inventory', icon: PackageIcon },
+    { name: 'Inventory', href: '/store/inventory', paths: ['/store/inventory/'], icon: PackageIcon },
     { name: 'Orders', href: '/store/orders', icon: LayoutListIcon },
     { name: 'Offers', href: '/store/offers', icon: TagIcon },
     { name: 'Subscription', href: '/store/billing', icon: CreditCardIcon },

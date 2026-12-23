@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from "react"
+import Link from "next/link"
 import { toast } from "react-hot-toast"
 import Loading from "@/components/Loading"
 import ProductImage from "@/components/ProductImage"
@@ -41,7 +42,7 @@ const InventoryRow = ({ product, onSaved }) => {
             <td className="px-4 py-3">
                 <div className="flex items-center gap-3">
                     <ProductImage width={28} height={28} className="h-7 w-7 rounded-md object-cover" src={product.images[0]} />
-                    <span className="font-medium text-slate-800">{product.name}</span>
+                    <Link href={`/store/inventory/${product.id}`} className="font-medium text-slate-800 hover:text-violet-600">{product.name}</Link>
                 </div>
             </td>
             <td className="hidden px-4 py-3 text-slate-600 md:table-cell">{product.sku || '—'}</td>
