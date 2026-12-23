@@ -129,7 +129,12 @@ Every link uses `frontend/components/Link.jsx`, and code that opens a page uses 
 
 ## Categories
 
-- Admins add, rename and delete categories at `/admin/categories`. The vendor product form and the API accept only these.
+- Admins add, rename and delete the shared categories at `/admin/categories`. Every vendor can pick these for a product.
+- Vendors add their own at `/store/categories`, on the products page or in the product form, and can give any category in their list an image (`StoreCategory`, `backend/src/lib/categories.js`). Their list is those rows plus whatever their products use. Another vendor is not offered them. In `/shop` they show like any other category once they have a live product.
+- A name exists once in `Category`, with `isShared` false for one made by a vendor. Two vendors who add the same name share the row. A vendor's rename moves only their own products: to a new row if somebody else uses the old one. A vendor's category goes away with its last vendor. An admin who adds the same name opens it to everyone.
+- A vendor's new category has no sizes. One made by renaming keeps the sizes it had.
+- Playful pages show the category's image, or the picture of a product if it has none.
+- The `store_categories` migration adds this. It changes no existing category, and the old API can run against it.
 - `Product.category` holds the category's name, with a foreign key to `Category.name`. A rename updates the products. A category in use cannot be deleted.
 - The shop filter and homepage chips show the categories that have live products.
 - The `categories` migration adds the ten options the product form used to have, plus every value already on a product.

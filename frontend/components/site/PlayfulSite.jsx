@@ -36,12 +36,12 @@ const Sticker = ({ section, name, className }) => (
 )
 
 // An image someone chose fills the shape. A product picture stands inside it.
-const Art = ({ section, name, src, size = 800, className = '', priority }) => {
+const Art = ({ section, name, src, cover, size = 800, className = '', priority }) => {
     const select = useSelect(section, name)
     const chosen = section.props[name]
     const shown = imageUrl(chosen || src)
     if (!shown) return select && <button type="button" onClick={select} className={`flex h-full w-full items-center justify-center gap-2 text-sm text-play-ink/60 ${className}`}><ImagePlusIcon size={18} /> Add an image</button>
-    return <Image src={shown} alt="" width={size} height={size} priority={priority} onClick={select || undefined} className={`h-full w-full ${chosen ? 'object-cover' : 'object-contain p-[16%]'} ${select ? 'cursor-pointer' : ''} ${className}`} />
+    return <Image src={shown} alt="" width={size} height={size} priority={priority} onClick={select || undefined} className={`h-full w-full ${chosen || cover ? 'object-cover' : 'object-contain p-[16%]'} ${select ? 'cursor-pointer' : ''} ${className}`} />
 }
 
 const Note = ({ children }) => useContext(EditContext) && <p className={`${wrap} py-6 text-sm italic text-play-ink/50`}>{children}</p>
@@ -182,10 +182,10 @@ const Categories = () => {
     if (!categories.length) return <Note>Your categories show here once you have products.</Note>
     return (
         <div className={`${wrap} grid grid-cols-3 gap-x-4 gap-y-8 pb-24 sm:flex sm:flex-wrap sm:justify-around`}>
-            {categories.map(({ name, count, image }, index) => (
+            {categories.map(({ name, count, image, cover }, index) => (
                 <Go key={name} to={{ name: 'products', params: { category: name } }} className="group/circle text-center">
-                    <span className={`mx-auto flex aspect-square w-full max-w-44 items-center justify-center rounded-full border-[1.5px] transition group-hover/circle:border-play-ink sm:w-44 border-transparent ${pastel[index]}`}>
-                        <Product src={image} className="size-[58%] transition duration-300 group-hover/circle:scale-110" />
+                    <span className={`mx-auto flex aspect-square w-full max-w-44 items-center justify-center overflow-hidden rounded-full border-[1.5px] transition group-hover/circle:border-play-ink sm:w-44 border-transparent ${pastel[index]}`}>
+                        <Product src={image} className={`transition duration-300 group-hover/circle:scale-110 ${cover ? 'size-full !object-cover' : 'size-[58%]'}`} />
                     </span>
                     <span className={`${display.className} mt-4 block text-lg font-semibold text-play-ink`}>{name}</span>
                     <span className="mt-1 block text-sm text-play-ink/50">{count} {count === 1 ? 'item' : 'items'}</span>
@@ -265,17 +265,21 @@ const Promo = ({ section }) => {
 const Collections = ({ section }) => {
     const { store } = useSite()
     const categories = storeCategories(store)
-    const shown = [1, 2].flatMap((number) => {
-        const name = section.props[`category${number}`] || categories[number - 1]?.name
+    const picked = [1, 2].map((number) => section.props[`category${number}`])
+    const shown = []
+    for (const number of [1, 2]) {
+        const name = picked[number - 1] || categories[number - 1]?.name
+        // One that was picked but renamed or empty since gives way to the largest not shown yet.
         const category = categories.find((item) => item.name === name)
-        return category ? [{ number, ...category }] : []
-    })
+            || (picked[number - 1] && categories.find((item) => !picked.includes(item.name) && !shown.some((other) => other.name === item.name)))
+        if (category) shown.push({ number, ...category })
+    }
     if (!shown.length) return <Note>Your largest categories show here once you have products.</Note>
     return (
         <div className={`${wrap} grid gap-4 pb-20 ${shown.length > 1 ? 'md:grid-cols-2' : ''}`}>
-            {shown.map(({ number, name, count, image }) => (
+            {shown.map(({ number, name, count, image, cover }) => (
                 <div key={number} className={`relative min-h-[26rem] overflow-hidden rounded-[2.5rem] ${number === 1 ? 'bg-play-peach' : 'bg-play-mint'}`}>
-                    <div className="absolute -right-[8%] top-[14%] aspect-square h-[92%] overflow-hidden rounded-full bg-white/40 max-sm:top-[45%] max-sm:h-[65%]"><Art section={section} name={`image${number}`} src={image} /></div>
+                    <div className="absolute -right-[8%] top-[14%] aspect-square h-[92%] overflow-hidden rounded-full bg-white/40 max-sm:top-[45%] max-sm:h-[65%]"><Art section={section} name={`image${number}`} src={image} cover={cover} /></div>
                     <div className="relative flex min-h-[26rem] max-w-[62%] flex-col items-start p-7 sm:max-w-[52%] sm:p-11">
                         <p className={`${display.className} rounded-full bg-white px-4 py-2 text-sm font-semibold text-play-ink`}>{count} {count === 1 ? 'product' : 'products'}</p>
                         <Field as="h2" section={section} name={`heading${number}`} fallback={name} render={violet} className={`${title} mt-9 text-4xl leading-none sm:text-5xl xl:text-6xl`} />

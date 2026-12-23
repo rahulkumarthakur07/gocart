@@ -9,11 +9,15 @@ const average = ({ rating }) => rating.length ? rating.reduce((sum, item) => sum
 export const topProducts = (products) => [...products]
     .sort((a, b) => Number(b.inStock) - Number(a.inStock) || Number(Boolean(b.offer)) - Number(Boolean(a.offer)) || average(b) - average(a))
 
-// [{ name, count, image }], the largest first.
+// [{ name, count, image, cover }], the largest first. cover: the store chose this image for the
+// category, so it fills its place. Otherwise it is the picture of a product.
 export function storeCategories(store) {
     const groups = new Map()
     for (const product of topProducts(store.products)) groups.set(product.category, [...(groups.get(product.category) || []), product])
-    return [...groups].map(([name, products]) => ({ name, count: products.length, image: products.find(({ images }) => images[0])?.images[0] }))
+    return [...groups].map(([name, products]) => {
+        const cover = store.categories?.find((category) => category.name === name)?.image
+        return { name, count: products.length, image: cover || products.find(({ images }) => images[0])?.images[0], cover: Boolean(cover) }
+    })
         .sort((a, b) => b.count - a.count)
 }
 

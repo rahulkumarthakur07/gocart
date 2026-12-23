@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma.js'
 import { AppError, asyncHandler, requireFields } from '../lib/http.js'
 import { requireAdmin } from '../middleware/auth.js'
 import { encryptSecret } from '../lib/secret.js'
+import { findCategory } from '../lib/categories.js'
 import { currencySelect, getDefaultCurrency, orderCurrencySelect, roundMoney, serializeOrder } from '../lib/currency.js'
 import { closedStoreWhere, isLiveStore, liveStoreWhere, serializeVendorProduct, trialWhere } from '../lib/catalog.js'
 import { isOfferLive } from '../lib/pricing.js'
@@ -221,18 +222,8 @@ router.get(
   }),
 )
 
-const categorySelect = { id: true, name: true, _count: { select: { products: true } } }
-const serializeCategory = ({ _count, ...category }) => ({ ...category, products: _count.products })
-
-// The database only stops exact duplicates, so "books" next to "Books" is caught here.
-async function parseCategoryName(body, id) {
-  const name = text(body.name, 'Category name', 60)
-  const categories = await prisma.category.findMany()
-  if (categories.some((other) => other.id !== id && other.name.toLowerCase() === name.toLowerCase())) {
-    throw new AppError(409, 'That category already exists')
-  }
-  return name
-}
+const categorySelect = { id: true, name: true, isShared: true, _count: { select: { products: true, stores: true } } }
+const serializeCategory = ({ _count, ...category }) => ({ ...category, products: _count.products, stores: _count.stores })
 
 router.get(
   '/categories',
@@ -245,8 +236,14 @@ router.get(
 router.post(
   '/categories',
   asyncHandler(async (req, res) => {
-    const name = await parseCategoryName(req.body)
-    res.status(201).json(serializeCategory(await prisma.category.create({ data: { name }, select: categorySelect })))
+    const name = text(req.body.name, 'Category name', 60)
+    const found = await findCategory(name)
+    if (found?.isShared) throw new AppError(409, 'That category already exists')
+    // One that a store made is opened to all stores.
+    const category = found
+      ? await prisma.category.update({ where: { id: found.id }, data: { name, isShared: true }, select: categorySelect })
+      : await prisma.category.create({ data: { name }, select: categorySelect })
+    res.status(201).json(serializeCategory(category))
   }),
 )
 
@@ -255,7 +252,9 @@ router.patch(
   '/categories/:id',
   asyncHandler(async (req, res) => {
     const { id } = req.params
-    const name = await parseCategoryName(req.body, id)
+    const name = text(req.body.name, 'Category name', 60)
+    const found = await findCategory(name)
+    if (found && found.id !== id) throw new AppError(409, 'That category already exists')
     res.json(serializeCategory(await prisma.category.update({ where: { id }, data: { name }, select: categorySelect })))
   }),
 )
@@ -263,6 +262,9 @@ router.patch(
 router.delete(
   '/categories/:id',
   asyncHandler(async (req, res) => {
+    if (await prisma.storeCategory.count({ where: { category: { id: req.params.id } } })) {
+      throw new AppError(409, 'A store still has this category, so it cannot be deleted')
+    }
     try {
       await prisma.category.delete({ where: { id: req.params.id } })
     } catch (error) {

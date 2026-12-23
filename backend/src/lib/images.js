@@ -66,6 +66,7 @@ async function isUsed(url) {
     prisma.productColor.count({ where: { images: { hasSome: urls } } }),
     prisma.orderItem.count({ where: { image: { in: urls } } }),
     prisma.store.count({ where: { logo: { in: urls } } }),
+    prisma.storeCategory.count({ where: { image: { in: urls } } }),
     prisma.user.count({ where: { image: { in: urls } } }),
   ])
   if (counts.some((count) => count > 0)) return true

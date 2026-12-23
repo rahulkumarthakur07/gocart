@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useState } from "react"
 import Loading from "../Loading"
 import Link from "@/components/Link"
-import { ArrowRightIcon, ChartNoAxesColumnIcon, CircleDollarSignIcon, CircleUserIcon, CreditCardIcon, HomeIcon, LayoutListIcon, LayoutTemplateIcon, PackageIcon, PlugIcon, SquarePenIcon, StarIcon, StoreIcon, TagIcon, TruckIcon, UserCogIcon, UsersIcon } from "lucide-react"
+import { ArrowRightIcon, ChartNoAxesColumnIcon, CircleDollarSignIcon, CircleUserIcon, CreditCardIcon, HomeIcon, LayoutListIcon, LayoutTemplateIcon, PackageIcon, PlugIcon, ShapesIcon, SquarePenIcon, StarIcon, StoreIcon, TagIcon, TruckIcon, UserCogIcon, UsersIcon } from "lucide-react"
 import DashboardShell, { isActive } from "../dashboard/DashboardShell"
 import { fetchCurrentUser, getStoredUser, getToken, loginPath } from "@/lib/auth-client"
 import { isStaff, permissionNames } from "@/lib/permissions"
@@ -15,6 +15,7 @@ const storeLinks = [
     { name: 'Dashboard', href: '/store', needs: Object.keys(permissionNames), icon: HomeIcon },
     { name: 'My Store', href: '/store/settings', icon: StoreIcon },
     { name: 'Products', href: '/store/manage-product', paths: ['/store/add-product'], needs: ['products.read'], icon: SquarePenIcon, group: 'Catalog' },
+    { name: 'Categories', href: '/store/categories', paths: ['/store/categories/'], needs: ['products.read'], icon: ShapesIcon, group: 'Catalog' },
     { name: 'Inventory', href: '/store/inventory', paths: ['/store/inventory/'], needs: ['inventory.read'], icon: PackageIcon, group: 'Catalog' },
     { name: 'Orders', href: '/store/orders', needs: ['orders.read'], icon: LayoutListIcon, group: 'Sales' },
     { name: 'Shipping', href: '/store/shipping', needs: ['shipping.write', 'orders.write'], icon: TruckIcon, group: 'Sales' },

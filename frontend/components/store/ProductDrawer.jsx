@@ -20,11 +20,11 @@ const detailFields = [
 ]
 const chip = "rounded-lg px-4 py-2 text-sm transition"
 
-// Adds a product, or edits the one passed in.
-const ProductDrawer = ({ product, onClose, onSaved }) => {
+// Adds a product, or edits the one passed in. A new one starts in `category`.
+const ProductDrawer = ({ product, category: startIn = '', onClose, onSaved }) => {
 
     const [section, setSection] = useState('Details')
-    const [info, setInfo] = useState(() => Object.fromEntries(Object.keys(blank).map((key) => [key, String(product?.[key] ?? blank[key])])))
+    const [info, setInfo] = useState(() => Object.fromEntries(Object.keys(blank).map((key) => [key, String(product?.[key] ?? (key === 'category' ? startIn : blank[key]))])))
     const [details, setDetails] = useState(() => product?.details || {})
     const [images, setImages] = useState(() => toSlots(product?.images))
     // key stays the same while a color is edited; id is only there once it is saved.
@@ -32,7 +32,11 @@ const ProductDrawer = ({ product, onClose, onSaved }) => {
     const [sizes, setSizes] = useState(() => product?.sizes || [])
     const [stock, setStock] = useState({})
     const [published, setPublished] = useState(product?.published ?? true)
-    const [categories, setCategories] = useState([])
+    // The store's own categories come first, then the shared ones.
+    const [own, setOwn] = useState([])
+    const [shared, setShared] = useState([])
+    // The name of a category being added, or null.
+    const [newCategory, setNewCategory] = useState(null)
     const [currency, setCurrency] = useState(product?.currency || null)
     const [saving, setSaving] = useState(false)
     const nextKey = useRef(1)
@@ -44,7 +48,7 @@ const ProductDrawer = ({ product, onClose, onSaved }) => {
     const [initial] = useState(snapshot)
 
     useEffect(() => {
-        api('/api/categories').then(setCategories).catch((error) => toast.error(`Could not load categories: ${error.message}`))
+        api('/api/vendor/categories').then((data) => { setOwn(data.categories); setShared(data.shared) }).catch((error) => toast.error(`Could not load categories: ${error.message}`))
         if (!product) api('/api/vendor/currency').then(setCurrency).catch((error) => toast.error(error.message))
     }, [])
 
@@ -53,12 +57,12 @@ const ProductDrawer = ({ product, onClose, onSaved }) => {
     const unit = currency && ` (${currency.symbol})`
 
     // Until the list arrives, or if it cannot load, the product keeps its own category and sizes.
-    const names = categories.map((category) => category.name)
-    const categoryNames = info.category && !names.includes(info.category) ? [info.category, ...names] : names
+    const categories = [...own, ...shared]
+    const unlisted = info.category && !categories.some(({ name }) => name === info.category)
     const sizesOf = (name) => {
         const listed = categories.find((category) => category.name === name)?.sizes || []
-        const own = name === product?.category ? product.sizes : []
-        return [...listed, ...own.filter((size) => !listed.includes(size))]
+        const kept = name === product?.category ? product.sizes : []
+        return [...listed, ...kept.filter((size) => !listed.includes(size))]
     }
     const sizeOptions = sizesOf(info.category)
     const chosenSizes = sizeOptions.filter((size) => sizes.includes(size))
@@ -75,6 +79,18 @@ const ProductDrawer = ({ product, onClose, onSaved }) => {
             was: stockBefore(color, size),
         })))
         : [{ key: '', label: 'Quantity in stock', was: product?.quantity ?? 0 }]
+
+    const addCategory = async () => {
+        if (!newCategory.trim()) return toast.error('Enter a name for the category')
+        setSaving(true)
+        const added = await notify(api('/api/vendor/categories', { method: 'POST', body: { name: newCategory } }), 'Adding category...', 'Category added')
+        setSaving(false)
+        if (!added) return
+        setOwn([...own, added])
+        setShared(shared.filter(({ name }) => name !== added.name))
+        setInfo((current) => ({ ...current, category: added.name }))
+        setNewCategory(null)
+    }
 
     const onInfo = (e) => setInfo({ ...info, [e.target.name]: e.target.value })
     const setColor = (key, change) => setColors(colors.map((color) => color.key === key ? { ...color, ...change } : color))
@@ -142,12 +158,38 @@ const ProductDrawer = ({ product, onClose, onSaved }) => {
                 <div className="space-y-5">
                     <label className="block">Name<input type="text" name="name" maxLength={150} onChange={onInfo} value={info.name} placeholder="Enter product name" className={field} /></label>
                     <label className="block">Description<textarea name="description" maxLength={5000} onChange={onInfo} value={info.description} placeholder="Enter product description" rows={5} className={`${field} resize-none`} /></label>
-                    <label className="block">Category
-                        <select name="category" onChange={onInfo} value={info.category} className={field}>
-                            <option value="">Select a category</option>
-                            {categoryNames.map((name) => <option key={name} value={name}>{name}</option>)}
-                        </select>
-                    </label>
+                    <div>
+                        <label className="block">Category
+                            <select name="category" onChange={onInfo} value={info.category} className={field}>
+                                <option value="">Select a category</option>
+                                {unlisted && <option value={info.category}>{info.category}</option>}
+                                {[['Your categories', own], ['More categories', shared]].map(([label, list]) => list.length > 0 && (
+                                    <optgroup key={label} label={label}>
+                                        {list.map(({ name }) => <option key={name} value={name}>{name}</option>)}
+                                    </optgroup>
+                                ))}
+                            </select>
+                        </label>
+                        {newCategory === null ? (
+                            <button type="button" onClick={() => setNewCategory('')} className="mt-2 inline-flex items-center gap-1 font-medium text-green-700 hover:underline"><PlusIcon size={14} /> New category</button>
+                        ) : (
+                            <div className="mt-3 flex items-center gap-2">
+                                <input
+                                    autoFocus
+                                    aria-label="New category name"
+                                    placeholder="New category name"
+                                    maxLength={60}
+                                    value={newCategory}
+                                    onChange={(e) => setNewCategory(e.target.value)}
+                                    // Enter adds the category and does not save the product.
+                                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCategory() } }}
+                                    className={`${field} mt-0`}
+                                />
+                                <button type="button" disabled={saving} onClick={addCategory} className="rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200 disabled:opacity-60">Add</button>
+                                <button type="button" onClick={() => setNewCategory(null)} className="px-2 py-2 hover:text-slate-800">Cancel</button>
+                            </div>
+                        )}
+                    </div>
                     <div className="grid gap-5 sm:grid-cols-2">
                         <label className="block">MRP{unit}<input type="number" min={priceStep(currency)} step={priceStep(currency)} name="mrp" onChange={onInfo} value={info.mrp} placeholder="0" className={field} /></label>
                         <label className="block">Price{unit}<input type="number" min={priceStep(currency)} step={priceStep(currency)} name="price" onChange={onInfo} value={info.price} placeholder="0" className={field} /></label>

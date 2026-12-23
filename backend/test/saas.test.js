@@ -457,6 +457,10 @@ const STAFF_ACCESS = {
   'POST /products': ['products.write'],
   'PATCH /products/:id': ['products.write'],
   'DELETE /products/:id': ['products.write'],
+  'GET /categories': ['products.read'],
+  'POST /categories': ['products.write'],
+  'PATCH /categories/:name': ['products.write'],
+  'DELETE /categories/:name': ['products.write'],
   'GET /inventory': ['inventory.read'],
   'GET /inventory/:id': ['inventory.read'],
   // These name customers, so inventory.read alone is not enough either.
@@ -767,6 +771,78 @@ test('owners invite staff by email, within the plan limit', async () => {
   assert.equal((await call('GET', '/api/vendor/reviews', { token: ann })).status, 200)
   assert.equal((await edit('DELETE', tech)).status, 200)
   assert.equal((await call('GET', '/api/vendor/reviews', { token: ann })).status, 403)
+})
+
+test('stores have categories of their own, with images, that other stores do not notice', async () => {
+  const at = (method, name, token, body) => call(method, `/api/vendor/categories${name ? `/${encodeURIComponent(name)}` : ''}`, { token, body })
+  const mine = async (token = happy) => (await at('GET', '', token)).data
+  const find = async (name, token) => (await mine(token)).categories.find((category) => category.name === name)
+  const save = (category, token = happy) => call('POST', '/api/vendor/products', { token, body: product({ category }) })
+  const registered = (name) => prisma.category.findUnique({ where: { name } })
+  const picture = 'https://example.com/a.png'
+
+  // What the products use is in the list from the start, and not offered twice.
+  const first = await mine()
+  const used = await prisma.product.findMany({ where: { store: { username: 'happyshop' } }, distinct: ['category'], select: { category: true } })
+  for (const { category } of used) assert.ok(first.categories.some(({ name, products }) => name === category && products > 0), category)
+  assert.ok(first.shared.length && first.shared.every(({ name }) => !first.categories.some((category) => category.name === name)))
+
+  const made = await at('POST', '', happy, { name: ' Gift 100%_sets ', image: picture })
+  assert.deepEqual([made.status, made.data.name, made.data.image, made.data.products], [201, 'Gift 100%_sets', picture, 0])
+  assert.equal((await at('POST', '', happy, { name: 'gift 100%_SETS' })).status, 409)
+  assert.equal((await at('POST', '', happy, { name: ' ' })).status, 400)
+  assert.equal((await at('POST', '', happy, { name: 'Bad', image: 'javascript:1' })).status, 400)
+
+  // Only this store may use it, and nobody else sees it.
+  assert.equal((await save('Gift 100%_sets', tech)).status, 400)
+  assert.ok(!(await call('GET', '/api/categories')).data.some(({ name }) => name === 'Gift 100%_sets'))
+  assert.equal(await find('Gift 100%_sets', tech), undefined)
+  assert.equal((await at('DELETE', 'Gift 100%_sets', tech)).status, 404)
+  const item = (await save('Gift 100%_sets')).data
+  assert.equal((await at('DELETE', 'Gift 100%_sets', happy)).status, 409)
+  const page = (await call('GET', '/api/stores/happyshop')).data
+  assert.deepEqual(page.categories, [{ name: 'Gift 100%_sets', image: picture }])
+
+  // The same name in another store is the same row. A rename leaves the other store alone.
+  assert.equal((await at('POST', '', tech, { name: 'GIFT 100%_sets' })).data.name, 'Gift 100%_sets')
+  // Changing a product, because the plan of this store is full.
+  const others = await prisma.product.findFirst({ where: { store: { username: 'techbazaar' } } })
+  const move = (category) => call('PATCH', `/api/vendor/products/${others.id}`, { token: tech, body: { category } })
+  assert.equal((await move('Gift 100%_sets')).status, 200)
+  assert.equal((await at('PATCH', 'Gift 100%_sets', happy, { name: 'GIFT 100%_sets' })).status, 409)
+  const renamed = await at('PATCH', 'Gift 100%_sets', happy, { name: 'Presents' })
+  assert.deepEqual([renamed.status, renamed.data.name, renamed.data.image, renamed.data.products], [200, 'Presents', picture, 1])
+  assert.equal(await find('Gift 100%_sets'), undefined)
+  assert.equal((await prisma.product.findUnique({ where: { id: others.id } })).category, 'Gift 100%_sets')
+  // Alone, even the capitals can change.
+  assert.equal((await at('PATCH', 'Presents', happy, { name: 'presents', image: '' })).data.image, '')
+  assert.equal((await prisma.product.findUnique({ where: { id: item.id } })).category, 'presents')
+  assert.equal(await registered('Presents'), null)
+
+  // A shared one keeps its products elsewhere and its sizes here.
+  const shirt = (await save('Clothing')).data
+  await at('PATCH', 'Clothing', happy, { image: picture })
+  assert.equal((await at('PATCH', 'Clothing', happy, { name: 'presents' })).status, 409)
+  const shirts = (await at('PATCH', 'Clothing', happy, { name: 'Shirts' })).data
+  assert.deepEqual([shirts.name, shirts.image, shirts.sizes.includes('XL')], ['Shirts', picture, true])
+  assert.ok((await registered('Clothing')).isShared)
+
+  // Admins see it, cannot delete it while a store has it, and can open it to all stores.
+  const listed = (await call('GET', '/api/admin/categories', { token: admin })).data.find(({ name }) => name === 'Shirts')
+  assert.deepEqual([listed.isShared, listed.products, listed.stores], [false, 1, 1])
+  for (const { id } of [item, shirt]) assert.equal((await call('DELETE', `/api/vendor/products/${id}`, { token: happy })).status, 200)
+  assert.equal((await call('DELETE', `/api/admin/categories/${listed.id}`, { token: admin })).status, 409)
+  assert.equal((await call('POST', '/api/admin/categories', { token: admin, body: { name: 'Shirts' } })).data.isShared, true)
+  assert.ok((await mine(tech)).shared.some(({ name }) => name === 'Shirts'))
+
+  // Gone from the store; a store's own category goes away completely with its last user.
+  assert.equal((await at('DELETE', 'Shirts', happy)).status, 200)
+  assert.ok(await registered('Shirts'))
+  assert.equal((await at('DELETE', 'presents', happy)).status, 200)
+  assert.equal(await registered('presents'), null)
+  assert.equal((await move(others.category)).status, 200)
+  assert.equal((await at('DELETE', 'Gift 100%_sets', tech)).status, 200)
+  await prisma.category.delete({ where: { name: 'Shirts' } })
 })
 
 test('admins manage categories, and products can only use those', async () => {

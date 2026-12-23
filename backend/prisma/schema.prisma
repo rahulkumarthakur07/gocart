@@ -94,16 +94,33 @@ model OtpCode {
   @@index([email, purpose])
 }
 
-/// Managed by admins. Products point at the name, so a rename reaches them (ON UPDATE CASCADE)
-/// and a category that is in use cannot be deleted.
+/// Products point at the name, so a rename reaches them (ON UPDATE CASCADE) and a category that
+/// is in use cannot be deleted. Admins manage the shared ones, stores add their own.
 model Category {
   id        String   @id @default(cuid())
   name      String   @unique
   // The sizes a product in this category can offer, in display order. Empty: no sizes.
   sizes     String[] @default([])
+  // Every store may pick it. False: made by a store, and offered only to stores that have it.
+  isShared  Boolean  @default(true)
   createdAt DateTime @default(now())
 
   products Product[]
+  stores   StoreCategory[]
+}
+
+/// A category in a store's own list, with the store's image for it. See lib/categories.js.
+model StoreCategory {
+  storeId   String
+  name      String
+  image     String   @default("")
+  createdAt DateTime @default(now())
+
+  store    Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [name], references: [name], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([storeId, name])
+  @@index([name])
 }
 
 model Product {
@@ -371,6 +388,7 @@ model Store {
   Product       Product[]
   Order         Order[]
   offers        Offer[]
+  categories    StoreCategory[]
   subscription  Subscription?
   staff         StaffMember[]
   integrations  StoreIntegration[]

@@ -136,6 +136,7 @@ router.get(
       where: { username: req.params.slug.toLowerCase(), ...liveStoreWhere() },
       select: {
         ...publicStoreSelect,
+        categories: { where: { image: { not: '' } }, select: { name: true, image: true } },
         Product: {
           where: { published: true },
           include: productInclude,
@@ -145,7 +146,7 @@ router.get(
     })
     if (!store) throw new AppError(404, 'Store not found')
 
-    const { Product: rows, ...info } = store
+    const { Product: rows, categories, ...info } = store
     const [offers, site] = await Promise.all([loadLiveOffers([store.id]), publicSite(store.id)])
     const products = rows.map((product) => serializeProduct(product, offers))
     const ratings = products.flatMap((product) => product.rating)
@@ -156,6 +157,8 @@ router.get(
       // The published page, or null for the standard one.
       site,
       products,
+      // The images the store chose, for categories with something to show.
+      categories: categories.filter(({ name }) => products.some((product) => product.category === name)),
       rating: {
         count: ratings.length,
         average: ratings.length

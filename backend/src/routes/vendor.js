@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma.js'
 import { AppError, asyncHandler } from '../lib/http.js'
 import { serializeVendorProduct } from '../lib/catalog.js'
 import { currencySelect, lockActiveCurrency, orderCurrencySelect, roundMoney, serializeOrder } from '../lib/currency.js'
+import { addStoreCategory, changeStoreCategory, listStoreCategories, removeStoreCategory } from '../lib/categories.js'
 import { cancelOrder } from '../lib/orders.js'
 import { isOfferLive } from '../lib/pricing.js'
 import {
@@ -81,10 +82,14 @@ function parseProduct({ body, store }, existing) {
 
 // Sizes come from the product's category. A size the product already has may stay, even if an
 // admin took it off the list since. Puts the sizes in the category's order.
-async function assertCategory(data, options, existing) {
+async function assertCategory(data, options, storeId, existing) {
   if (data.category === undefined && !options.sizes) return
-  const category = await prisma.category.findUnique({ where: { name: data.category ?? existing.category } })
-  if (!category) throw new AppError(400, 'Choose a category from the list')
+  const category = await prisma.category.findUnique({
+    where: { name: data.category ?? existing.category },
+    include: { stores: { where: { storeId } } },
+  })
+  // Not one that only another store has.
+  if (!category || !(category.isShared || category.stores.length || category.name === existing?.category)) throw new AppError(400, 'Choose a category from the list')
 
   const moved = category.name !== existing?.category
   const kept = moved ? [] : (existing?.sizes ?? [])
@@ -328,7 +333,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const { quantity, ...data } = parseProduct(req)
     const options = parseOptions(req.body)
-    await assertCategory(data, options)
+    await assertCategory(data, options, req.store.id)
     const product = await withStoreLock(req.store.id, async (tx) => {
       await assertCanAddProduct(req.store.id, tx)
       const { id } = await tx.product.create({ data: { images: [], ...data, storeId: req.store.id } })
@@ -350,12 +355,67 @@ router.patch(
     if (!mayMoveStock && data.lowStockThreshold !== undefined && data.lowStockThreshold !== product.lowStockThreshold) {
       throw new AppError(403, 'You do not have permission to change stock')
     }
-    await assertCategory(data, options, product)
+    await assertCategory(data, options, req.store.id, product)
     // Like on the inventory route: adjust moves the count of a product without options.
     const adjust = integer(req.body.adjust ?? 0, 'Adjustment', { min: -1_000_000 })
     const updated = await inTransaction((tx) => saveProduct(tx, product.id, data, { options, adjust, mayMoveStock }))
     await removeUnused(imagesBefore, allImages(updated))
     res.json(serializeVendorProduct(updated, req.store.currency))
+  }),
+)
+
+// The store's own list, and the shared ones it can also pick for a product.
+router.get(
+  '/categories',
+  can('products.read'),
+  asyncHandler(async (req, res) => {
+    const [categories, shared] = await Promise.all([
+      listStoreCategories(req.store.id),
+      prisma.category.findMany({ where: { isShared: true }, select: { name: true, sizes: true }, orderBy: { name: 'asc' } }),
+    ])
+    res.json({ categories, shared: shared.filter(({ name }) => !categories.some((category) => category.name === name)) })
+  }),
+)
+
+const categoryImage = (value) => (value ? image(value) : '')
+const storeCategory = async (req, name) => (await listStoreCategories(req.store.id)).find((category) => category.name === name)
+
+router.post(
+  '/categories',
+  can('products.write'),
+  asyncHandler(async (req, res) => {
+    const name = text(req.body.name, 'Category name', 60)
+    const picture = categoryImage(req.body.image)
+    const stored = await withStoreLock(req.store.id, (tx) => addStoreCategory(tx, req.store.id, name, picture))
+    res.status(201).json(await storeCategory(req, stored))
+  }),
+)
+
+router.patch(
+  '/categories/:name',
+  can('products.write'),
+  asyncHandler(async (req, res) => {
+    const { body, params } = req
+    const change = {
+      ...(body.name !== undefined && { name: text(body.name, 'Category name', 60) }),
+      ...(body.image !== undefined && { image: categoryImage(body.image) }),
+    }
+    const before = await storeCategory(req, params.name)
+    const stored = await withStoreLock(req.store.id, (tx) => changeStoreCategory(tx, req.store.id, params.name, change))
+    const category = await storeCategory(req, stored)
+    if (before?.image) await removeUnused([before.image], [category.image])
+    res.json(category)
+  }),
+)
+
+router.delete(
+  '/categories/:name',
+  can('products.write'),
+  asyncHandler(async (req, res) => {
+    const before = await storeCategory(req, req.params.name)
+    await withStoreLock(req.store.id, (tx) => removeStoreCategory(tx, req.store.id, req.params.name))
+    if (before?.image) await removeUnused([before.image])
+    res.json({ ok: true })
   }),
 )
 
