@@ -15,6 +15,7 @@ import { date, money, text } from '../lib/validate.js'
 import { getSmtpRecord, parseSmtpBody, publicSmtpSettings, sendMail } from '../lib/mail.js'
 import { adminIntegrationBoard, reviewIntegrationRequest } from '../lib/integrations.js'
 import { getBannerRecord, parseBannerBody, publicBanner, BANNER_ID } from '../lib/banner.js'
+import { saveContact } from '../lib/contact.js'
 import currenciesRouter from './admin-currencies.js'
 import templatesRouter from './admin-templates.js'
 
@@ -672,6 +673,15 @@ router.put(
       update: data,
     })
     res.json(publicBanner(record))
+  }),
+)
+
+router.put('/contact', asyncHandler(async (req, res) => res.json(await saveContact(req.body))))
+
+router.get(
+  '/newsletter',
+  asyncHandler(async (_req, res) => {
+    res.json(await prisma.newsletterSubscriber.findMany({ orderBy: { createdAt: 'desc' } }))
   }),
 )
 

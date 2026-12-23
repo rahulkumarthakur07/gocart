@@ -3,12 +3,12 @@ import { useEffect, useState } from "react"
 import { DownloadIcon } from "lucide-react"
 import { api } from "@/lib/api"
 
-// The newsletter sign-ups from the store page. Nothing is shown before the first one.
-const SubscribersCard = () => {
+// The newsletter sign-ups from the store page, or from another place. Nothing is shown before the first one.
+const SubscribersCard = ({ path = '/api/vendor/site/subscribers', place = 'on your store page' }) => {
     const [people, setPeople] = useState([])
 
     useEffect(() => {
-        api('/api/vendor/site/subscribers').then(setPeople).catch(() => {})
+        api(path).then(setPeople).catch(() => {})
     }, [])
 
     if (!people.length) return null
@@ -27,7 +27,7 @@ const SubscribersCard = () => {
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-100 p-5">
             <div>
                 <h2 className="text-base font-medium text-slate-800">Newsletter</h2>
-                <p className="mt-1">{people.length} {people.length === 1 ? 'person' : 'people'} signed up on your store page. The latest is {people[0].email}.</p>
+                <p className="mt-1">{people.length} {people.length === 1 ? 'person' : 'people'} signed up {place}. The latest is {people[0].email}.</p>
             </div>
             <button type="button" onClick={download} className="flex items-center gap-2 rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200"><DownloadIcon size={16} /> Download list</button>
         </div>

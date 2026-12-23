@@ -33,6 +33,12 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - One IP address may register 20 times and ask for 30 codes an hour. This needs the visitor's own address: if the API only sees its proxy (127.0.0.1), these IP limits are skipped. Set `TRUST_PROXY` to the number of proxies if there is more than one.
 - Both apps send `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy`.
 
+## Policies and contact
+
+- `/privacy`, `/terms` and `/return-policy` describe what the app does. Update them when that changes, with the date on the page. They are not legal advice: have them checked for the country you work in.
+- Admins fill in the contact details and social links at `/admin/settings/contact`. The footer and the policies show what is filled in, and nothing else.
+- The newsletter box on the homepage saves addresses (`NewsletterSubscriber`); the same page downloads them. Nothing is sent to them by itself.
+
 ## Dashboard tour
 
 - An owner without products gets a tour the first time they open `/store`. It shows the menu, then adds a first category and product with them. The steps are in `frontend/components/store/StoreTour.jsx`, drawn by driver.js, which loads only for the tour.

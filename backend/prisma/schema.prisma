@@ -411,6 +411,25 @@ model SiteBanner {
   updatedAt DateTime @updatedAt
 }
 
+/// How to reach the marketplace. One row. Empty fields are not shown.
+model SiteContact {
+  id        String   @id @default("default")
+  email     String   @default("")
+  phone     String   @default("")
+  address   String   @default("")
+  facebook  String   @default("")
+  instagram String   @default("")
+  twitter   String   @default("")
+  linkedin  String   @default("")
+  updatedAt DateTime @updatedAt
+}
+
+/// Someone who left their email address on the homepage. For a store's page see StoreSubscriber.
+model NewsletterSubscriber {
+  email     String   @id
+  createdAt DateTime @default(now())
+}
+
 model SmtpSettings {
   id          String   @id @default("default")
   enabled     Boolean  @default(false)

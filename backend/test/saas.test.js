@@ -1516,6 +1516,26 @@ test('the storefront offer banner is public, and only an admin can change its te
   })
 })
 
+test('admins fill in the contact details, and the homepage newsletter keeps each address once', async () => {
+  const save = (body, token = admin) => call('PUT', '/api/admin/contact', { token, body })
+  assert.equal((await save({ email: 'a@example.com' }, happy)).status, 403)
+  assert.equal((await save({ email: 'nope' })).status, 400)
+  assert.equal((await save({ facebook: 'javascript:alert(1)' })).status, 400)
+  assert.equal((await save({ email: 'help@example.com', phone: '+977 9800000000', facebook: 'https://facebook.com/x' })).status, 200)
+  const shown = (await call('GET', '/api/contact')).data
+  assert.deepEqual([shown.email, shown.phone, shown.address, shown.facebook], ['help@example.com', '+977 9800000000', '', 'https://facebook.com/x'])
+  await save({})
+  assert.equal((await call('GET', '/api/contact')).data.email, '')
+
+  const join = (email) => call('POST', '/api/newsletter', { body: { email } })
+  assert.equal((await join('x')).status, 400)
+  await join('reader@example.com')
+  assert.equal((await join('Reader@Example.com')).status, 201)
+  assert.equal((await call('GET', '/api/admin/newsletter', { token: happy })).status, 403)
+  assert.equal((await call('GET', '/api/admin/newsletter', { token: admin })).data.filter((row) => row.email === 'reader@example.com').length, 1)
+  await prisma.newsletterSubscriber.deleteMany()
+})
+
 test('colors and sizes: each option has its own images and stock, and quantity is the sum', async () => {
   const save = (method, path, body, token = happy) => call(method, `/api/vendor/${path}`, { token, body })
   const red = { name: 'Red', hex: '#FF0000', images: ['/uploads/red-1.png', '/uploads/red-2.png'] }
