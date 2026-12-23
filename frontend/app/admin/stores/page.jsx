@@ -4,7 +4,7 @@ import { api } from "@/lib/api"
 import { notify } from "@/lib/notify"
 import DashboardPagination, { paginate } from "@/components/dashboard/DashboardPagination"
 import StatusPill from "@/components/dashboard/StatusPill"
-import VendorTabs from "@/components/admin/VendorTabs"
+import AdminTabs from "@/components/admin/AdminTabs"
 import Loading from "@/components/Loading"
 import { Search, StoreIcon } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
@@ -50,7 +50,7 @@ export default function AdminStores() {
 
     return !loading ? (
         <div className="text-slate-500">
-            <VendorTabs />
+            <AdminTabs group="Vendors" />
             {stores.length ? (
                 <div className="overflow-hidden rounded-xl border border-slate-100">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">

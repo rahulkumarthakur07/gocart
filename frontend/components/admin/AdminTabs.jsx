@@ -2,18 +2,24 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
-const tabs = [
-    { name: 'Approved', href: '/admin/stores' },
-    { name: 'Pending approval', href: '/admin/approve' },
-]
+const groups = {
+    Vendors: [
+        { name: 'Approved', href: '/admin/stores' },
+        { name: 'Pending approval', href: '/admin/approve' },
+    ],
+    Products: [
+        { name: 'All products', href: '/admin/products' },
+        { name: 'Offers', href: '/admin/offers' },
+    ],
+}
 
-// Switches between the two lists on the admin Vendors page.
-const VendorTabs = () => {
+// Switches between the lists that share one sidebar item.
+const AdminTabs = ({ group }) => {
     const pathname = usePathname()
 
     return (
-        <nav aria-label="Vendor lists" className="mb-4 flex gap-2">
-            {tabs.map((tab) => {
+        <nav aria-label={group} className="mb-4 flex gap-2">
+            {groups[group].map((tab) => {
                 const active = pathname === tab.href
                 return (
                     <Link
@@ -30,4 +36,4 @@ const VendorTabs = () => {
     )
 }
 
-export default VendorTabs
+export default AdminTabs

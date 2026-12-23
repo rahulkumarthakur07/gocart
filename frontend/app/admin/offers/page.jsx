@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react"
 import { toast } from "react-hot-toast"
 import Loading from "@/components/Loading"
+import AdminTabs from "@/components/admin/AdminTabs"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import { api } from "@/lib/api"
@@ -36,6 +37,7 @@ export default function AdminOffers() {
 
     return (
         <>
+            <AdminTabs group="Products" />
             <p className="mb-4 text-sm text-slate-500">Offers of 50% or more are marked for review.</p>
             <TableCard
                 items={offers}

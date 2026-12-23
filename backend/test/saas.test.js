@@ -308,8 +308,9 @@ test('shoppers manage only their own addresses, reviews and profile', async () =
 })
 
 test('admin routes need an admin, and the dashboard matches the database', async () => {
-  for (const url of ['dashboard', 'stores', 'subscriptions', 'offers', 'coupons', 'smtp']) {
+  for (const url of ['dashboard', 'stores', 'customers', 'products', 'orders', 'reviews', 'subscriptions', 'offers', 'coupons', 'smtp']) {
     assert.equal((await call('GET', `/api/admin/${url}`, { token: happy })).status, 403)
+    assert.equal((await call('GET', `/api/admin/${url}`, { token: customer })).status, 403)
     assert.equal((await call('GET', `/api/admin/${url}`)).status, 401)
     assert.equal((await call('GET', `/api/admin/${url}`, { token: admin })).status, 200)
   }
@@ -318,6 +319,39 @@ test('admin routes need an admin, and the dashboard matches the database', async
   assert.equal(data.products, await prisma.product.count())
   assert.equal(data.orders, await prisma.order.count())
   assert.equal(data.revenue, paid._sum.total.toFixed(2))
+})
+
+test('admin lists cover every store and leak no passwords', async () => {
+  const list = async (name) => {
+    const { data } = await call('GET', `/api/admin/${name}`, { token: admin })
+    assert.ok(!/"password"|"cart"/.test(JSON.stringify(data)), name)
+    return data
+  }
+  const [customers, products, orders, reviews] = [
+    await list('customers'), await list('products'), await list('orders'), await list('reviews'),
+  ]
+  const me = customers.find((c) => c.email === 'customer@gocart.local')
+  const where = { userId: me.id }
+  const paid = await prisma.order.aggregate({ where: { ...where, status: { not: 'CANCELLED' } }, _sum: { total: true } })
+  assert.equal(me.orders, await prisma.order.count({ where }))
+  assert.equal(me.spent, Number(paid._sum.total.toFixed(2)))
+  assert.ok(me.lastOrderAt)
+  assert.ok(!customers.some((c) => c.role === 'ADMIN' && !c.orders))
+
+  assert.equal(products.length, await prisma.product.count())
+  assert.ok(new Set(products.map((p) => p.store.id)).size > 1)
+  assert.equal(products.find((p) => p.id === lamp.id).isLive, true)
+  await prisma.product.update({ where: { id: lamp.id }, data: { published: false } })
+  assert.equal((await list('products')).find((p) => p.id === lamp.id).isLive, false)
+  await prisma.product.update({ where: { id: lamp.id }, data: { published: true } })
+
+  assert.equal(orders.length, await prisma.order.count())
+  const items = await prisma.orderItem.aggregate({ where: { orderId: orders[0].id }, _sum: { quantity: true } })
+  assert.equal(orders[0].units, items._sum.quantity)
+  assert.ok(orders[0].store.name && orders[0].user.name)
+
+  assert.equal(reviews.length, await prisma.rating.count())
+  assert.deepEqual([reviews[0].product.name, reviews[0].product.store.name], ['Modern table lamp', 'Happy Shop'])
 })
 
 test('store application: validate, reject, resubmit, approve', async () => {

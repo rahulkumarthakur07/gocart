@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"
 import Loading from "../Loading"
 import Link from "next/link"
-import { ArrowRightIcon, CreditCardIcon, HomeIcon, SettingsIcon, StoreIcon, TagIcon, TicketPercentIcon } from "lucide-react"
+import { ArrowRightIcon, CreditCardIcon, HomeIcon, LayoutListIcon, SettingsIcon, ShoppingBasketIcon, StarIcon, StoreIcon, TicketPercentIcon, UsersIcon } from "lucide-react"
 import DashboardShell from "../dashboard/DashboardShell"
 import { fetchCurrentUser } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
@@ -10,9 +10,12 @@ import { useRouter } from "next/navigation"
 const adminLinks = [
     { name: 'Dashboard', href: '/admin', icon: HomeIcon },
     { name: 'Vendors', href: '/admin/stores', paths: ['/admin/approve'], icon: StoreIcon },
-    { name: 'Offers', href: '/admin/offers', icon: TagIcon },
+    { name: 'Customers', href: '/admin/customers', icon: UsersIcon },
+    { name: 'Products', href: '/admin/products', paths: ['/admin/offers'], icon: ShoppingBasketIcon },
+    { name: 'Orders', href: '/admin/orders', icon: LayoutListIcon },
     { name: 'Subscriptions', href: '/admin/subscriptions', icon: CreditCardIcon },
     { name: 'Coupons', href: '/admin/coupons', icon: TicketPercentIcon },
+    { name: 'Reviews', href: '/admin/reviews', icon: StarIcon },
     { name: 'Settings', href: '/admin/settings', icon: SettingsIcon },
 ]
 

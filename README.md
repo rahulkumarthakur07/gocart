@@ -109,7 +109,7 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 | `/orders`, `/addresses`, `/reviews`, `/profile` | The shopper's account, signed in only |
 | `/pricing`, `/create-store` | Seller plans and store application |
 | `/store` | Seller dashboard: my store, products, inventory, orders, offers, subscription |
-| `/admin` | Admin dashboard: vendors and approvals, offers, subscriptions, coupons, settings (SMTP) |
+| `/admin` | Admin dashboard: vendors and approvals, customers, products and offers, orders, subscriptions, coupons, reviews, settings (SMTP) |
 
 Plan rules, pricing rules, where Stripe would plug in and the production steps are in [docs/saas.md](./docs/saas.md).
 
