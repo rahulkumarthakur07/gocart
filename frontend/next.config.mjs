@@ -6,7 +6,21 @@ const nextConfig = {
     },
     async redirects() {
         // Store pages used to live under /shop.
-        return [{ source: '/shop/:username', destination: '/b/:username', permanent: true }]
+        return [
+            {
+                source: '/:path*',
+                has: [{ type: 'host', value: 'www.yetiwize.com' }],
+                destination: 'https://yetiwize.com/:path*',
+                permanent: true,
+            },
+            {
+                source: '/',
+                has: [{ type: 'host', value: 'www.yetiwize.com' }],
+                destination: 'https://yetiwize.com/',
+                permanent: true,
+            },
+            { source: '/shop/:username', destination: '/b/:username', permanent: true },
+        ]
     },
 };
 
