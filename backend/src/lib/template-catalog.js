@@ -1,11 +1,30 @@
-// The templates every installation starts with. The store_templates migration inserts the same
-// rows, and the seed writes them again. After that the Template table is what counts: admins
+// The templates every installation starts with. The store_templates and playful_template
+// migrations insert the same rows, and the seed writes them again. After that the Template table is what counts: admins
 // edit it at /admin/templates.
 import { parsePage } from './site-blocks.js'
 
-const page = (sections) => parsePage({ sections: sections.map(([type, props]) => ({ id: type, type, props })) })
+const page = (sections, theme) => parsePage({ theme, sections: sections.map(([type, props]) => ({ id: type, type, props })) })
 
 export const TEMPLATES = [
+  {
+    id: 'playful',
+    name: 'Playful',
+    description: 'A colorful storefront with stickers, category circles, reviews and a newsletter. It fills itself from your store and asks for the rest.',
+    plans: ['growth', 'business'],
+    page: page([
+      ['play-bar', {}],
+      ['play-nav', {}],
+      ['play-hero', { button: 'Shop now', button2: 'Browse categories' }],
+      ['play-categories', {}],
+      ['play-products', { label: 'Top picks', heading: 'Our *favorites*' }],
+      ['play-promo', { label: 'Special offer', button: 'I want it' }],
+      ['play-collections', {}],
+      // Checkout is cash on delivery only, so this one is true for every store.
+      ['play-perks', { badge1: 'COD', title1: 'Cash on delivery', text1: 'Pay when your order arrives.' }],
+      ['play-reviews', { label: 'Reviews', heading: 'What customers *say*' }],
+      ['play-footer', { heading: 'Stay in *touch*', text: 'New products and offers, straight to your inbox.', button: 'Sign up' }],
+    ], 'playful'),
+  },
   {
     id: 'classic',
     name: 'Classic',

@@ -15,16 +15,15 @@ import { useSiteImages, useUnsavedWarning } from "@/lib/site"
 const gray = "rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200 disabled:opacity-60"
 const startWith = ['header', 'hero', 'products', 'contact', 'footer']
 
-// A page to start from, with every field empty and the first of each choice.
-const newTemplate = (blocks) => ({
-    name: '', description: '', thumbnail: '', planIds: [],
-    page: {
-        sections: startWith.map((type) => ({
-            id: type,
-            type,
-            props: Object.fromEntries(Object.entries(blocks[type].fields).map(([key, field]) => [key, field.kind === 'choice' ? Object.keys(field.options)[0] : ''])),
-        })),
-    },
+// A page to start from, with every field empty and the first of each choice. A theme starts with
+// all of its sections.
+const newPage = (blocks, theme) => ({
+    ...(theme ? { theme } : {}),
+    sections: (theme ? Object.keys(blocks).filter((type) => blocks[type].theme === theme) : startWith).map((type) => ({
+        id: type,
+        type,
+        props: Object.fromEntries(Object.entries(blocks[type].fields).map(([key, field]) => [key, field.kind === 'choice' ? Object.keys(field.options)[0] : ''])),
+    })),
 })
 const editable = ({ name, description, thumbnail, planIds, draft }) => ({ name, description, thumbnail, planIds, page: draft })
 
@@ -61,7 +60,7 @@ export default function EditTemplate() {
                 setStores(live)
                 if (live.length) pickStore(live[0].slug)
                 if (id === 'new') {
-                    const blank = newTemplate(loaded.blocks)
+                    const blank = { name: '', description: '', thumbnail: '', planIds: [], page: newPage(loaded.blocks) }
                     setForm(blank)
                     setClean(JSON.stringify(blank))
                     return
@@ -84,10 +83,14 @@ export default function EditTemplate() {
         products: [], offers: [], rating: { count: 0, average: 0 }, currency,
     }
     const set = (change) => setForm((current) => ({ ...current, ...change }))
-    const setSections = (sections) => set({ page: { sections } })
+    const setSections = (sections) => set({ page: { ...form.page, sections } })
+    const setTheme = (theme) => {
+        if (JSON.stringify(form.page) !== JSON.stringify(newPage(data.blocks, form.page.theme)) && !confirm('Start over with this look? The sections you have now are removed.')) return
+        set({ page: newPage(data.blocks, theme) })
+    }
     const setField = (sectionId, key, value) => setForm((current) => ({
         ...current,
-        page: { sections: current.page.sections.map((section) => section.id === sectionId ? { ...section, props: { ...section.props, [key]: value } } : section) },
+        page: { ...current.page, sections: current.page.sections.map((section) => section.id === sectionId ? { ...section, props: { ...section.props, [key]: value } } : section) },
     }))
 
     const send = async () => {
@@ -133,6 +136,15 @@ export default function EditTemplate() {
             <p className="text-slate-400">These apply as soon as you save. The page itself waits until you publish.</p>
             <label className="block">Name<input type="text" name="name" maxLength={60} value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="Template name" className={control} /></label>
             <label className="block">Description<textarea name="description" rows={3} maxLength={200} value={form.description} onChange={(e) => set({ description: e.target.value })} placeholder="What kind of store it suits" className={`${control} resize-none`} /></label>
+            {!saved && (
+                <label className="block">Look
+                    <select value={form.page.theme || ''} onChange={(e) => setTheme(e.target.value)} className={control}>
+                        <option value="">Standard</option>
+                        {Object.entries(data.themes).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                    </select>
+                    <span className="mt-1 block text-xs text-slate-400">You cannot change it after the first save.</span>
+                </label>
+            )}
             <fieldset>
                 <legend>Plans that include it</legend>
                 {data.plans.map((plan) => (

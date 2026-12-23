@@ -10,7 +10,7 @@ import SitePreview from "@/components/site/SitePreview"
 import { api } from "@/lib/api"
 import { getStoredUser } from "@/lib/auth-client"
 import { notify } from "@/lib/notify"
-import { mergePage, useSiteImages, useUnsavedWarning } from "@/lib/site"
+import { mergePage, openQuestions, useSiteImages, useUnsavedWarning } from "@/lib/site"
 
 const gray = "rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200 disabled:opacity-60"
 
@@ -51,6 +51,7 @@ export default function EditTemplate() {
 
     const { draft, plan } = site
     const page = mergePage(draft.page, content)
+    const open = openQuestions(site.blocks, page, store).map(({ type }) => site.blocks[type].label)
 
     const setField = (id, key, value) => setContent((current) => ({ ...current, [id]: { ...current[id], [key]: value } }))
     const resetField = (id, key) => setContent((current) => {
@@ -104,10 +105,11 @@ export default function EditTemplate() {
                 onField={setField}
                 isChanged={(id, key) => content[id]?.[key] !== undefined}
                 onReset={resetField}
+                setup
             />
 
             {preview && <SitePreview title={`${draft.templateName} draft`} store={store} page={page} onClose={() => setPreview(false)} />}
-            {publishing && <PublishDrawer text={`Shoppers see this page at /b/${store.slug} right away. You can go back to an earlier version at any time.`} onPublish={publish} onClose={() => setPublishing(false)} />}
+            {publishing && <PublishDrawer text={`Shoppers see this page at /b/${store.slug} right away. You can go back to an earlier version at any time.${open.length ? ` Not filled in yet: ${open.join(', ')}. Shoppers do not see what is empty.` : ''}`} onPublish={publish} onClose={() => setPublishing(false)} />}
         </div>
     )
 }

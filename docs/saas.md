@@ -5,8 +5,8 @@
 | Plan | Price / month | Products | Active offers | Staff | Extras | Templates |
 |---|---|---|---|---|---|---|
 | Starter | Free | 20 | 1 | 1 | Store page | Classic |
-| Growth | $19 | 200 | 20 | 5 | Low stock alerts, sales reports | Classic, Showcase |
-| Business | $49 | Unlimited | Unlimited | 25 | Growth extras, advanced reports, priority listing | Classic, Showcase, Catalog |
+| Growth | $19 | 200 | 20 | 5 | Low stock alerts, sales reports | Playful, Classic, Showcase |
+| Business | $49 | Unlimited | Unlimited | 25 | Growth extras, advanced reports, priority listing | Playful, Classic, Showcase, Catalog |
 
 The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` holds the values the seed writes, and the `multivendor_saas` migration inserts the same rows.
 
@@ -26,7 +26,10 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - Publishing writes a full copy of the page to `StoreSiteVersion`. The highest number is live at `/b/[slug]`. Reverting publishes the old copy under a new number, so the log is never rewritten. A store without a version shows the standard page (`StorePage`).
 - A store that loses a template, by a plan change or because it was unpublished, keeps its live page and its draft. It cannot publish that template again. A template with store drafts cannot be deleted, only unpublished.
 - The bar on top and "Powered by yetiwize" are outside the sections, so no template or vendor can remove them.
-- The `store_templates` migration adds Classic, Showcase and Catalog and gives them to the plans.
+- **Playful** has its own sections (`play-*`), its own fonts and colors, and a page `theme`. `frontend/components/site/PlayfulSite.jsx` draws it. A theme only accepts its own sections.
+- An empty Playful field shows what the store has: `storeValue` in `frontend/lib/site.js` says what that is. If the store has nothing either, and the field has an `ask` in `site-blocks.js`, the editor's setup asks the vendor (`openQuestions`). Shoppers do not see what is still empty. Ratings and reviews always come from customers and cannot be typed in.
+- The newsletter form saves addresses in `StoreSubscriber`. Owners download the list at `/store/template`. Nothing is sent from here, and there is no unsubscribe link or rate limit yet.
+- The `playful_template` migration adds Playful to Growth and Business. The `store_templates` migration adds Classic, Showcase and Catalog and gives them to the plans.
 
 ## Staff
 

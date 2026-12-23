@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { EyeIcon, LockIcon, Undo2Icon } from "lucide-react"
 import Loading from "@/components/Loading"
 import IconButton from "@/components/dashboard/IconButton"
@@ -8,11 +9,12 @@ import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import PublishDrawer from "@/components/site/PublishDrawer"
 import SitePreview from "@/components/site/SitePreview"
+import SubscribersCard from "@/components/site/SubscribersCard"
 import TemplateThumb from "@/components/site/TemplateThumb"
 import { api } from "@/lib/api"
 import { getStoredUser } from "@/lib/auth-client"
 import { notify } from "@/lib/notify"
-import { mergePage } from "@/lib/site"
+import { mergePage, openQuestions } from "@/lib/site"
 
 const columns = [
     { label: 'Version' },
@@ -28,6 +30,7 @@ const warning = "rounded-lg bg-amber-50 px-3 py-2 text-amber-600"
 
 export default function StoreTemplate() {
 
+    const router = useRouter()
     const [site, setSite] = useState(null)
     const [store, setStore] = useState(null)
     const [failed, setFailed] = useState('')
@@ -51,7 +54,11 @@ export default function StoreTemplate() {
         if (saved) setSite(saved)
         return saved
     }
-    const choose = (template) => change('/template', 'PUT', { templateId: template.id }, 'Choosing template...', `${template.name} is ready to edit`)
+    // The editor opens on the questions the store does not answer yet.
+    const choose = async (template) => {
+        if (await change('/template', 'PUT', { templateId: template.id }, 'Choosing template...', `${template.name} is ready to edit`)) router.push('/store/template/edit')
+    }
+    const open = draft ? openQuestions(site.blocks, mergePage(draft.page, draft.content), store).length : 0
     const update = () => {
         if (confirm('Move your draft to the newest version of this template? Your own text and images stay. Shoppers see it once you publish.')) change('/draft/update', 'POST', {}, 'Updating draft...', 'Draft updated')
     }
@@ -87,6 +94,7 @@ export default function StoreTemplate() {
                     )}
                 </div>
                 <div className="mt-4 space-y-2 empty:hidden">
+                    {open > 0 && draft.allowed && <p className="rounded-lg bg-green-50 px-3 py-2 text-green-700">{open === 1 ? 'One part of your page still needs' : `${open} parts of your page still need`} your answer. <Link href="/store/template/edit" className="font-medium hover:underline">Continue the setup</Link></p>}
                     {live && !live.allowed && <p className={warning}>{live.templateName} is not available on your {plan.name} plan any more. Your published page stays online. To publish changes, choose another template or change your plan.</p>}
                     {draft && !draft.allowed && draft.templateName !== live?.templateName && <p className={warning}>{draft.templateName} is not available on your {plan.name} plan. Your draft is kept, but you cannot publish it.</p>}
                     {draft?.updateAvailable && draft.allowed && (
@@ -119,6 +127,8 @@ export default function StoreTemplate() {
                     </div>
                 ))}
             </div>
+
+            <SubscribersCard />
 
             <div>
                 <h2 className="mb-3 text-base font-medium text-slate-800">Publish log</h2>

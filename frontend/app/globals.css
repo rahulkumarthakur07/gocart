@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+/* The Playful store theme (components/site/PlayfulSite.jsx). */
+@theme {
+    --color-play-ink: #1d1b2b;
+    --color-play-violet: #6a4df5;
+    --color-play-cream: #fbf7ec;
+    --color-play-yellow: #ffe28c;
+    --color-play-lilac: #c9b6fc;
+    --color-play-mint: #bdebd3;
+    --color-play-peach: #ffc8a8;
+    --color-play-pink: #ffb8d9;
+    --color-play-mist: #e3ddf6;
+}
+
 @layer components {
     @keyframes marqueeScroll {
         0% {

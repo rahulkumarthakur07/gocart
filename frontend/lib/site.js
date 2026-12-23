@@ -1,7 +1,57 @@
 import { useEffect, useRef } from "react"
+import { offerLabel } from "./money"
 import { uploadImage } from "./upload"
 
+const average = ({ rating }) => rating.length ? rating.reduce((sum, item) => sum + item.rating, 0) / rating.length : 0
+
+// In stock, then on offer, then the best rated. Otherwise the newest come first.
+export const topProducts = (products) => [...products]
+    .sort((a, b) => Number(b.inStock) - Number(a.inStock) || Number(Boolean(b.offer)) - Number(Boolean(a.offer)) || average(b) - average(a))
+
+// [{ name, count, image }], the largest first.
+export function storeCategories(store) {
+    const groups = new Map()
+    for (const product of topProducts(store.products)) groups.set(product.category, [...(groups.get(product.category) || []), product])
+    return [...groups].map(([name, products]) => ({ name, count: products.length, image: products.find(({ images }) => images[0])?.images[0] }))
+        .sort((a, b) => b.count - a.count)
+}
+
+// What the store itself has for a field of the Playful theme, shown while the field is empty.
+export function storeValue(store, type, key) {
+    const [offer, second] = store.offers
+    const about = (item) => item && `${offerLabel(item, store.currency)} ${item.productName || 'everything in store'}`
+    const pictures = () => topProducts(store.products).flatMap(({ images }) => images.slice(0, 1))
+    switch (`${type}.${key}`) {
+        case 'play-bar.text': return about(offer)
+        case 'play-bar.text2': return about(second)
+        case 'play-hero.text': return store.description
+        case 'play-hero.image': return pictures()[0]
+        case 'play-hero.image2': return pictures()[1]
+        case 'play-hero.proof': return store.rating.count > 0 ? `${store.rating.count} customer ${store.rating.count === 1 ? 'review' : 'reviews'}` : undefined
+        case 'play-promo.heading': return about(offer)
+        case 'play-promo.text': return offer?.name
+        case 'play-collections.category1': return storeCategories(store)[0]?.name
+        case 'play-collections.category2': return storeCategories(store)[1]?.name
+        case 'play-footer.image': return store.logo
+        default: return undefined
+    }
+}
+
+// The setup: for each section with a question that neither the page nor the store answers, the
+// fields to fill in. [{ id, type, keys }]
+export function openQuestions(blocks, page, store) {
+    const categories = storeCategories(store).length
+    return page.sections.flatMap(({ id, type, props }) => {
+        const empty = Object.entries(blocks[type].fields)
+            .filter(([key, field]) => field.kind !== 'choice' && !props[key] && !storeValue(store, type, key))
+            // There is nothing to say about a category the store does not have.
+            .filter(([key]) => type !== 'play-collections' || categories >= Number(key.at(-1)))
+        return empty.some(([, field]) => field.ask) ? [{ id, type, keys: empty.map(([key]) => key) }] : []
+    })
+}
+
 export const mergePage = (page, content) => ({
+    ...page,
     sections: page.sections.map((section) => ({ ...section, props: { ...section.props, ...content[section.id] } })),
 })
 

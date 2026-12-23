@@ -1,5 +1,6 @@
 import { asyncHandler } from '../lib/http.js'
 import { publishDraft, revertTo, saveDraft, selectTemplate, siteState, updateDraft, versionPage } from '../lib/sites.js'
+import { prisma } from '../lib/prisma.js'
 import { ownerOnly } from '../lib/staff.js'
 import { integer } from '../lib/validate.js'
 
@@ -28,6 +29,19 @@ export function addSiteRoutes(router) {
   })
   route('post', '/site/versions/:number/revert', (storeId, req) =>
     revertTo(storeId, versionNumber(req), req.user.name))
+
+  // Who signed up for the newsletter on the store page.
+  router.get(
+    '/site/subscribers',
+    ownerOnly,
+    asyncHandler(async (req, res) => {
+      res.json(await prisma.storeSubscriber.findMany({
+        where: { storeId: req.store.id },
+        select: { email: true, createdAt: true },
+        orderBy: { createdAt: 'desc' },
+      }))
+    }),
+  )
 
   router.get(
     '/site/versions/:number',

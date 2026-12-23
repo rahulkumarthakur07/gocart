@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { AppError, asyncHandler } from '../lib/http.js'
 import { removeUnused } from '../lib/images.js'
 import { prisma } from '../lib/prisma.js'
-import { BLOCKS, imagesIn, parsePage } from '../lib/site-blocks.js'
+import { BLOCKS, THEMES, imagesIn, parsePage } from '../lib/site-blocks.js'
 import { image, text } from '../lib/validate.js'
 
 // Mounted by admin.js, which checks the admin role.
@@ -62,7 +62,7 @@ router.get(
       prisma.template.findMany({ include, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
       prisma.plan.findMany({ select: { id: true, name: true }, orderBy: { sortOrder: 'asc' } }),
     ])
-    res.json({ templates: templates.map(serialize), plans, blocks: BLOCKS })
+    res.json({ templates: templates.map(serialize), plans, blocks: BLOCKS, themes: THEMES })
   }),
 )
 

@@ -469,6 +469,7 @@ const STAFF_ACCESS = {
   'PUT /site/draft': null,
   'POST /site/draft/update': null,
   'POST /site/publish': null,
+  'GET /site/subscribers': null,
   'GET /site/versions/:number': null,
   'POST /site/versions/:number/revert': null,
   'GET /integrations': null,
@@ -1344,11 +1345,11 @@ test('admins design templates: unknown sections, fields and images are refused',
 
   // Vendors and the pricing page see it once it is published.
   const names = async () => (await call('GET', '/api/plans')).data.map((plan) => plan.templates.map((t) => t.name).join())
-  assert.deepEqual(await names(), ['Classic', 'Classic,Showcase', 'Classic,Showcase,Catalog'])
+  assert.deepEqual(await names(), ['Classic', 'Playful,Classic,Showcase', 'Playful,Classic,Showcase,Catalog'])
   assert.equal((await site('PUT', '/template', { templateId: data.id })).status, 403)
   assert.equal((await templatesApi('POST', `/${data.id}/publish`)).data.isPublished, true)
   assert.equal((await templatesApi('POST', `/${data.id}/publish`)).status, 409)
-  assert.deepEqual(await names(), ['Classic', 'Classic,Showcase,Test page', 'Classic,Showcase,Catalog'])
+  assert.deepEqual(await names(), ['Classic', 'Playful,Classic,Showcase,Test page', 'Playful,Classic,Showcase,Catalog'])
   assert.deepEqual((await templatesApi('PATCH', `/${data.id}`, { planIds: ['starter'] })).data.planIds, ['starter'])
   assert.deepEqual((await call('GET', '/api/vendor/billing', { token: happy })).data.plans[0].templates.map((t) => t.name), ['Classic', 'Test page'])
 
@@ -1361,8 +1362,8 @@ test('a store page: plan gating, hidden drafts, publish log and revert', async (
   await templatesApi('POST', `/${template.id}/publish`)
   const start = (await site('GET')).data
   assert.deepEqual([start.draft, start.live, start.versions], [null, null, []])
-  assert.deepEqual(start.templates.map((t) => [t.name, t.allowed]), [['Classic', true], ['Showcase', true], ['Catalog', false], ['Landing', true]])
-  assert.deepEqual(start.templates[2].plans.map((p) => p.name), ['Business'])
+  assert.deepEqual(start.templates.map((t) => [t.name, t.allowed]), [['Playful', true], ['Classic', true], ['Showcase', true], ['Catalog', false], ['Landing', true]])
+  assert.deepEqual(start.templates[3].plans.map((p) => p.name), ['Business'])
   assert.equal(await publicPage(), null)
 
   assert.equal((await site('PUT', '/template', { templateId: 'catalog' })).status, 403)
@@ -1443,4 +1444,34 @@ test('a store page: plan gating, hidden drafts, publish log and revert', async (
   await prisma.storeSiteVersion.deleteMany({ where: { storeId: store.id } })
   await prisma.storeSiteDraft.deleteMany({ where: { storeId: store.id } })
   assert.equal((await templatesApi('DELETE', `/${template.id}`)).status, 200)
+})
+
+test('the Playful template: its own sections, links, and newsletter sign-ups', async () => {
+  const make = (page) => templatesApi('POST', '', { name: 'Themed', page })
+  const footer = (props) => ({ theme: 'playful', sections: [{ id: 'end', type: 'play-footer', props }] })
+  assert.equal((await make({ theme: 'neon', sections: [] })).status, 400)
+  assert.equal((await make({ theme: 'playful', sections: [hero()] })).status, 400, 'a standard section')
+  assert.equal((await make({ sections: footer({}).sections })).status, 400, 'no theme')
+  for (const instagram of ['javascript:alert(1)', 'http://instagram.com/a', 'instagram']) assert.equal((await make(footer({ instagram }))).status, 400, instagram)
+  const made = await make(footer({ instagram: 'https://instagram.com/a' }))
+  assert.deepEqual([made.status, made.data.draft.theme], [201, 'playful'])
+  assert.equal((await templatesApi('DELETE', `/${made.data.id}`)).status, 200)
+
+  assert.equal((await site('PUT', '/template', { templateId: 'playful' }, tech)).status, 403, 'Starter')
+  assert.equal((await site('PUT', '/template', { templateId: 'playful' })).status, 200)
+  await site('PUT', '/draft', { templateId: 'playful', content: { 'play-hero': { heading: 'Light *up*' } } })
+  assert.equal((await site('POST', '/publish')).status, 200)
+  const page = await publicPage()
+  assert.deepEqual([page.theme, page.sections.find((s) => s.type === 'play-hero').props.heading], ['playful', 'Light *up*'])
+
+  const subscribe = (email, slug = 'happyshop') => call('POST', `/api/stores/${slug}/subscribe`, { body: { email } })
+  assert.equal((await subscribe('nope')).status, 400)
+  assert.equal((await subscribe('a@example.com', 'no-store')).status, 404)
+  assert.equal((await subscribe('Fan@Example.com')).status, 201)
+  assert.equal((await subscribe('fan@example.com')).status, 201, 'twice')
+  assert.deepEqual((await site('GET', '/subscribers')).data.map((row) => row.email), ['fan@example.com'])
+  assert.deepEqual((await site('GET', '/subscribers', undefined, tech)).data, [], 'another store')
+
+  const store = await prisma.store.update({ where: { username: 'happyshop' }, data: { templateId: null } })
+  for (const table of ['storeSiteVersion', 'storeSiteDraft', 'storeSubscriber']) await prisma[table].deleteMany({ where: { storeId: store.id } })
 })

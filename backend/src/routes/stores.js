@@ -114,6 +114,18 @@ router.post(
   }),
 )
 
+// The newsletter form of a store page. It never says whether an address was there already.
+router.post(
+  '/:slug/subscribe',
+  asyncHandler(async (req, res) => {
+    const address = email(req.body.email).toLowerCase()
+    const store = await prisma.store.findFirst({ where: { username: req.params.slug.toLowerCase(), ...liveStoreWhere }, select: { id: true } })
+    if (!store) throw new AppError(404, 'Store not found')
+    await prisma.storeSubscriber.createMany({ data: { storeId: store.id, email: address }, skipDuplicates: true })
+    res.status(201).json({ ok: true })
+  }),
+)
+
 router.get(
   '/:slug',
   asyncHandler(async (req, res) => {

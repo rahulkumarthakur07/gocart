@@ -1,5 +1,5 @@
 'use client'
-import { createContext, useContext, useEffect, useState } from "react"
+import { useContext, useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { ImagePlusIcon, MailIcon, MapPinIcon, PhoneIcon, ShoppingCartIcon, StarIcon, TagIcon } from "lucide-react"
@@ -9,50 +9,15 @@ import ProductCard from "@/components/ProductCard"
 import { getStoredUser } from "@/lib/auth-client"
 import { imageUrl } from "@/lib/images"
 import { offerLabel } from "@/lib/money"
+import { topProducts } from "@/lib/site"
 import { recordVisit } from "@/lib/visits"
+import { EditContext, Hidden, Picture, Text, inner, useSelect } from "./parts"
+import PlayfulSite from "./PlayfulSite"
 
 // Draws a store page from its sections. backend/src/lib/site-blocks.js lists the types and
-// their fields. In the editor, `edit` is { selected, onSelect(sectionId, field) }: texts and
-// images become clickable, and empty ones show where they go.
-const EditContext = createContext(null)
-
-const editable = "cursor-pointer rounded outline-2 outline-offset-4 outline-transparent transition hover:outline-green-400"
-const inner = "max-w-7xl mx-auto px-6"
-
-const useSelect = (section, field) => {
-    const edit = useContext(EditContext)
-    return edit && ((event) => {
-        event.stopPropagation()
-        edit.onSelect(section.id, field)
-    })
-}
-
-const Text = ({ as: Tag = 'p', section, name, fallback, placeholder, className = '' }) => {
-    const select = useSelect(section, name)
-    const value = section.props[name] || fallback
-    if (!value && !select) return null
-    return <Tag onClick={select || undefined} className={`${className} ${select ? editable : ''} ${value ? '' : 'italic opacity-50'}`}>{value || placeholder}</Tag>
-}
-
-const Picture = ({ section, name = 'image', className = '' }) => {
-    const select = useSelect(section, name)
-    const src = imageUrl(section.props[name])
-    if (src) return <Image src={src} alt={section.props.heading || ''} width={1600} height={900} onClick={select || undefined} className={`${className} ${select ? editable : ''}`} />
-    if (!select) return null
-    return (
-        <button type="button" onClick={select} className={`${className} ${editable} flex min-h-40 items-center justify-center gap-2 border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-400`}>
-            <ImagePlusIcon size={18} /> Add an image
-        </button>
-    )
-}
-
+// their fields. In the editor, `edit` is { selected, onSelect(sectionId, field) }. A page with
+// the theme "playful" is drawn by PlayfulSite.
 const Heading = (props) => <Text as="h2" name="heading" placeholder="Heading" {...props} className={`text-2xl font-semibold text-slate-800 ${props.className || ''}`} />
-
-// What the editor says where shoppers see nothing.
-const Hidden = ({ children }) => {
-    const edit = useContext(EditContext)
-    return edit && <p className={`${inner} my-10 text-sm italic text-slate-400`}>{children}</p>
-}
 
 const Stars = ({ rating }) => (
     <div className="flex items-center">
@@ -155,13 +120,8 @@ const Grid = ({ products, dense }) => (
     </div>
 )
 
-const average = ({ rating }) => rating.length ? rating.reduce((sum, item) => sum + item.rating, 0) / rating.length : 0
-
 const Featured = ({ section, store }) => {
-    // In stock, then on offer, then the best rated. Otherwise the newest come first.
-    const products = [...store.products]
-        .sort((a, b) => Number(b.inStock) - Number(a.inStock) || Number(Boolean(b.offer)) - Number(Boolean(a.offer)) || average(b) - average(a))
-        .slice(0, Number(section.props.count) || 4)
+    const products = topProducts(store.products).slice(0, Number(section.props.count) || 4)
     if (!products.length) return <Hidden>Featured products show here once the store has products.</Hidden>
     return (
         <div className={`${inner} my-16`}>
@@ -240,6 +200,12 @@ export default function StoreSite({ store, page, edit = null, live = false }) {
         setIsOwner(getStoredUser()?.store?.id === store.id)
         return recordVisit({ storeId: store.id })
     }, [live, store.id])
+
+    if (page.theme === 'playful') return (
+        <EditContext.Provider value={edit}>
+            <PlayfulSite store={store} page={page} live={live} isOwner={isOwner} />
+        </EditContext.Provider>
+    )
 
     return (
         <EditContext.Provider value={edit}>
