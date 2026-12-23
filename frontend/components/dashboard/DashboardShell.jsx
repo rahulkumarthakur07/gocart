@@ -1,34 +1,10 @@
 'use client'
 import { clearSession, getStoredUser } from "@/lib/auth-client"
 import { Bell, CircleHelp, LogOut, Menu, Search, X } from "lucide-react"
-import Image from "next/image"
 import Link from "next/link"
+import Avatar from "../Avatar"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
-
-const Avatar = ({ src, name, size = 32 }) => {
-    if (src) {
-        return (
-            <Image
-                src={src}
-                alt=""
-                width={size}
-                height={size}
-                className="rounded-full object-cover"
-                style={{ width: size, height: size }}
-            />
-        )
-    }
-
-    return (
-        <span
-            className="inline-flex items-center justify-center rounded-full bg-violet-100 text-xs font-medium text-violet-700"
-            style={{ width: size, height: size }}
-        >
-            {(name || 'G').slice(0, 1).toUpperCase()}
-        </span>
-    )
-}
 
 const DashboardShell = ({ badge, links, profile, children }) => {
     const pathname = usePathname()
@@ -48,8 +24,8 @@ const DashboardShell = ({ badge, links, profile, children }) => {
         return links.filter((link) => link.name.toLowerCase().includes(term))
     }, [links, query])
 
-    const displayName = user?.name || profile?.name || 'Yetiwize'
-    const displayEmail = user?.email || profile?.email || ''
+    const displayName = profile?.name || user?.name || 'Yetiwize'
+    const displayEmail = profile?.email || user?.email || ''
     const displayImage = profile?.image || user?.image || null
 
     const handleLogout = () => {

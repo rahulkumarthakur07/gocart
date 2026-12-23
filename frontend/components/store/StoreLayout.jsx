@@ -2,36 +2,60 @@
 import { useEffect, useState } from "react"
 import Loading from "../Loading"
 import Link from "next/link"
-import { ArrowRightIcon, HomeIcon, LayoutListIcon, SquarePenIcon, SquarePlusIcon } from "lucide-react"
+import { ArrowRightIcon, CreditCardIcon, HomeIcon, LayoutListIcon, PackageIcon, SettingsIcon, SquarePenIcon, SquarePlusIcon, TagIcon } from "lucide-react"
 import DashboardShell from "../dashboard/DashboardShell"
-import { dummyStoreData } from "@/assets/assets"
+import { fetchCurrentUser, getStoredUser } from "@/lib/auth-client"
+import { useRouter } from "next/navigation"
 
 const storeLinks = [
     { name: 'Dashboard', href: '/store', icon: HomeIcon },
     { name: 'Add Product', href: '/store/add-product', icon: SquarePlusIcon },
     { name: 'Manage Product', href: '/store/manage-product', icon: SquarePenIcon },
+    { name: 'Inventory', href: '/store/inventory', icon: PackageIcon },
     { name: 'Orders', href: '/store/orders', icon: LayoutListIcon },
+    { name: 'Offers', href: '/store/offers', icon: TagIcon },
+    { name: 'Billing', href: '/store/billing', icon: CreditCardIcon },
+    { name: 'Store Settings', href: '/store/settings', icon: SettingsIcon },
 ]
+
+const blockedMessage = (store) => {
+    if (!store) return 'You do not have a store yet'
+    if (store.status === 'pending') return 'Your store is waiting for admin approval'
+    if (store.status === 'rejected') return 'Your store application was rejected'
+    return 'Your store has been disabled by an admin'
+}
 
 const StoreLayout = ({ children }) => {
 
-    const [isSeller, setIsSeller] = useState(false)
+    const router = useRouter()
+    const [failed, setFailed] = useState(false)
     const [loading, setLoading] = useState(true)
     const [storeInfo, setStoreInfo] = useState(null)
 
     const fetchIsSeller = async () => {
-        setIsSeller(true)
-        setStoreInfo(dummyStoreData)
+        try {
+            const user = await fetchCurrentUser()
+            if (!user) return router.replace(`/login?next=${window.location.pathname}`)
+            setStoreInfo(user.store)
+        } catch {
+            setFailed(true)
+        }
         setLoading(false)
     }
 
     useEffect(() => {
         fetchIsSeller()
+        // Store settings announces changes, so the sidebar shows the new name and logo
+        const sync = () => setStoreInfo((current) => getStoredUser()?.store || current)
+        window.addEventListener('gocart-auth', sync)
+        return () => window.removeEventListener('gocart-auth', sync)
     }, [])
+
+    const canApply = !failed && (!storeInfo || storeInfo.status === 'rejected')
 
     return loading ? (
         <Loading />
-    ) : isSeller ? (
+    ) : storeInfo?.status === 'approved' && storeInfo.isActive ? (
         <DashboardShell
             badge="Store"
             links={storeLinks}
@@ -45,9 +69,9 @@ const StoreLayout = ({ children }) => {
         </DashboardShell>
     ) : (
         <div className="min-h-screen flex flex-col items-center justify-center text-center px-6">
-            <h1 className="text-2xl sm:text-4xl font-semibold text-slate-400">You are not authorized to access this page</h1>
-            <Link href="/" className="bg-slate-700 text-white flex items-center gap-2 mt-8 p-2 px-6 max-sm:text-sm rounded-full">
-                Go to home <ArrowRightIcon size={18} />
+            <h1 className="text-2xl sm:text-4xl font-semibold text-slate-400">{failed ? 'Could not load your store' : blockedMessage(storeInfo)}</h1>
+            <Link href={canApply ? "/create-store" : "/"} className="bg-slate-700 text-white flex items-center gap-2 mt-8 p-2 px-6 max-sm:text-sm rounded-full">
+                {canApply ? 'Create your store' : 'Go to home'} <ArrowRightIcon size={18} />
             </Link>
         </div>
     )

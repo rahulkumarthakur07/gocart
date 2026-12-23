@@ -1,11 +1,24 @@
 'use client'
 import { useEffect, useMemo, useState } from "react"
 import Loading from "@/components/Loading"
-import { orderDummyData } from "@/assets/assets"
+import toast from "react-hot-toast"
+import Avatar from "@/components/Avatar"
+import ProductImage from "@/components/ProductImage"
+import { api } from "@/lib/api"
+import { formatMoney } from "@/lib/money"
+import { notify } from "@/lib/notify"
 import DashboardPagination, { paginate } from "@/components/dashboard/DashboardPagination"
 import StatusPill from "@/components/dashboard/StatusPill"
 import { Search, ShoppingBag } from "lucide-react"
-import Image from "next/image"
+
+const FLOW = ['ORDER_PLACED', 'PROCESSING', 'SHIPPED', 'DELIVERED']
+
+// Orders move forward only, and can be cancelled until they ship.
+const nextStatuses = (status) => {
+    if (!FLOW.includes(status)) return []
+    const later = FLOW.slice(FLOW.indexOf(status) + 1)
+    return FLOW.indexOf(status) < FLOW.indexOf('SHIPPED') ? [...later, 'CANCELLED'] : later
+}
 
 export default function StoreOrders() {
     const [orders, setOrders] = useState([])
@@ -17,14 +30,21 @@ export default function StoreOrders() {
 
 
     const fetchOrders = async () => {
-       setOrders(orderDummyData)
+       try {
+           setOrders(await api('/api/vendor/orders'))
+       } catch (error) {
+           toast.error(error.message)
+       }
        setLoading(false)
     }
 
     const updateOrderStatus = async (orderId, status) => {
-        // Logic to update the status of an order
-
-
+        if (status === 'CANCELLED' && !confirm('Cancel this order? The items go back into stock.')) return
+        const updated = await notify(
+            api(`/api/vendor/orders/${orderId}/status`, { method: 'PATCH', body: { status } }),
+            'Updating order...', 'Order updated',
+        )
+        if (updated) setOrders((current) => current.map((order) => order.id === orderId ? updated : order))
     }
 
     const openModal = (order) => {
@@ -87,13 +107,11 @@ export default function StoreOrders() {
                                     >
                                         <td className="px-4 py-3">
                                             <div className="flex items-center gap-3">
-                                                {order.user?.image ? (
-                                                    <Image src={order.user.image} alt="" width={28} height={28} className="h-7 w-7 rounded-full object-cover" />
-                                                ) : null}
+                                                <Avatar src={order.user?.image} name={order.user?.name} size={28} />
                                                 <span className="font-medium text-slate-800">{order.user?.name}</span>
                                             </div>
                                         </td>
-                                        <td className="px-4 py-3 font-medium text-slate-800">${order.total}</td>
+                                        <td className="px-4 py-3 font-medium text-slate-800">{formatMoney(order.total)}</td>
                                         <td className="hidden px-4 py-3 text-slate-600 md:table-cell">{order.paymentMethod}</td>
                                         <td className="hidden px-4 py-3 lg:table-cell">
                                             {order.isCouponUsed ? (
@@ -112,10 +130,7 @@ export default function StoreOrders() {
                                                     onChange={e => updateOrderStatus(order.id, e.target.value)}
                                                     className="rounded-lg border border-slate-200 px-2 py-1 text-xs text-slate-600"
                                                 >
-                                                    <option value="ORDER_PLACED">ORDER_PLACED</option>
-                                                    <option value="PROCESSING">PROCESSING</option>
-                                                    <option value="SHIPPED">SHIPPED</option>
-                                                    <option value="DELIVERED">DELIVERED</option>
+                                                    {[order.status, ...nextStatuses(order.status)].map((status) => <option key={status} value={status}>{status}</option>)}
                                                 </select>
                                             </div>
                                         </td>
@@ -134,7 +149,7 @@ export default function StoreOrders() {
             {/* Modal */}
             {isModalOpen && selectedOrder && (
                 <div onClick={closeModal} className="fixed inset-0 flex items-center justify-center bg-black/50 text-slate-700 text-sm backdrop-blur-xs z-50" >
-                    <div onClick={e => e.stopPropagation()} className="bg-white rounded-xl shadow-lg max-w-2xl w-full p-6 relative">
+                    <div onClick={e => e.stopPropagation()} className="bg-white rounded-xl shadow-lg max-w-2xl w-full max-h-screen overflow-y-auto p-6 relative">
                         <h2 className="text-xl font-semibold text-slate-900 mb-4 text-center">
                             Order Details
                         </h2>
@@ -154,15 +169,17 @@ export default function StoreOrders() {
                             <div className="space-y-2">
                                 {selectedOrder.orderItems.map((item, i) => (
                                     <div key={i} className="flex items-center gap-4 border border-slate-100 shadow rounded p-2">
-                                        <img
-                                            src={item.product.images?.[0].src || item.product.images?.[0]}
+                                        <ProductImage
+                                            src={item.product.images?.[0]}
                                             alt={item.product?.name}
+                                            width={64}
+                                            height={64}
                                             className="w-16 h-16 object-cover rounded"
                                         />
                                         <div className="flex-1">
                                             <p className="text-slate-800">{item.product?.name}</p>
                                             <p>Qty: {item.quantity}</p>
-                                            <p>Price: ${item.price}</p>
+                                            <p>Price: {formatMoney(item.price)}{item.offer && ` (${item.offer.name}, was ${formatMoney(item.originalPrice)})`}</p>
                                         </div>
                                     </div>
                                 ))}
@@ -171,6 +188,10 @@ export default function StoreOrders() {
 
                         {/* Payment & Status */}
                         <div className="mb-4">
+                            <p><span className="text-green-700">Subtotal:</span> {formatMoney(selectedOrder.subtotal)}</p>
+                            {selectedOrder.offerDiscount > 0 && <p><span className="text-green-700">Offers:</span> -{formatMoney(selectedOrder.offerDiscount)}</p>}
+                            {selectedOrder.couponDiscount > 0 && <p><span className="text-green-700">Coupon discount:</span> -{formatMoney(selectedOrder.couponDiscount)}</p>}
+                            <p><span className="text-green-700">Total:</span> {formatMoney(selectedOrder.total)}</p>
                             <p><span className="text-green-700">Payment Method:</span> {selectedOrder.paymentMethod}</p>
                             <p><span className="text-green-700">Paid:</span> {selectedOrder.isPaid ? "Yes" : "No"}</p>
                             {selectedOrder.isCouponUsed && (

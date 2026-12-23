@@ -1,66 +1,92 @@
 'use client'
-import { dummyStoreDashboardData } from "@/assets/assets"
+import Avatar from "@/components/Avatar"
+import OrdersAreaChart from "@/components/OrdersAreaChart"
+import StatCards from "@/components/dashboard/StatCards"
+import { api } from "@/lib/api"
+import { formatMoney } from "@/lib/money"
 import DashboardPagination, { paginate } from "@/components/dashboard/DashboardPagination"
 import Loading from "@/components/Loading"
-import { CircleDollarSignIcon, ShoppingBasketIcon, StarIcon, TagsIcon } from "lucide-react"
-import Image from "next/image"
+import { CircleDollarSignIcon, PackageIcon, ShoppingBasketIcon, StarIcon, TagsIcon } from "lucide-react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 
 export default function Dashboard() {
 
-    const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '$'
-
     const router = useRouter()
 
-    const [loading, setLoading] = useState(true)
+    const [failed, setFailed] = useState('')
     const [page, setPage] = useState(1)
-    const [dashboardData, setDashboardData] = useState({
-        totalProducts: 0,
-        totalEarnings: 0,
-        totalOrders: 0,
-        ratings: [],
-    })
-
-    const dashboardCardsData = [
-        { title: 'Total Products', value: dashboardData.totalProducts, icon: ShoppingBasketIcon },
-        { title: 'Total Earnings', value: currency + dashboardData.totalEarnings, icon: CircleDollarSignIcon },
-        { title: 'Total Orders', value: dashboardData.totalOrders, icon: TagsIcon },
-        { title: 'Total Ratings', value: dashboardData.ratings.length, icon: StarIcon },
-    ]
-
-    const fetchDashboardData = async () => {
-        setDashboardData(dummyStoreDashboardData)
-        setLoading(false)
-    }
+    const [dashboardData, setDashboardData] = useState(null)
+    const [report, setReport] = useState(null)
 
     useEffect(() => {
-        fetchDashboardData()
+        api('/api/vendor/dashboard')
+            .then((data) => {
+                setDashboardData(data)
+                if (data.features.salesReports) return api('/api/vendor/reports').then(setReport)
+            })
+            .catch((error) => setFailed(error.message))
     }, [])
 
-    if (loading) return <Loading />
+    if (!dashboardData) return failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />
 
+    const { lowStockProducts } = dashboardData
     const paged = paginate(dashboardData.ratings, page, 5)
 
     return (
         <div className="text-slate-500">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {
-                    dashboardCardsData.map((card, index) => (
-                        <div key={index} className="flex items-center justify-between rounded-xl border border-slate-100 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-                            <div className="flex flex-col gap-2">
-                                <p className="text-sm text-slate-500">{card.title}</p>
-                                <b className="text-2xl font-semibold text-slate-800">{card.value}</b>
-                            </div>
-                            <card.icon size={18} className="h-10 w-10 rounded-lg bg-violet-50 p-2.5 text-violet-600" />
+            <StatCards cards={[
+                { title: 'Total Products', value: dashboardData.totalProducts, icon: ShoppingBasketIcon },
+                { title: 'Total Earnings', value: formatMoney(dashboardData.totalEarnings), icon: CircleDollarSignIcon },
+                { title: 'Total Orders', value: dashboardData.totalOrders, icon: TagsIcon },
+                { title: 'Low Stock', value: dashboardData.lowStock, icon: PackageIcon },
+            ]} />
+
+            {lowStockProducts.length > 0 && (
+                <div className="mt-6 rounded-xl border border-slate-100 p-5 text-sm">
+                    <div className="flex items-center justify-between">
+                        <h2 className="font-medium text-slate-800">Low stock alerts</h2>
+                        <Link href="/store/inventory" className="font-medium text-violet-600">Update stock</Link>
+                    </div>
+                    <ul className="mt-3 space-y-2">
+                        {lowStockProducts.slice(0, 5).map((product) => (
+                            <li key={product.id} className="flex justify-between"><span>{product.name}</span><span className="text-amber-600">{product.quantity} left</span></li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+
+            {report ? (
+                <div className="mt-6 rounded-xl border border-slate-100 p-5">
+                    <div className="mb-5 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+                        <p className="font-medium text-slate-800">Last {report.days} days</p>
+                        <p>Revenue <span className="font-medium text-slate-800">{formatMoney(report.revenue)}</span></p>
+                        <p>Offer discounts <span className="font-medium text-slate-800">{formatMoney(report.offerDiscount)}</span></p>
+                        <p>Coupon discounts <span className="font-medium text-slate-800">{formatMoney(report.couponDiscount)}</span></p>
+                    </div>
+                    {report.orders.length ? <OrdersAreaChart allOrders={report.orders} /> : <p className="py-10 text-center text-sm text-slate-400">No orders in this period</p>}
+                    {report.topProducts?.length > 0 && (
+                        <div className="mt-5 border-t border-slate-100 pt-5 text-sm">
+                            <h3 className="font-medium text-slate-800">Top products</h3>
+                            <ul className="mt-3 space-y-2">
+                                {report.topProducts.map((product) => (
+                                    <li key={product.id} className="flex justify-between"><span>{product.name}</span><span>{product.units} sold, {formatMoney(product.sales)}</span></li>
+                                ))}
+                            </ul>
                         </div>
-                    ))
-                }
-            </div>
+                    )}
+                </div>
+            ) : !dashboardData.features.salesReports && (
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 p-5 text-sm">
+                    <p>Low stock alerts and sales reports come with the Growth plan.</p>
+                    <Link href="/store/billing" className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800">See plans</Link>
+                </div>
+            )}
 
             <div className="mt-6 overflow-hidden rounded-xl border border-slate-100">
                 <div className="border-b border-slate-100 px-4 py-3">
-                    <h2 className="text-sm font-medium text-slate-800">Total Reviews</h2>
+                    <h2 className="text-sm font-medium text-slate-800">Total Reviews ({dashboardData.ratings.length})</h2>
                 </div>
                 <div className="overflow-x-auto">
                     <table className="min-w-full text-sm">
@@ -74,11 +100,12 @@ export default function Dashboard() {
                             </tr>
                         </thead>
                         <tbody>
+                            {!paged.items.length && <tr><td colSpan={5} className="px-4 py-12 text-center text-slate-400">No reviews yet</td></tr>}
                             {paged.items.map((review) => (
                                 <tr key={review.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                                     <td className="px-4 py-3">
                                         <div className="flex items-center gap-3">
-                                            <Image src={review.user.image} alt="" className="h-8 w-8 rounded-full object-cover" width={32} height={32} />
+                                            <Avatar src={review.user.image} name={review.user.name} />
                                             <div>
                                                 <p className="font-medium text-slate-800">{review.user.name}</p>
                                                 <p className="text-xs text-slate-400">{new Date(review.createdAt).toDateString()}</p>
