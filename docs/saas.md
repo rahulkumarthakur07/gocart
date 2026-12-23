@@ -27,6 +27,13 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - "Max orders" counts orders, not items. Cancelling an order gives the use back.
 - An admin can pause an offer, but the vendor can turn it on again. To stop a store completely, disable it at `/admin/stores`.
 
+## Categories
+
+- Admins add, rename and delete categories at `/admin/categories`. The vendor product form and the API accept only these.
+- `Product.category` holds the category's name, with a foreign key to `Category.name`. A rename updates the products. A category in use cannot be deleted.
+- The shop filter and homepage chips show the categories that have live products.
+- The `categories` migration adds the ten options the product form used to have, plus every value already on a product.
+
 ## Stock and orders
 
 - Checkout takes stock in the same transaction that creates the orders, one order per store.

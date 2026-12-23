@@ -103,13 +103,13 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 | Route | What it is |
 |---|---|
-| `/`, `/shop`, `/product/[productId]` | Marketplace, live approved stores only |
+| `/`, `/shop`, `/product/[productId]` | Marketplace, live approved stores only. `/shop?category=...` filters by category |
 | `/b/[slug]` | Public store page, e.g. `/b/happyshop`. `/shop/[username]` redirects here |
 | `/cart` | Cart and checkout |
 | `/orders`, `/addresses`, `/reviews`, `/profile` | The shopper's account, signed in only |
 | `/pricing`, `/create-store` | Seller plans and store application |
 | `/store` | Seller dashboard: my store, products, inventory, orders, offers, subscription |
-| `/admin` | Admin dashboard: vendors and approvals, customers, products and offers, orders, subscriptions, coupons, reviews, settings (SMTP) |
+| `/admin` | Admin dashboard: vendors and approvals, customers, products and offers, categories, orders, subscriptions, coupons, reviews, settings (SMTP) |
 
 Plan rules, pricing rules, where Stripe would plug in and the production steps are in [docs/saas.md](./docs/saas.md).
 

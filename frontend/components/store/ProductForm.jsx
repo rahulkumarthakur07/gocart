@@ -5,9 +5,9 @@ import { imageUrl } from "@/lib/images"
 import { notify } from "@/lib/notify"
 import { uploadImage } from "@/lib/upload"
 import Image from "next/image"
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import toast from "react-hot-toast"
 
-const categories = ['Electronics', 'Clothing', 'Home & Kitchen', 'Beauty & Health', 'Toys & Games', 'Sports & Outdoors', 'Books & Media', 'Food & Drink', 'Hobbies & Crafts', 'Others']
 const field = "w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
 const blank = { name: "", description: "", mrp: "", price: "", category: "", quantity: "", sku: "", lowStockThreshold: 5 }
 
@@ -20,6 +20,13 @@ const ProductForm = ({ product, onSaved, onCancel }) => {
         ? Object.fromEntries(Object.keys(blank).map((key) => [key, product[key] ?? ""]))
         : blank)
     const [loading, setLoading] = useState(false)
+    const [categories, setCategories] = useState([])
+
+    useEffect(() => {
+        api('/api/categories')
+            .then((list) => setCategories(list.map((category) => category.name)))
+            .catch((error) => toast.error(`Could not load categories: ${error.message}`))
+    }, [])
 
     const onChangeHandler = (e) => {
         setProductInfo({ ...productInfo, [e.target.name]: e.target.value })
@@ -49,6 +56,7 @@ const ProductForm = ({ product, onSaved, onCancel }) => {
         onSaved?.(saved)
     }
 
+    // Until the list arrives, or if it cannot load, the product keeps its own category.
     const options = productInfo.category && !categories.includes(productInfo.category) ? [productInfo.category, ...categories] : categories
 
     return (
