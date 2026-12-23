@@ -43,6 +43,9 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - Every stock change writes a `StockMovement` (`ADJUSTMENT`, `SALE` or `CANCEL_RESTOCK`) in the same transaction. Code that changes `Product.quantity` must do the same. `/store/inventory/[productId]` shows them next to the product's sales.
 - Stock history starts when the `stock_movements` migration runs. Earlier orders appear under sales, but have no movements.
 
+- `/store/shipping` groups orders by status next to the delivery address. There is no carrier or tracking number yet.
+- `/store/earnings` adds up order totals after discounts, without cancelled orders. It is not a record of payouts, which do not exist yet.
+
 ## Adding Stripe later
 
 - **Plans:** `POST /api/vendor/billing/plan` in `backend/src/routes/vendor.js` records a request for a paid plan. Create a Stripe Checkout session there instead. A webhook then sets `planId`, `status` and `currentPeriodEnd`, as the admin approve and renew actions do now. The statuses already use Stripe's names. Store the Stripe customer and subscription ids on `Subscription`.

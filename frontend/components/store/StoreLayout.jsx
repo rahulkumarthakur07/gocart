@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"
 import Loading from "../Loading"
 import Link from "next/link"
-import { ArrowRightIcon, CreditCardIcon, HomeIcon, LayoutListIcon, PackageIcon, SquarePenIcon, StoreIcon, TagIcon } from "lucide-react"
+import { ArrowRightIcon, CircleDollarSignIcon, CreditCardIcon, HomeIcon, LayoutListIcon, PackageIcon, SquarePenIcon, StarIcon, StoreIcon, TagIcon, TruckIcon, UsersIcon } from "lucide-react"
 import DashboardShell from "../dashboard/DashboardShell"
 import { fetchCurrentUser, getStoredUser } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
@@ -13,7 +13,11 @@ const storeLinks = [
     { name: 'Products', href: '/store/manage-product', paths: ['/store/add-product'], icon: SquarePenIcon },
     { name: 'Inventory', href: '/store/inventory', paths: ['/store/inventory/'], icon: PackageIcon },
     { name: 'Orders', href: '/store/orders', icon: LayoutListIcon },
+    { name: 'Customers', href: '/store/customers', icon: UsersIcon },
+    { name: 'Shipping', href: '/store/shipping', icon: TruckIcon },
     { name: 'Offers', href: '/store/offers', icon: TagIcon },
+    { name: 'Reviews', href: '/store/reviews', icon: StarIcon },
+    { name: 'Earnings', href: '/store/earnings', icon: CircleDollarSignIcon },
     { name: 'Subscription', href: '/store/billing', icon: CreditCardIcon },
 ]
 

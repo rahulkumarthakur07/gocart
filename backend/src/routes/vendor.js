@@ -330,6 +330,90 @@ router.patch(
   }),
 )
 
+// Everyone who has ordered from this store. The counts cover this store's orders only;
+// cancelled orders are counted but add no spend.
+router.get(
+  '/customers',
+  asyncHandler(async (req, res) => {
+    const storeId = req.store.id
+    const [users, orders, spend] = await Promise.all([
+      prisma.user.findMany({
+        where: { buyerOrders: { some: { storeId } } },
+        select: { id: true, name: true, email: true, image: true },
+      }),
+      prisma.order.groupBy({ by: ['userId'], where: { storeId }, _count: true, _max: { createdAt: true } }),
+      prisma.order.groupBy({
+        by: ['userId'],
+        where: { storeId, status: { not: 'CANCELLED' } },
+        _sum: { total: true },
+      }),
+    ])
+    const ordersOf = new Map(orders.map((row) => [row.userId, row]))
+    const spentBy = new Map(spend.map((row) => [row.userId, row._sum.total]))
+
+    res.json(
+      users
+        .map((user) => ({
+          ...user,
+          orders: ordersOf.get(user.id)?._count || 0,
+          lastOrderAt: ordersOf.get(user.id)?._max.createdAt || null,
+          spent: Number((spentBy.get(user.id) || 0).toFixed(2)),
+        }))
+        .sort((a, b) => b.lastOrderAt - a.lastOrderAt),
+    )
+  }),
+)
+
+router.get(
+  '/reviews',
+  asyncHandler(async (req, res) => {
+    const reviews = await prisma.rating.findMany({
+      where: { product: { storeId: req.store.id } },
+      select: {
+        id: true,
+        rating: true,
+        review: true,
+        createdAt: true,
+        user: { select: { name: true, image: true } },
+        product: { select: { id: true, name: true, images: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    })
+    res.json(reviews)
+  }),
+)
+
+// What the store's orders are worth. It says nothing about money received: there are no
+// payouts yet, and nothing marks a cash order as paid.
+router.get(
+  '/earnings',
+  asyncHandler(async (req, res) => {
+    const orders = await prisma.order.findMany({
+      where: { storeId: req.store.id, status: { not: 'CANCELLED' } },
+      select: {
+        id: true,
+        createdAt: true,
+        status: true,
+        paymentMethod: true,
+        subtotal: true,
+        offerDiscount: true,
+        couponDiscount: true,
+        total: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    })
+    const sum = (list) => Number(list.reduce((n, order) => n + order.total, 0).toFixed(2))
+    const delivered = orders.filter((order) => order.status === 'DELIVERED')
+    res.json({
+      total: sum(orders),
+      delivered: sum(delivered),
+      inProgress: sum(orders.filter((order) => order.status !== 'DELIVERED')),
+      deliveredOrders: delivered.length,
+      orders,
+    })
+  }),
+)
+
 const offerInclude = { product: { select: { id: true, name: true, price: true } } }
 const serializeOffer = (offer) => ({ ...offer, isLive: isOfferLive(offer) })
 

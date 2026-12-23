@@ -354,6 +354,62 @@ test('admin lists cover every store and leak no passwords', async () => {
   assert.deepEqual([reviews[0].product.name, reviews[0].product.store.name], ['Modern table lamp', 'Happy Shop'])
 })
 
+test('vendor customers, reviews and earnings cover their own store only', async () => {
+  const get = (name, token) => call('GET', `/api/vendor/${name}`, { token })
+  // A second shopper who only orders from Tech Bazaar.
+  const { id: buyer } = await prisma.user.create({
+    data: { name: 'Tech Only', email: 'techonly@gocart.local', password: 'x', emailVerified: true },
+  })
+  const techStore = await prisma.store.findUnique({ where: { username: 'techbazaar' } })
+  await prisma.order.create({
+    data: { userId: buyer, storeId: techStore.id, addressId, paymentMethod: 'COD', subtotal: 12.5, total: 12.5 },
+  })
+  // Both stores also have a cancelled order, which must not count as money.
+  const { id: userId } = await prisma.user.findUnique({ where: { email: 'customer@gocart.local' } })
+  for (const username of ['happyshop', 'techbazaar']) {
+    const store = await prisma.store.findUnique({ where: { username } })
+    await prisma.order.create({
+      data: { userId, storeId: store.id, addressId, paymentMethod: 'COD', subtotal: 999, total: 999, status: 'CANCELLED' },
+    })
+  }
+
+  for (const [token, username] of [[happy, 'happyshop'], [tech, 'techbazaar']]) {
+    const { id: storeId } = await prisma.store.findUnique({ where: { username } })
+    const earned = async (where) =>
+      Number(((await prisma.order.aggregate({ where: { storeId, ...where }, _sum: { total: true } }))._sum.total || 0).toFixed(2))
+
+    const { data: customers } = await get('customers', token)
+    assert.equal(customers.some((c) => c.id === buyer), username === 'techbazaar')
+    assert.equal(customers.reduce((n, c) => n + c.orders, 0), await prisma.order.count({ where: { storeId } }))
+    for (const c of customers) {
+      assert.equal(c.spent, await earned({ userId: c.id, status: { not: 'CANCELLED' } }))
+      assert.deepEqual(Object.keys(c).sort(), ['email', 'id', 'image', 'lastOrderAt', 'name', 'orders', 'spent'])
+    }
+
+    const { data: reviews } = await get('reviews', token)
+    const own = await prisma.rating.findMany({ where: { product: { storeId } } })
+    assert.deepEqual(reviews.map((r) => r.id).sort(), own.map((r) => r.id).sort())
+    assert.ok(!JSON.stringify(reviews).includes('@'))
+
+    const { data: earnings } = await get('earnings', token)
+    const { data: dashboard } = await get('dashboard', token)
+    assert.equal(earnings.total, dashboard.totalEarnings)
+    assert.equal(earnings.delivered, await earned({ status: 'DELIVERED' }))
+    assert.equal(Number((earnings.delivered + earnings.inProgress).toFixed(2)), earnings.total)
+    const ids = await prisma.order.findMany({ where: { storeId, status: { not: 'CANCELLED' } }, select: { id: true } })
+    assert.deepEqual(earnings.orders.map((o) => o.id).sort(), ids.map((o) => o.id).sort())
+
+    // A store sent by the client changes nothing.
+    const other = username === 'happyshop' ? techStore.id : 'x'
+    assert.deepEqual((await get(`earnings?storeId=${other}`, token)).data, earnings)
+  }
+  assert.ok((await get('reviews', happy)).data.length > 0)
+  for (const name of ['customers', 'reviews', 'earnings']) {
+    assert.equal((await get(name, customer)).status, 403)
+    assert.equal((await get(name)).status, 401)
+  }
+})
+
 test('admins manage categories, and products can only use those', async () => {
   const names = async () => (await call('GET', '/api/categories')).data.map((c) => c.name)
   const add = (name, token = admin) => call('POST', '/api/admin/categories', { token, body: { name } })
