@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from "react"
 import Avatar from "@/components/Avatar"
+import { useImageCropper } from "@/components/ImageCropper"
 import Loading from "@/components/Loading"
 import PageTitle from "@/components/PageTitle"
 import { api } from "@/lib/api"
@@ -17,6 +18,7 @@ export default function Profile() {
     // undefined: unchanged. '': removed. Otherwise the picked file and its preview.
     const [picture, setPicture] = useState(undefined)
     const [saving, setSaving] = useState(false)
+    const [cropper, crop] = useImageCropper()
 
     useEffect(() => {
         const stored = getStoredUser()
@@ -45,10 +47,11 @@ export default function Profile() {
         setSaving(false)
     }
 
-    const pickPicture = (e) => {
-        const file = e.target.files[0]
-        if (file) setPicture({ file, preview: URL.createObjectURL(file) })
+    const pickPicture = async (e) => {
+        const [picked] = e.target.files
         e.target.value = ''
+        const file = await crop(picked, { title: 'Crop picture', round: true })
+        if (file) setPicture({ file, preview: URL.createObjectURL(file) })
     }
 
     if (!user) return <Loading />
@@ -70,6 +73,7 @@ export default function Profile() {
                 </div>
                 <label className="flex flex-col gap-2">Name<input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className={field} required /></label>
                 <label className="flex flex-col gap-2">Email<input type="email" value={user.email} className={`${field} bg-slate-50 text-slate-400`} disabled /></label>
+                {cropper}
                 <button disabled={saving} className="w-fit bg-slate-800 text-white px-8 py-2.5 rounded hover:bg-slate-900 active:scale-95 transition disabled:opacity-60">Save Changes</button>
             </form>
         </>

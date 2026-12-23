@@ -2,28 +2,24 @@
 import Loading from "@/components/Loading"
 import OrdersAreaChart from "@/components/OrdersAreaChart"
 import OtherCurrencyNote from "@/components/dashboard/OtherCurrencyNote"
+import RangePicker from "@/components/dashboard/RangePicker"
 import StatCards from "@/components/dashboard/StatCards"
-import { api } from "@/lib/api"
 import { useDefaultCurrency } from "@/lib/features/currency/currencySlice"
 import { formatMoney } from "@/lib/money"
+import { rangeQuery, useLoaded, useRange } from "@/lib/range"
+import { salesCards } from "@/lib/sales-cards"
 import { CircleDollarSignIcon, ShoppingBasketIcon, StoreIcon, TagsIcon } from "lucide-react"
 import Link from "next/link"
-import { useEffect, useState } from "react"
 
 export default function AdminDashboard() {
 
     const currency = useDefaultCurrency()
-    const [dashboardData, setDashboardData] = useState(null)
-    const [failed, setFailed] = useState('')
+    const [range, setRange] = useRange('week')
+    const { data: dashboardData, fresh, failed } = useLoaded(range && `/api/admin/dashboard?${rangeQuery(range)}`)
 
-    useEffect(() => {
-        api('/api/admin/dashboard').then(setDashboardData).catch((error) => setFailed(error.message))
-    }, [])
+    if (!dashboardData) return failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />
 
-    if (failed) return <p className="py-20 text-center text-slate-400">{failed}</p>
-    if (!dashboardData) return <Loading />
-
-    const { pendingStores, planRequests } = dashboardData
+    const { pendingStores, planRequests, period } = dashboardData
 
     return (
         <div className="text-slate-500">
@@ -43,8 +39,13 @@ export default function AdminDashboard() {
                 </div>
             )}
 
-            <div className="mt-6 rounded-xl border border-slate-100 p-5">
-                {dashboardData.allOrders.length ? <OrdersAreaChart allOrders={dashboardData.allOrders} /> : <p className="py-20 text-center text-sm text-slate-400">No orders yet</p>}
+            <div className="mt-6 flex flex-col gap-4">
+                <RangePicker range={range} onChange={setRange} period={fresh ? period : null} />
+                {failed ? <p className="py-6 text-center text-slate-400">{failed}</p> : <StatCards cards={salesCards(period, range, currency, fresh)} />}
+                {fresh && <OtherCurrencyNote count={period.otherCurrencyOrders} currency={currency} />}
+                <div className="min-h-80 rounded-xl border border-slate-100 p-5">
+                    {fresh ? <OrdersAreaChart series={dashboardData.series} /> : <p className="py-32 text-center text-sm text-slate-400">{failed ? '' : 'Loading...'}</p>}
+                </div>
             </div>
         </div>
     )

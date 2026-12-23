@@ -11,6 +11,7 @@ import {
 import { currencySelect, getDefaultCurrency, lockActiveCurrency } from '../lib/currency.js'
 import { STARTER_PLAN_ID } from '../lib/plan-catalog.js'
 import { loadLiveOffers, offerSnapshot } from '../lib/pricing.js'
+import { removeUnused } from '../lib/images.js'
 import { email, image, text } from '../lib/validate.js'
 import { requireAuth } from '../middleware/auth.js'
 
@@ -107,6 +108,7 @@ router.post(
       data: { role: req.user.role === 'ADMIN' ? 'ADMIN' : 'VENDOR' },
     })
 
+    if (existing) await removeUnused([existing.logo], [store.logo])
     res.status(201).json(store)
   }),
 )

@@ -1,13 +1,16 @@
 'use client'
-import { useEffect, useState } from "react"
 import { CircleDollarSignIcon, PackageCheckIcon, ShoppingBagIcon, TruckIcon } from "lucide-react"
 import Loading from "@/components/Loading"
 import OtherCurrencyNote from "@/components/dashboard/OtherCurrencyNote"
+import RangePicker from "@/components/dashboard/RangePicker"
 import StatCards from "@/components/dashboard/StatCards"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
-import { api } from "@/lib/api"
 import { formatMoney } from "@/lib/money"
+import { presets, rangeQuery, useLoaded, useRange } from "@/lib/range"
+
+// The totals and the table cover the same orders. All of them, unless dates are chosen.
+const options = { all: 'All time', ...presets }
 
 const columns = [
     { label: 'Date' },
@@ -21,20 +24,23 @@ const columns = [
 
 export default function StoreEarnings() {
 
-    const [earnings, setEarnings] = useState(null)
-    const [failed, setFailed] = useState('')
+    const [range, setRange] = useRange('all', options)
+    const all = range?.range === 'all'
+    const { data: earnings, fresh, failed } = useLoaded(range && `/api/vendor/earnings${all ? '' : `?${rangeQuery(range)}`}`)
 
-    useEffect(() => {
-        api('/api/vendor/earnings').then(setEarnings).catch((error) => setFailed(error.message))
-    }, [])
-
-    if (failed) return <p className="py-20 text-center text-slate-400">{failed}</p>
-    if (!earnings) return <Loading />
+    if (!range) return <Loading />
+    if (!fresh) return (
+        <div className="flex flex-col gap-6 text-slate-500">
+            <RangePicker range={range} onChange={setRange} options={options} />
+            {failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />}
+        </div>
+    )
 
     return (
         <div className="flex flex-col gap-6 text-slate-500">
+            <RangePicker range={range} onChange={setRange} options={options} period={earnings} />
             <StatCards cards={[
-                { title: 'Total Earnings', value: formatMoney(earnings.total, earnings.currency), icon: CircleDollarSignIcon },
+                { title: all ? 'Total Earnings' : 'Earnings', value: formatMoney(earnings.total, earnings.currency), icon: CircleDollarSignIcon },
                 { title: 'Delivered', value: formatMoney(earnings.delivered, earnings.currency), icon: PackageCheckIcon },
                 { title: 'In Progress', value: formatMoney(earnings.inProgress, earnings.currency), icon: TruckIcon },
                 { title: 'Delivered Orders', value: earnings.deliveredOrders, icon: ShoppingBagIcon },
@@ -45,7 +51,7 @@ export default function StoreEarnings() {
                 items={earnings.orders}
                 noun="orders"
                 columns={columns}
-                empty="No orders found"
+                empty={all ? 'No orders found' : 'No orders in this period'}
                 searchText={(order) => [order.id, order.paymentMethod, order.status.replaceAll('_', ' ')].join(' ')}
                 renderRow={(order) => {
                     const discount = order.offerDiscount + order.couponDiscount

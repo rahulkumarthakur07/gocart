@@ -1,11 +1,11 @@
 'use client'
 import Image from "next/image"
-import { imageUrl } from "@/lib/images"
+import { thumbUrl } from "@/lib/images"
 
 // Picture of a person or store, or their initial when there is none.
 const Avatar = ({ src, name, size = 32, className = "rounded-full" }) => {
     const style = { width: size, height: size }
-    const url = imageUrl(src)
+    const url = thumbUrl(src)
 
     if (url) {
         return <Image src={url} alt="" width={size} height={size} className={`shrink-0 object-cover ${className}`} style={style} />

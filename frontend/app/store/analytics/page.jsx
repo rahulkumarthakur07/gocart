@@ -1,18 +1,17 @@
 'use client'
-import { useEffect, useState } from "react"
 import Link from "next/link"
 import { EyeIcon, PercentIcon, TagsIcon, UsersIcon } from "lucide-react"
 import Loading from "@/components/Loading"
 import ProductImage from "@/components/ProductImage"
 import DailyAreaChart from "@/components/dashboard/DailyAreaChart"
 import OtherCurrencyNote from "@/components/dashboard/OtherCurrencyNote"
+import RangePicker from "@/components/dashboard/RangePicker"
 import StatCards from "@/components/dashboard/StatCards"
-import { api } from "@/lib/api"
 import { getStoredUser } from "@/lib/auth-client"
 import { formatMoney } from "@/lib/money"
 import { isStaff } from "@/lib/permissions"
+import { rangeQuery, useLoaded, useRange } from "@/lib/range"
 
-const periods = [7, 30, 90]
 const card = "rounded-xl border border-slate-100 p-5"
 
 const PlanNote = ({ children }) => (
@@ -24,20 +23,17 @@ const PlanNote = ({ children }) => (
 
 export default function StoreAnalytics() {
 
-    const [days, setDays] = useState(30)
-    const [data, setData] = useState(null)
-    const [failed, setFailed] = useState('')
+    const [range, setRange] = useRange('30d')
+    const { data: loaded, fresh, failed } = useLoaded(range && `/api/vendor/analytics?${rangeQuery(range)}`)
+    const data = fresh ? loaded : null
 
-    useEffect(() => {
-        let current = true
-        api(`/api/vendor/analytics?days=${days}`)
-            .then((loaded) => current && setData(loaded))
-            .catch((error) => current && setFailed(error.message))
-        return () => { current = false }
-    }, [days])
-
-    if (failed) return <p className="py-20 text-center text-slate-400">{failed}</p>
-    if (!data) return <Loading />
+    if (!range) return <Loading />
+    if (!data) return (
+        <div className="flex flex-col gap-6 text-slate-500">
+            <RangePicker range={range} onChange={setRange} />
+            {failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />}
+        </div>
+    )
 
     const { currency, features, series, topProducts } = data
     // Null for staff: sales figures are for the owner only.
@@ -51,13 +47,7 @@ export default function StoreAnalytics() {
 
     return (
         <div className="flex flex-col gap-6 text-slate-500">
-            <div className="flex flex-wrap gap-2">
-                {periods.map((period) => (
-                    <button key={period} onClick={() => setDays(period)} aria-pressed={period === days} className={`rounded-lg px-3 py-2 text-sm transition ${period === days ? 'bg-green-50 font-medium text-green-700' : 'text-slate-600 hover:bg-slate-50'}`}>
-                        Last {period} days
-                    </button>
-                ))}
-            </div>
+            <RangePicker range={range} onChange={setRange} period={data} />
 
             <StatCards cards={[
                 { title: 'Visitors', value: data.visitors, icon: UsersIcon },
@@ -67,9 +57,9 @@ export default function StoreAnalytics() {
             ]} />
 
             <div className="grid gap-6 xl:grid-cols-2">
-                <div className={card}><DailyAreaChart title="Visitors / Day" data={series} dataKey="visitors" /></div>
-                {features.salesReports && <div className={card}><DailyAreaChart title="Orders / Day" data={series} dataKey="orders" /></div>}
-                {seesSales && <div className={card}><DailyAreaChart title="Sales / Day" data={series} dataKey="sales" format={(value) => formatMoney(value, currency)} /></div>}
+                <div className={card}><DailyAreaChart title="Visitors / Day" data={series} dataKey="visitors" empty="No visitors in this period" /></div>
+                {features.salesReports && <div className={card}><DailyAreaChart title="Orders / Day" data={series} dataKey="orders" empty="No orders in this period" /></div>}
+                {seesSales && <div className={card}><DailyAreaChart title="Sales / Day" data={series} dataKey="sales" empty="No orders in this period" format={(value) => formatMoney(value, currency)} /></div>}
 
                 <div className={`${card} text-sm`}>
                     <h2 className="font-medium text-slate-800">Visitors to orders</h2>

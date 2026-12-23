@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { after, before, beforeEach, test } from 'node:test'
-import { call, login, prisma, stop } from './setup.js'
+import sharp from 'sharp'
+import { base, call, login, prisma, stop } from './setup.js'
+import { parsePeriod } from '../src/lib/analytics.js'
 import { PERMISSIONS, ROLE_PERMISSIONS } from '../src/lib/staff.js'
 import vendorRouter from '../src/routes/vendor.js'
 import { hashPassword } from '../src/lib/auth.js'
@@ -673,17 +675,69 @@ test('store application: validate, reject, resubmit, approve', async () => {
   assert.equal((await call('GET', '/api/vendor/billing', { token: customer })).data.plan.id, 'starter')
 })
 
-test('uploads accept real images from signed-in users only', async () => {
-  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(20)])
-  const send = (raw, token) => call('POST', '/api/uploads', { raw, token, type: 'image/png' })
-  assert.equal((await send(png)).status, 401)
-  assert.equal((await send(Buffer.from('<svg onload=alert(1)>'), customer)).status, 400)
-  assert.equal((await send(Buffer.alloc(5 * 1024 * 1024), customer)).status, 413)
-  const ok = await send(png, customer)
-  assert.match(ok.data.url, /^\/uploads\/[\w-]+\.png$/)
-  assert.equal((await call('GET', ok.data.url)).status, 200)
+const picture = (width, height, background, format = 'png') =>
+  sharp({ create: { width, height, channels: 4, background } })[format]().toBuffer()
+const upload = (raw, token = happy) => call('POST', '/api/uploads', { raw, token, type: 'image/png' })
+const fetchImage = async (url) => {
+  const res = await fetch(base + url)
+  return { status: res.status, body: Buffer.from(await res.arrayBuffer()) }
+}
+
+test('uploads accept real images from signed-in users only, and store a large and a small one', async () => {
+  const red = { r: 200, g: 30, b: 30, alpha: 1 }
+  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+  assert.equal((await upload(await picture(10, 10, red), null)).status, 401)
+  assert.equal((await upload(Buffer.from('<svg onload=alert(1)>'))).status, 400)
+  assert.equal((await upload(Buffer.concat([signature, Buffer.alloc(20)]))).status, 400, 'only looks like a PNG')
+  assert.equal((await upload(Buffer.alloc(5 * 1024 * 1024))).status, 413)
+
+  const { status, data } = await upload(await picture(3000, 2000, red, 'jpeg'), customer)
+  assert.equal(status, 201)
+  assert.match(data.url, /^\/uploads\/[0-9a-f-]{36}-full\.webp$/)
+  assert.equal(data.thumbUrl, data.url.replace('-full', '-thumb'))
+  const size = async (url) => {
+    const { format, width, height } = await sharp((await fetchImage(url)).body).metadata()
+    return [format, width, height]
+  }
+  assert.deepEqual(await size(data.url), ['webp', 1600, 1067])
+  assert.deepEqual(await size(data.thumbUrl), ['webp', 400, 267])
+
+  // Small images are not blown up, and a logo keeps its transparency.
+  const logo = (await upload(await picture(120, 120, { ...red, alpha: 0 }))).data
+  assert.deepEqual(await size(logo.url), ['webp', 120, 120])
+  assert.equal((await sharp((await fetchImage(logo.thumbUrl)).body).stats()).isOpaque, false)
+
   const bad = await call('POST', '/api/vendor/products', { token: happy, body: product({ images: ['javascript:alert(1)'] }) })
   assert.equal(bad.status, 400)
+})
+
+test('replaced and deleted images are removed from disk, unless something else shows them', async () => {
+  const add = async () => (await upload(await picture(20, 20, { r: 1, g: 2, b: 3, alpha: 1 }))).data
+  const [one, two, three] = [await add(), await add(), await add()]
+  const exists = async ({ url, thumbUrl }) => (await Promise.all([url, thumbUrl].map(fetchImage))).map((r) => r.status === 200)
+  const send = (method, path, body) => call(method, `/api/vendor/${path}`, { token: happy, body })
+
+  const color = { name: 'Red', hex: '#ff0000', images: [two.url] }
+  const first = (await send('POST', 'products', product({ quantity: 0, images: [one.url], colors: [color] }))).data
+  const second = (await send('POST', 'products', product({ images: [one.url] }))).data
+  assert.deepEqual(first.images, [one.url])
+
+  await send('PATCH', `products/${first.id}`, { images: [three.url], colors: [{ ...color, id: first.colors[0].id }] })
+  assert.deepEqual([await exists(one), await exists(two)], [[true, true], [true, true]], 'the second product shows it')
+  await send('PATCH', `products/${second.id}`, { images: [] })
+  assert.deepEqual(await exists(one), [false, false])
+  await send('PATCH', `products/${first.id}`, { colors: [] })
+  assert.deepEqual([await exists(two), await exists(three)], [[false, false], [true, true]])
+  await send('DELETE', `products/${first.id}`)
+  assert.deepEqual(await exists(three), [false, false])
+  await send('DELETE', `products/${second.id}`)
+
+  const [logo, next] = [await add(), await add()]
+  const before = (await send('GET', 'store')).data.logo
+  assert.equal((await send('PATCH', 'store', { logo: logo.url })).data.logo, logo.url)
+  await send('PATCH', 'store', { logo: next.url })
+  assert.deepEqual([await exists(logo), await exists(next)], [[false, false], [true, true]])
+  await send('PATCH', 'store', { logo: before })
 })
 
 const currencies = (method, body, path = '', token = admin) => call(method, `/api/admin/currencies${path}`, { token, body })
@@ -1178,4 +1232,84 @@ test('a customer opens with their orders from this store only', async () => {
   assert.equal((await call('GET', `/api/vendor/orders/${techOrder.id}`, { token: happy })).status, 404)
   const { data: order } = await call('GET', `/api/vendor/orders/${own[0].id}`, { token: happy })
   assert.ok(order.id === own[0].id && order.total >= 0 && order.address)
+})
+
+test('periods: presets, custom dates, and the days they are compared with', () => {
+  const on = (query, today) => {
+    const { label, days, previous } = parsePeriod(query, 'week', new Date(`${today}T00:00:00Z`))
+    return [label.from, label.to, days, previous.label.from, previous.label.to]
+  }
+  // 2026-12-23 is a Wednesday.
+  assert.deepEqual(on({}, '2026-12-23'), ['2026-12-21', '2026-12-23', 3, '2026-12-14', '2026-12-16'])
+  assert.deepEqual(on({ range: 'week' }, '2026-12-27'), ['2026-12-21', '2026-12-27', 7, '2026-12-14', '2026-12-20'])
+  assert.deepEqual(on({ range: 'week' }, '2026-12-28'), ['2026-12-28', '2026-12-28', 1, '2026-12-21', '2026-12-21'])
+  assert.deepEqual(on({ range: '7d' }, '2026-12-23'), ['2026-12-17', '2026-12-23', 7, '2026-12-10', '2026-12-16'])
+  assert.deepEqual(on({ range: 'month' }, '2026-03-31'), ['2026-03-01', '2026-03-31', 31, '2026-02-01', '2026-02-28'])
+  assert.deepEqual(on({ range: 'month' }, '2027-01-05'), ['2027-01-01', '2027-01-05', 5, '2026-12-01', '2026-12-05'])
+  assert.deepEqual(on({ from: '2026-02-27', to: '2026-03-01' }, '2026-12-23'), ['2026-02-27', '2026-03-01', 3, '2026-02-24', '2026-02-26'])
+  assert.equal(on({ from: '2024-01-01', to: '2024-12-31' }, '2026-12-23')[2], 366)
+  for (const query of [
+    { from: '2026-03-02', to: '2026-03-01' }, { from: '2024-01-01', to: '2025-01-01' }, { from: '2026-03-01' }, { to: '2026-03-01' },
+    { from: '2026-02-30', to: '2026-03-01' }, { from: 'x', to: 'y' }, { range: 'year' }, { range: 'toString' }, { days: '367' }, { days: '0' },
+  ]) assert.throws(() => on(query, '2026-12-23'), { status: 400 }, JSON.stringify(query))
+})
+
+test('dashboards, reports, analytics and earnings follow the chosen dates', async () => {
+  const store = await prisma.store.findUnique({ where: { username: 'happyshop' } })
+  const { id: userId } = await prisma.user.findUnique({ where: { email: 'customer@gocart.local' } })
+  const place = (createdAt, total, over = {}) => prisma.order.create({
+    data: {
+      ...usdOrder, userId, addressId, storeId: store.id, paymentMethod: 'COD', total, subtotal: total, createdAt: new Date(createdAt),
+      orderItems: { create: { productId: lamp.id, quantity: 1, price: total } }, ...over,
+    },
+  })
+  const made = await Promise.all([
+    place('2025-03-03T00:00:00Z', 10), place('2025-03-05T23:59:59.999Z', 20.5), // the first and last moment
+    place('2025-03-04T12:00:00Z', 99, { status: 'CANCELLED' }),
+    place('2025-03-04T12:00:00Z', 70, { currencyCode: 'EUR' }),
+    place('2025-03-06T00:00:00Z', 40), place('2025-03-01T08:00:00Z', 5), // just after, and the period before
+  ])
+  await prisma.storeVisit.createMany({
+    data: ['2025-03-02', '2025-03-04', '2025-03-06'].map((day) => ({ storeId: store.id, visitorId: `v-${day}`, day: new Date(day) })),
+  })
+  const subscription = await prisma.subscription.findUnique({ where: { storeId: store.id } })
+  const plan = (planId) => prisma.subscription.update({ where: { storeId: store.id }, data: { planId } })
+  const get = async (path, token = happy, query = '?from=2025-03-03&to=2025-03-05') => (await call('GET', `/api/${path}${query}`, { token })).data
+  const staff = await login('staff@gocart.local', 'Staff123!')
+  await plan('business')
+
+  const expected = {
+    from: '2025-03-03', to: '2025-03-05', sales: 3, revenue: 30.5, otherCurrencyOrders: 1,
+    previous: { from: '2025-02-28', to: '2025-03-02', sales: 1, revenue: 5 },
+  }
+  const days = [['2025-03-03', 1, 10], ['2025-03-04', 1, 0], ['2025-03-05', 1, 20.5]]
+  const rows = (series) => series.map(({ date, orders, sales }) => [date, orders, sales])
+
+  const dashboard = await get('vendor/dashboard')
+  assert.deepEqual([dashboard.period, dashboard.traffic.visitors], [expected, 1])
+  assert.equal(dashboard.totalOrders, await prisma.order.count({ where: { storeId: store.id } }), 'totals stay all-time')
+  const platform = await get('admin/dashboard', admin)
+  assert.deepEqual([platform.period, rows(platform.series)], [expected, days])
+  assert.equal(platform.orders, await prisma.order.count())
+  const report = await get('vendor/reports')
+  assert.deepEqual([report.revenue, report.days, rows(report.series), report.topProducts[0].units], [30.5, 3, days, 2])
+  const analytics = await get('vendor/analytics')
+  assert.deepEqual([analytics.visitors, analytics.orders, analytics.topProducts[0].units, rows(analytics.series)], [1, 3, 3, days])
+  const earnings = await get('vendor/earnings')
+  assert.deepEqual([earnings.total, earnings.orders.length], [30.5, 3])
+  assert.ok((await get('vendor/earnings', happy, '')).orders.length > 3, 'everything without dates')
+
+  const seen = (await get('vendor/dashboard', staff)).period
+  assert.deepEqual([seen.sales, seen.revenue, seen.previous.revenue], [3, null, null])
+  await plan('starter')
+  const starter = await get('vendor/dashboard')
+  assert.deepEqual([starter.period, starter.traffic.visitors], [null, 1])
+
+  for (const path of ['vendor/dashboard', 'vendor/analytics', 'vendor/earnings', 'admin/dashboard']) {
+    const token = path.startsWith('admin') ? admin : happy
+    assert.equal((await call('GET', `/api/${path}?from=2025-03-05&to=2025-03-03`, { token })).status, 400, path)
+  }
+  await plan(subscription.planId)
+  await prisma.storeVisit.deleteMany({ where: { visitorId: { startsWith: 'v-' } } })
+  await prisma.order.deleteMany({ where: { id: { in: made.map(({ id }) => id) } } })
 })

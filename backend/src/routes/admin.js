@@ -7,6 +7,7 @@ import { currencySelect, getDefaultCurrency, orderCurrencySelect, roundMoney, se
 import { isLiveStore, serializeVendorProduct } from '../lib/catalog.js'
 import { isOfferLive } from '../lib/pricing.js'
 import { getSubscription, isLapsed, periodEndFrom, withStoreLock } from '../lib/plans.js'
+import { compareSales, daySeries, during, parsePeriod } from '../lib/analytics.js'
 import { date, money, text } from '../lib/validate.js'
 import { getSmtpRecord, parseSmtpBody, publicSmtpSettings, sendMail } from '../lib/mail.js'
 import { adminIntegrationBoard, reviewIntegrationRequest } from '../lib/integrations.js'
@@ -27,34 +28,44 @@ const storeInclude = {
 
 router.get(
   '/dashboard',
-  asyncHandler(async (_req, res) => {
-    const [products, stores, pendingStores, planRequests, orders, currency] = await Promise.all([
+  asyncHandler(async (req, res) => {
+    const range = parsePeriod(req.query, 'week')
+    const currency = await getDefaultCurrency()
+    const [products, stores, pendingStores, planRequests, orders, earning, counted, period, placed] = await Promise.all([
       prisma.product.count(),
       prisma.store.count({ where: { status: 'approved' } }),
       prisma.store.count({ where: { status: 'pending' } }),
       prisma.subscription.count({ where: { requestedPlanId: { not: null } } }),
+      // Cancelled orders stay in the order count but earn nothing. Revenue is in the default
+      // currency: orders in others cannot be added to it, so they are only counted.
+      prisma.order.count(),
+      prisma.order.count({ where: { status: { not: 'CANCELLED' } } }),
+      prisma.order.aggregate({
+        where: { status: { not: 'CANCELLED' }, currencyCode: currency.code },
+        _count: { _all: true },
+        _sum: { total: true },
+      }),
+      compareSales({}, range, currency),
       prisma.order.findMany({
+        where: { status: { not: 'CANCELLED' }, createdAt: during(range) },
         select: { createdAt: true, total: true, status: true, currencyCode: true },
         orderBy: { createdAt: 'asc' },
       }),
-      getDefaultCurrency(),
     ])
-
-    // Cancelled orders stay in the order count but earn nothing. Revenue is in the default
-    // currency: orders in others cannot be added to it, so they are only counted.
-    const earning = orders.filter((order) => order.status !== 'CANCELLED')
-    const counted = earning.filter((order) => order.currencyCode === currency.code)
-    const revenue = counted.reduce((sum, order) => sum + order.total, 0)
 
     res.json({
       products,
       stores,
       pendingStores,
       planRequests,
-      orders: orders.length,
-      revenue: revenue.toFixed(currency.decimalPlaces),
-      otherCurrencyOrders: earning.length - counted.length,
-      allOrders: orders,
+      orders,
+      revenue: (counted._sum.total ?? 0).toFixed(currency.decimalPlaces),
+      otherCurrencyOrders: earning - counted._count._all,
+      // The figures above are of all time. These follow the chosen dates.
+      period,
+      series: [...daySeries(range, placed, currency).values()].map(({ date, orders, sales }) => ({ date, orders, sales })),
+      // For a storefront from before `series`.
+      allOrders: placed,
     })
   }),
 )

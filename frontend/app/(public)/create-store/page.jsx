@@ -6,8 +6,9 @@ import toast from "react-hot-toast"
 import { useRouter } from "next/navigation"
 import { api } from "@/lib/api"
 import { getToken } from "@/lib/auth-client"
-import { imageUrl } from "@/lib/images"
+import { thumbUrl } from "@/lib/images"
 import { uploadImage } from "@/lib/upload"
+import { useImageCropper } from "@/components/ImageCropper"
 import Loading from "@/components/Loading"
 
 export default function CreateStore() {
@@ -32,6 +33,14 @@ export default function CreateStore() {
 
     const onChangeHandler = (e) => {
         setStoreInfo({ ...storeInfo, [e.target.name]: e.target.value })
+    }
+
+    const [cropper, crop] = useImageCropper()
+    const pickLogo = async (e) => {
+        const [file] = e.target.files
+        e.target.value = ''
+        const cropped = await crop(file, { title: 'Crop logo' })
+        if (cropped) setStoreInfo((info) => ({ ...info, image: cropped }))
     }
 
     const fetchSellerStatus = async () => {
@@ -95,8 +104,8 @@ export default function CreateStore() {
 
                         <label className="mt-10 cursor-pointer">
                             Store Logo
-                            <Image src={storeInfo.image ? URL.createObjectURL(storeInfo.image) : imageUrl(storeInfo.logo) || assets.upload_area} className="rounded-lg mt-2 h-16 w-auto" alt="" width={150} height={100} />
-                            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setStoreInfo({ ...storeInfo, image: e.target.files[0] || "" })} hidden />
+                            <Image src={storeInfo.image ? URL.createObjectURL(storeInfo.image) : thumbUrl(storeInfo.logo) || assets.upload_area} className="rounded-lg mt-2 h-16 w-auto" alt="" width={150} height={100} />
+                            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={pickLogo} hidden />
                         </label>
 
                         <p>Username</p>
@@ -118,6 +127,7 @@ export default function CreateStore() {
                         <p>Address</p>
                         <textarea name="address" onChange={onChangeHandler} value={storeInfo.address} rows={5} placeholder="Enter your store address" className="border border-slate-300 outline-slate-400 w-full max-w-lg p-2 rounded resize-none" />
 
+                        {cropper}
                         <button className="bg-slate-800 text-white px-12 py-2 rounded mt-10 mb-40 active:scale-95 hover:bg-slate-900 transition ">Submit</button>
                     </form>
                 </div>

@@ -4,11 +4,12 @@ import Image from "next/image"
 import Link from "next/link"
 import { useDispatch, useSelector } from "react-redux"
 import { assets } from "@/assets/assets"
+import { useImageCropper } from "@/components/ImageCropper"
 import Loading from "@/components/Loading"
 import { api } from "@/lib/api"
 import { fetchCurrentUser } from "@/lib/auth-client"
 import { fetchProducts } from "@/lib/features/product/productSlice"
-import { imageUrl } from "@/lib/images"
+import { thumbUrl } from "@/lib/images"
 import { notify } from "@/lib/notify"
 import { uploadImage } from "@/lib/upload"
 
@@ -22,12 +23,20 @@ export default function StoreSettings() {
     const [currencyCode, setCurrencyCode] = useState('')
     const [logoFile, setLogoFile] = useState(null)
     const [failed, setFailed] = useState('')
+    const [cropper, crop] = useImageCropper()
 
     useEffect(() => {
         api('/api/vendor/store').then((data) => { setStore(data); setCurrencyCode(data.currency.code) }).catch((error) => setFailed(error.message))
     }, [])
 
     const onChange = (e) => setStore({ ...store, [e.target.name]: e.target.value })
+
+    const pickLogo = async (e) => {
+        const [file] = e.target.files
+        e.target.value = ''
+        const cropped = await crop(file, { title: 'Crop logo' })
+        if (cropped) setLogoFile(cropped)
+    }
 
     const save = async () => {
         const { name, description, email, contact, address } = store
@@ -61,8 +70,8 @@ export default function StoreSettings() {
             </div>
             <label className="w-fit cursor-pointer">
                 Store Logo
-                <Image src={logoFile ? URL.createObjectURL(logoFile) : imageUrl(store.logo) || assets.upload_area} className="mt-2 h-16 w-auto rounded-lg border border-slate-200" alt="" width={150} height={100} />
-                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setLogoFile(e.target.files[0] || null)} hidden />
+                <Image src={logoFile ? URL.createObjectURL(logoFile) : thumbUrl(store.logo) || assets.upload_area} className="mt-2 h-16 w-auto rounded-lg border border-slate-200" alt="" width={150} height={100} />
+                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={pickLogo} hidden />
             </label>
             <label className="flex flex-col gap-2">Name<input name="name" value={store.name} onChange={onChange} className={field} required /></label>
             <label className="flex flex-col gap-2">Description<textarea name="description" value={store.description} onChange={onChange} rows={5} className={`${field} resize-none`} required /></label>
@@ -79,6 +88,7 @@ export default function StoreSettings() {
                 </select>
                 <span className="text-xs text-slate-400">Used for your prices, new orders and earnings. Changing it does not convert any amounts.</span>
             </label>
+            {cropper}
             <button className="w-fit rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Save Changes</button>
         </form>
     )

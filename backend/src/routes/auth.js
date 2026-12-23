@@ -11,6 +11,7 @@ import {
 import { consumeOtp, issueOtp } from '../lib/otp.js'
 import { publicUserSelect, serializeUser } from '../lib/serialize.js'
 import { staffInclude } from '../lib/staff.js'
+import { removeUnused } from '../lib/images.js'
 import { image, text } from '../lib/validate.js'
 import { requireAuth } from '../middleware/auth.js'
 
@@ -229,6 +230,7 @@ router.patch(
       data,
       select: { ...publicUserSelect, store: true, staff: staffInclude },
     })
+    await removeUnused([req.user.image], [user.image])
     res.json({ user })
   }),
 )

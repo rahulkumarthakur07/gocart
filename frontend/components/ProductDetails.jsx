@@ -54,12 +54,12 @@ const ProductDetails = ({ product }) => {
                 <div className="flex sm:flex-col gap-3">
                     {images.map((image, index) => (
                         <div key={index} onClick={() => setMainImage(image)} className="bg-slate-100 flex items-center justify-center size-26 rounded-lg group cursor-pointer">
-                            <ProductImage src={image} className="group-hover:scale-103 group-active:scale-95 transition" width={45} height={45} />
+                            <ProductImage full src={image} className="group-hover:scale-103 group-active:scale-95 transition" width={45} height={45} />
                         </div>
                     ))}
                 </div>
                 <div className="flex justify-center items-center h-100 sm:size-113 bg-slate-100 rounded-lg ">
-                    <ProductImage src={mainImage} width={250} height={250} />
+                    <ProductImage full src={mainImage} width={250} height={250} />
                 </div>
             </div>
             <div className="flex-1">

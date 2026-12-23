@@ -21,7 +21,8 @@ import adminRouter from './routes/admin.js'
 import plansRouter from './routes/plans.js'
 import staffInvitesRouter from './routes/staff-invites.js'
 import visitsRouter from './routes/visits.js'
-import uploadsRouter, { uploadDir } from './routes/uploads.js'
+import uploadsRouter from './routes/uploads.js'
+import { uploadDir } from './lib/images.js'
 import { errorHandler, notFound } from './middleware/error.js'
 
 if (!process.env.JWT_SECRET) {

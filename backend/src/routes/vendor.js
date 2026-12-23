@@ -25,7 +25,8 @@ import {
   requestIntegration,
 } from '../lib/integrations.js'
 import { allows, can, ownerOnly, parseStaffAccess, PERMISSIONS, ROLE_PERMISSIONS } from '../lib/staff.js'
-import { daySeries, periodStart, storeTraffic, visitorsPerDay } from '../lib/analytics.js'
+import { compareSales, daySeries, during, hasPeriod, parsePeriod, storeTraffic, visitorsPerDay } from '../lib/analytics.js'
+import { removeUnused } from '../lib/images.js'
 import { optionLabel, optionsInclude, parseDetails, parseOptions, saveProduct } from '../lib/variants.js'
 import { bool, date, email, image, imageList, integer, money, text } from '../lib/validate.js'
 import { requireVendorStore } from '../middleware/auth.js'
@@ -97,12 +98,13 @@ async function findOwned(model, req, label) {
   return record
 }
 
+const allImages = (product) => [...product.images, ...product.colors.flatMap((color) => color.images)]
+const productImages = async (id) => allImages(await prisma.product.findUniqueOrThrow({ where: { id }, include: optionsInclude }))
+
 const inTransaction = (fn) => prisma.$transaction(fn, { maxWait: 10_000, timeout: 20_000 })
 
-// Visitors and orders of the last 30 days, for the dashboard cards.
-const DASHBOARD_DAYS = 30
-
-// Open to all staff, but a part they have no permission for is null.
+// Open to all staff, but a part they have no permission for is null. `period` holds the sales
+// and revenue of the chosen dates, and needs the plan's sales reports.
 router.get(
   '/dashboard',
   can(...PERMISSIONS),
@@ -111,7 +113,9 @@ router.get(
     const owner = !req.staff
     const seesProducts = allows(req, 'products.read', 'inventory.read')
     const seesOrders = allows(req, 'orders.read')
-    const [products, totalOrders, revenue, otherCurrencyOrders, ratings, plan, traffic] = await Promise.all([
+    const range = parsePeriod(req.query, 'week')
+    const plan = await getEffectivePlan(storeId)
+    const [products, totalOrders, revenue, otherCurrencyOrders, ratings, traffic, sales] = await Promise.all([
       prisma.product.findMany({
         where: { storeId },
         select: { id: true, name: true, quantity: true, lowStockThreshold: true, published: true },
@@ -128,15 +132,18 @@ router.get(
         },
         orderBy: { createdAt: 'desc' },
       }),
-      getEffectivePlan(storeId),
-      seesOrders ? storeTraffic(storeId, periodStart(DASHBOARD_DAYS)) : null,
+      seesOrders ? storeTraffic(storeId, range) : null,
+      seesOrders && plan.salesReports ? compareSales({ storeId }, range, req.store.currency) : null,
     ])
+    // Revenue is for the owner only, like every other money total.
+    const hideMoney = (figures) => (owner ? figures : { ...figures, revenue: null, otherCurrencyOrders: null })
     const low = products.filter((p) => p.quantity <= p.lowStockThreshold)
 
     res.json({
       totalProducts: seesProducts ? products.length : null,
       totalOrders: seesOrders ? totalOrders : null,
-      traffic: traffic && { days: DASHBOARD_DAYS, ...traffic },
+      traffic: traffic && { ...range.label, days: range.days, ...traffic },
+      period: sales && { ...hideMoney(sales), previous: hideMoney(sales.previous) },
       totalEarnings: owner ? roundMoney(revenue._sum.total, req.store.currency.decimalPlaces) : null,
       otherCurrencyOrders: owner ? otherCurrencyOrders : null,
       currency: req.store.currency,
@@ -158,21 +165,23 @@ router.get(
   ownerOnly,
   asyncHandler(async (req, res) => {
     const plan = await assertFeature(req.store.id, 'salesReports', 'Sales reports')
-    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
-    const otherCurrencyOrders = await prisma.order.count({ where: { ...inOtherCurrency(req), createdAt: { gte: since } } })
-    const orders = await prisma.order.findMany({
-      where: { ...inCurrency(req), createdAt: { gte: since } },
+    const { currency } = req.store
+    const range = parsePeriod(req.query, '30d')
+    const placed = await prisma.order.findMany({
+      where: { storeId: req.store.id, status: { not: 'CANCELLED' }, createdAt: during(range) },
       select: {
         createdAt: true,
         total: true,
         offerDiscount: true,
         couponDiscount: true,
+        currencyCode: true,
         ...(plan.advancedReports
           ? { orderItems: { include: { product: { select: { name: true } } } } }
           : {}),
       },
       orderBy: { createdAt: 'asc' },
     })
+    const orders = placed.filter((order) => order.currencyCode === currency.code)
     const places = req.store.currency.decimalPlaces
     const sum = (key) => roundMoney(orders.reduce((n, order) => n + order[key], 0), places)
 
@@ -189,12 +198,15 @@ router.get(
     }
 
     res.json({
-      days: 30,
-      currency: req.store.currency,
-      otherCurrencyOrders,
+      ...range.label,
+      days: range.days,
+      currency,
+      otherCurrencyOrders: placed.length - orders.length,
       revenue: sum('total'),
       offerDiscount: sum('offerDiscount'),
       couponDiscount: sum('couponDiscount'),
+      series: [...daySeries(range, placed, currency).values()].map(({ date, orders, sales }) => ({ date, orders, sales })),
+      // For a storefront from before `series`.
       orders: orders.map(({ createdAt, total }) => ({ createdAt, total })),
       topProducts,
     })
@@ -208,18 +220,17 @@ router.get(
   '/analytics',
   can('orders.read'),
   asyncHandler(async (req, res) => {
-    const days = integer(req.query.days ?? 30, 'days', { min: 1, max: 90 })
+    const range = parsePeriod(req.query, '30d')
     const storeId = req.store.id
     const { currency } = req.store
     const owner = !req.staff
-    const since = periodStart(days)
     const plan = await getEffectivePlan(storeId)
     const [traffic, daily, orders] = await Promise.all([
-      storeTraffic(storeId, since),
-      visitorsPerDay(storeId, since),
+      storeTraffic(storeId, range),
+      visitorsPerDay(storeId, range),
       plan.salesReports
         ? prisma.order.findMany({
-            where: { storeId, status: { not: 'CANCELLED' }, createdAt: { gte: since } },
+            where: { storeId, status: { not: 'CANCELLED' }, createdAt: during(range) },
             select: {
               createdAt: true,
               total: true,
@@ -232,21 +243,15 @@ router.get(
         : [],
     ])
 
-    const series = daySeries(since)
+    const series = daySeries(range, orders, currency)
     const products = new Map()
     let otherCurrencyOrders = 0
     for (const { day, visitors } of daily) {
-      const row = series.get(day.toISOString().slice(0, 10))
-      if (row) row.visitors = visitors
+      series.get(day.toISOString().slice(0, 10)).visitors = visitors
     }
     for (const order of orders) {
       const counted = order.currencyCode === currency.code
       if (!counted) otherCurrencyOrders += 1
-      const row = series.get(order.createdAt.toISOString().slice(0, 10))
-      if (row) {
-        row.orders += 1
-        if (counted) row.sales = roundMoney(row.sales + order.total, currency.decimalPlaces)
-      }
       for (const { productId, quantity, price, product } of order.orderItems) {
         const entry = products.get(productId) || { id: productId, name: product.name, image: product.images[0] ?? null, units: 0, sales: 0 }
         entry.units += quantity
@@ -257,7 +262,8 @@ router.get(
     const visible = ({ sales, ...rest }) => ({ ...rest, sales: owner ? sales : null })
 
     res.json({
-      days,
+      ...range.label,
+      days: range.days,
       currency,
       features: { salesReports: plan.salesReports, advancedReports: plan.advancedReports },
       ...traffic,
@@ -303,6 +309,7 @@ router.patch(
   can('products.write'),
   asyncHandler(async (req, res) => {
     const product = await findOwned('product', req, 'Product')
+    const imagesBefore = await productImages(product.id)
     const data = parseProduct(req, product)
     const options = parseOptions(req.body)
     const mayMoveStock = allows(req, 'inventory.write')
@@ -313,6 +320,7 @@ router.patch(
     // Like on the inventory route: adjust moves the count of a product without options.
     const adjust = integer(req.body.adjust ?? 0, 'Adjustment', { min: -1_000_000 })
     const updated = await inTransaction((tx) => saveProduct(tx, product.id, data, { options, adjust, mayMoveStock }))
+    await removeUnused(imagesBefore, allImages(updated))
     res.json(serializeVendorProduct(updated, req.store.currency))
   }),
 )
@@ -400,7 +408,9 @@ router.delete(
     if (orders) {
       throw new AppError(409, 'This product has orders, so it cannot be deleted. Unpublish it instead.')
     }
+    const images = await productImages(product.id)
     await prisma.product.delete({ where: { id: product.id } })
+    await removeUnused(images)
     res.json({ ok: true })
   }),
 )
@@ -571,12 +581,14 @@ router.patch(
 
 // What the store's orders are worth. It says nothing about money received: there are no
 // payouts yet, and nothing marks a cash order as paid.
+// Every order, or those of the chosen dates. The totals cover the same orders.
 router.get(
   '/earnings',
   ownerOnly,
   asyncHandler(async (req, res) => {
+    const range = hasPeriod(req.query) ? parsePeriod(req.query) : null
     const rows = await prisma.order.findMany({
-      where: { storeId: req.store.id, status: { not: 'CANCELLED' } },
+      where: { storeId: req.store.id, status: { not: 'CANCELLED' }, ...(range && { createdAt: during(range) }) },
       select: {
         id: true,
         createdAt: true,
@@ -596,6 +608,7 @@ router.get(
     const sum = (list) => roundMoney(list.reduce((n, order) => n + order.total, 0), currency.decimalPlaces)
     const delivered = counted.filter((order) => order.status === 'DELIVERED')
     res.json({
+      ...range?.label,
       currency,
       otherCurrencyOrders: orders.length - counted.length,
       total: sum(counted),
@@ -820,6 +833,7 @@ router.patch(
         include: { currency: { select: currencySelect } },
       })
     })
+    await removeUnused([req.store.logo], [store.logo])
     res.json({ ...store, slug: store.username })
   }),
 )

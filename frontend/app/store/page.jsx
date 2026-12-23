@@ -2,40 +2,34 @@
 import Avatar from "@/components/Avatar"
 import OrdersAreaChart from "@/components/OrdersAreaChart"
 import OtherCurrencyNote from "@/components/dashboard/OtherCurrencyNote"
+import RangePicker from "@/components/dashboard/RangePicker"
 import StatCards from "@/components/dashboard/StatCards"
-import { api } from "@/lib/api"
 import { getStoredUser } from "@/lib/auth-client"
 import { formatMoney } from "@/lib/money"
 import { can, isStaff } from "@/lib/permissions"
+import { rangeQuery, useLoaded, useRange } from "@/lib/range"
+import { salesCards } from "@/lib/sales-cards"
 import DashboardPagination, { paginate } from "@/components/dashboard/DashboardPagination"
 import Loading from "@/components/Loading"
-import { ChartNoAxesColumnIcon, CircleDollarSignIcon, EyeIcon, PackageIcon, PercentIcon, ShoppingBasketIcon, StarIcon, TagsIcon, UsersIcon } from "lucide-react"
+import { CircleDollarSignIcon, EyeIcon, PackageIcon, PercentIcon, ShoppingBasketIcon, StarIcon, TagsIcon, UsersIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
 export default function Dashboard() {
 
     const router = useRouter()
 
-    const [failed, setFailed] = useState('')
     const [page, setPage] = useState(1)
-    const [dashboardData, setDashboardData] = useState(null)
-    const [report, setReport] = useState(null)
-
-    useEffect(() => {
-        api('/api/vendor/dashboard')
-            .then((data) => {
-                setDashboardData(data)
-                if (data.features.salesReports) return api('/api/vendor/reports').then(setReport)
-            })
-            .catch((error) => setFailed(error.message))
-    }, [])
+    const [range, setRange] = useRange('week')
+    const query = range && rangeQuery(range)
+    const { data: dashboardData, fresh, failed } = useLoaded(query && `/api/vendor/dashboard?${query}`)
+    const { data: report, fresh: reportFresh, failed: reportFailed } = useLoaded(query && dashboardData?.features.salesReports && `/api/vendor/reports?${query}`)
 
     if (!dashboardData) return failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />
 
     const { lowStockProducts } = dashboardData
-    const { ratings, traffic } = dashboardData
+    const { ratings, traffic, period, currency } = dashboardData
     const paged = paginate(ratings || [], page, 5)
     const owner = !isStaff(getStoredUser())
     // The API sends null for what this staff member may not see.
@@ -44,18 +38,29 @@ export default function Dashboard() {
         { title: 'Total Earnings', value: dashboardData.totalEarnings === null ? null : formatMoney(dashboardData.totalEarnings, dashboardData.currency), icon: CircleDollarSignIcon },
         { title: 'Total Orders', value: dashboardData.totalOrders, icon: TagsIcon },
         { title: 'Low Stock', value: dashboardData.lowStock, icon: PackageIcon },
-        ...(traffic ? [
-            { title: `Visitors (${traffic.days} days)`, value: traffic.visitors, icon: UsersIcon },
-            { title: `Product Views (${traffic.days} days)`, value: traffic.productViews, icon: EyeIcon },
-            { title: `Orders (${traffic.days} days)`, value: traffic.orders, icon: ChartNoAxesColumnIcon },
-            { title: 'Orders per 100 Visitors', value: traffic.conversion ?? '—', icon: PercentIcon },
-        ] : []),
     ].filter((card) => card.value !== null)
+    // These follow the chosen dates. Sales need the plan's sales reports.
+    const rangeCards = [
+        ...(period ? salesCards(period, range, currency, fresh) : []),
+        ...(traffic ? [
+            { title: 'Visitors', value: fresh ? traffic.visitors : '…', icon: UsersIcon },
+            { title: 'Product Views', value: fresh ? traffic.productViews : '…', icon: EyeIcon },
+            { title: 'Orders per 100 Visitors', value: fresh ? traffic.conversion ?? '—' : '…', icon: PercentIcon },
+        ] : []),
+    ]
 
     return (
         <div className="text-slate-500">
             {cards.length ? <StatCards cards={cards} /> : <p className="text-sm">Use the menu to open the pages you have access to.</p>}
             <OtherCurrencyNote count={dashboardData.otherCurrencyOrders} currency={dashboardData.currency} />
+
+            {rangeCards.length > 0 && (
+                <div className="mt-6 flex flex-col gap-4">
+                    <RangePicker range={range} onChange={setRange} period={fresh ? traffic : null} />
+                    {failed ? <p className="py-6 text-center text-slate-400">{failed}</p> : <StatCards cards={rangeCards} />}
+                    {fresh && period && <OtherCurrencyNote count={period.otherCurrencyOrders} currency={currency} />}
+                </div>
+            )}
 
             {lowStockProducts.length > 0 && (
                 <div className="mt-6 rounded-xl border border-slate-100 p-5 text-sm">
@@ -71,15 +76,15 @@ export default function Dashboard() {
                 </div>
             )}
 
-            {report ? (
-                <div className="mt-6 rounded-xl border border-slate-100 p-5">
+            {owner && dashboardData.features.salesReports ? (
+                <div className="mt-6 min-h-80 rounded-xl border border-slate-100 p-5">
+                    {!reportFresh ? <p className="py-32 text-center text-sm text-slate-400">{reportFailed || 'Loading...'}</p> : <>
                     <div className="mb-5 flex flex-wrap gap-x-8 gap-y-2 text-sm">
-                        <p className="font-medium text-slate-800">Last {report.days} days</p>
                         <p>Revenue <span className="font-medium text-slate-800">{formatMoney(report.revenue, report.currency)}</span></p>
                         <p>Offer discounts <span className="font-medium text-slate-800">{formatMoney(report.offerDiscount, report.currency)}</span></p>
                         <p>Coupon discounts <span className="font-medium text-slate-800">{formatMoney(report.couponDiscount, report.currency)}</span></p>
                     </div>
-                    {report.orders.length ? <OrdersAreaChart allOrders={report.orders} /> : <p className="py-10 text-center text-sm text-slate-400">No orders in this period</p>}
+                    <OrdersAreaChart series={report.series} />
                     {report.topProducts?.length > 0 && (
                         <div className="mt-5 border-t border-slate-100 pt-5 text-sm">
                             <h3 className="font-medium text-slate-800">Top products</h3>
@@ -90,8 +95,9 @@ export default function Dashboard() {
                             </ul>
                         </div>
                     )}
+                    </>}
                 </div>
-            ) : owner && !dashboardData.features.salesReports && (
+            ) : owner && (
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 p-5 text-sm">
                     <p>Low stock alerts and sales reports come with the Growth plan.</p>
                     <Link href="/store/billing" className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800">See plans</Link>

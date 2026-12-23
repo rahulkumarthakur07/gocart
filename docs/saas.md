@@ -69,8 +69,20 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - `POST /api/visits` records that a browser saw a store or product page: a random id kept in `localStorage`, the page and the day. No IP address, account or third party is involved. The same visitor counts once a day for each page. The store's owner and staff do not count.
 - Counting starts when this is deployed. "Orders per 100 Visitors" leaves out orders from before the first counted visit.
 - The endpoint is public and has no rate limit, so someone determined could inflate a store's numbers. Nothing is charged or ranked by them.
+- `/store/analytics`, both dashboards and `/store/earnings` have a date control. Their endpoints and `/api/vendor/reports` take `?range=week|7d|30d|month`, `?from=&to=` (both days included, 366 days at most) or `?days=`. `parsePeriod` in `backend/src/lib/analytics.js` reads them. Without any, the dashboards cover this week, reports and analytics 30 days, and earnings everything.
+- A week starts on Monday. The current week and month end today, and are compared with the same days of the week or month before. Other ranges are compared with the days right before them.
+- Sales is the number of orders and revenue is their total. Cancelled orders count in neither, and orders in another currency only in sales.
+- On the dashboard, revenue and sales need the plan's sales reports, and revenue is for the owner only.
 - `/store/analytics` needs `orders.read`. Visitors are on every plan, daily orders and sales need sales reports, and most selling products need advanced reports. Sales figures are for the owner only.
 - Days are UTC days.
+
+## Images
+
+- The browser crops a picked image to a square (`frontend/components/ImageCropper.jsx`) and sends it when the form is saved. Originals over 4 MB are refused.
+- `POST /api/uploads` stores two WebP files without metadata and returns `{ url, thumbUrl }`: `<id>-full.webp` (up to 1600 px) and `<id>-thumb.webp` (up to 400 px). Records keep only `url`.
+- The `-full.webp` name means that a thumbnail exists. Older uploads, links and demo images have none and are shown as they are. `ProductImage` and `Avatar` show the thumbnail, and `ProductImage full` the large file.
+- When a product, color, logo or profile picture is replaced or deleted, `removeUnused` in `backend/src/lib/images.js` deletes its files, unless another record still shows them. A new column that holds an image must be added to its check. A file whose form was never saved stays on disk.
+- Processing uses `sharp`, which installs as a prebuilt binary and needs no install script. If a host cannot load it, uploads answer 503 and the rest of the API keeps working. To check a host, run `node -e "import('sharp').then(() => console.log('ok'))"` in the app folder.
 
 ## Categories
 
