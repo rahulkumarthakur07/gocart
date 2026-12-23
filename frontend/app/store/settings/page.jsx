@@ -1,9 +1,10 @@
 'use client'
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
+import { CameraIcon, CopyIcon, ExternalLinkIcon, LayoutTemplateIcon } from "lucide-react"
+import toast from "react-hot-toast"
 import Image from "next/image"
 import Link from "@/components/Link"
 import { useDispatch, useSelector } from "react-redux"
-import { assets } from "@/assets/assets"
 import { useImageCropper } from "@/components/ImageCropper"
 import Loading from "@/components/Loading"
 import { api } from "@/lib/api"
@@ -13,23 +14,43 @@ import { thumbUrl } from "@/lib/images"
 import { notify } from "@/lib/notify"
 import { uploadImage } from "@/lib/upload"
 
-const field = "w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
+const field = "mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-slate-700 outline-none focus:border-green-400"
+const softButton = "inline-flex items-center justify-center gap-2 rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200"
+const FIELDS = ['name', 'description', 'email', 'contact', 'address']
+
+const Section = ({ title, text, children }) => (
+    <section className="rounded-xl border border-slate-100 p-5">
+        <h2 className="font-medium text-slate-800">{title}</h2>
+        {text && <p className="mt-0.5">{text}</p>}
+        <div className="mt-4 space-y-4">{children}</div>
+    </section>
+)
 
 export default function StoreSettings() {
 
     const dispatch = useDispatch()
     const currencies = useSelector((state) => state.currency.list)
+    // store is as saved, draft what the form shows.
     const [store, setStore] = useState(null)
-    const [currencyCode, setCurrencyCode] = useState('')
+    const [draft, setDraft] = useState(null)
+    const [saving, setSaving] = useState(false)
     const [logoFile, setLogoFile] = useState(null)
     const [failed, setFailed] = useState('')
     const [cropper, crop] = useImageCropper()
 
+    const newLogo = useMemo(() => logoFile && URL.createObjectURL(logoFile), [logoFile])
+
+    const show = (data) => {
+        setStore(data)
+        setDraft({ ...Object.fromEntries(FIELDS.map((name) => [name, data[name] ?? ''])), currency: data.currency.code })
+        setLogoFile(null)
+    }
+
     useEffect(() => {
-        api('/api/vendor/store').then((data) => { setStore(data); setCurrencyCode(data.currency.code) }).catch((error) => setFailed(error.message))
+        api('/api/vendor/store').then(show).catch((error) => setFailed(error.message))
     }, [])
 
-    const onChange = (e) => setStore({ ...store, [e.target.name]: e.target.value })
+    const onChange = (e) => setDraft({ ...draft, [e.target.name]: e.target.value })
 
     const pickLogo = async (e) => {
         const [file] = e.target.files
@@ -39,19 +60,19 @@ export default function StoreSettings() {
     }
 
     const save = async () => {
-        const { name, description, email, contact, address } = store
         const logo = logoFile ? await uploadImage(logoFile) : store.logo
-        return api('/api/vendor/store', { method: 'PATCH', body: { name, description, email, contact, address, logo, currency: currencyCode } })
+        return api('/api/vendor/store', { method: 'PATCH', body: { ...draft, logo } })
     }
 
     const onSubmit = async (e) => {
         e.preventDefault()
-        const switching = currencyCode !== store.currency.code
-        if (switching && !confirm(`Change your store currency from ${store.currency.code} to ${currencyCode}? Prices and fixed-amount offers keep their numbers and are not converted, so check them afterwards. Past orders stay in ${store.currency.code}.`)) return
+        const switching = draft.currency !== store.currency.code
+        if (switching && !confirm(`Change your store currency from ${store.currency.code} to ${draft.currency}? Prices and fixed-amount offers keep their numbers and are not converted, so check them afterwards. Past orders stay in ${store.currency.code}.`)) return
+        setSaving(true)
         const saved = await notify(save(), 'Saving store...', 'Store saved')
+        setSaving(false)
         if (!saved) return
-        setStore(saved)
-        setLogoFile(null)
+        show(saved)
         // The shop pages keep the product list in memory, with its prices.
         if (switching) dispatch(productsChanged())
         // Updates the name and logo in the sidebar
@@ -62,34 +83,77 @@ export default function StoreSettings() {
     if (failed) return <p className="py-20 text-center text-slate-400">{failed}</p>
     if (!store) return <Loading />
 
+    const dirty = Boolean(logoFile) || draft.currency !== store.currency.code || FIELDS.some((name) => draft[name] !== (store[name] ?? ''))
+    const path = `/b/${store.slug}`
+    const logo = newLogo || thumbUrl(store.logo)
+    const copyLink = async () => {
+        try {
+            await navigator.clipboard.writeText(window.location.origin + path)
+            toast.success('Link copied')
+        } catch {
+            toast.error('Could not copy the link')
+        }
+    }
+
     return (
-        <form onSubmit={onSubmit} className="flex max-w-2xl flex-col gap-5 rounded-xl border border-slate-100 p-5 text-slate-500">
-            <div>
-                <h2 className="text-base font-medium text-slate-800">Store Profile</h2>
-                <p className="mt-1 text-sm">Shown on your public page, <Link href={`/b/${store.slug}`} className="text-green-500">/b/{store.slug}</Link></p>
+        <form onSubmit={onSubmit} className={`flex flex-col gap-6 text-sm text-slate-500 ${dirty ? 'pb-16' : ''}`}>
+            <div className="flex flex-wrap items-center gap-5 rounded-xl border border-slate-100 p-5">
+                <label className="relative shrink-0 cursor-pointer rounded-xl focus-within:ring-2 focus-within:ring-green-400" title="Change logo">
+                    <span className="flex size-20 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white">
+                        {logo ? <Image src={logo} alt="" width={80} height={80} className="size-full object-contain" /> : <span className="text-2xl font-semibold text-slate-400">{draft.name.charAt(0)}</span>}
+                    </span>
+                    <span className="absolute -bottom-2 -right-2 rounded-full border-2 border-white bg-green-600 p-1.5 text-white"><CameraIcon size={14} /></span>
+                    <input type="file" accept="image/png,image/jpeg,image/webp" onChange={pickLogo} aria-label="Change logo" className="sr-only" />
+                </label>
+                <div className="min-w-0 flex-1 basis-48">
+                    <p className="truncate text-lg font-medium text-slate-800">{draft.name || 'Your store'}</p>
+                    <p className="mt-0.5 truncate">{window.location.host}{path}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={copyLink} className={softButton}><CopyIcon size={16} /> Copy link</button>
+                    <Link href={path} target="_blank" className={softButton}><ExternalLinkIcon size={16} /> View store</Link>
+                </div>
             </div>
-            <label className="w-fit cursor-pointer">
-                Store Logo
-                <Image src={logoFile ? URL.createObjectURL(logoFile) : thumbUrl(store.logo) || assets.upload_area} className="mt-2 h-16 w-auto rounded-lg border border-slate-200" alt="" width={150} height={100} />
-                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={pickLogo} hidden />
-            </label>
-            <label className="flex flex-col gap-2">Name<input name="name" value={store.name} onChange={onChange} className={field} required /></label>
-            <label className="flex flex-col gap-2">Description<textarea name="description" value={store.description} onChange={onChange} rows={5} className={`${field} resize-none`} required /></label>
-            <div className="grid gap-5 sm:grid-cols-2">
-                <label className="flex flex-col gap-2">Email<input type="email" name="email" value={store.email} onChange={onChange} className={field} required /></label>
-                <label className="flex flex-col gap-2">Contact Number<input name="contact" value={store.contact} onChange={onChange} className={field} required /></label>
+
+            <div className="grid items-start gap-6 xl:grid-cols-3">
+                <div className="flex min-w-0 flex-col gap-6 xl:col-span-2">
+                    <Section title="About your store" text="Shoppers see this on your store page.">
+                        <label className="block">Name<input name="name" value={draft.name} onChange={onChange} maxLength={80} className={field} required /></label>
+                        <label className="block">Description<textarea name="description" value={draft.description} onChange={onChange} rows={4} maxLength={2000} className={`${field} resize-none`} required /></label>
+                    </Section>
+                    <Section title="Contact" text="How shoppers can reach you.">
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <label className="block">Email<input type="email" name="email" value={draft.email} onChange={onChange} className={field} required /></label>
+                            <label className="block">Phone<input type="tel" name="contact" value={draft.contact} onChange={onChange} maxLength={40} className={field} required /></label>
+                        </div>
+                        <label className="block">Address<textarea name="address" value={draft.address} onChange={onChange} rows={2} maxLength={300} className={`${field} resize-none`} required /></label>
+                    </Section>
+                </div>
+
+                <div className="flex min-w-0 flex-col gap-6">
+                    <Section title="Currency" text="For your prices, new orders and earnings.">
+                        <select name="currency" aria-label="Currency" value={draft.currency} onChange={onChange} className={field}>
+                            {(currencies.length ? currencies : [store.currency]).map((currency) => (
+                                <option key={currency.code} value={currency.code}>{[currency.code, currency.name, currency.symbol].filter(Boolean).join(' - ')}</option>
+                            ))}
+                        </select>
+                        <p className="text-xs text-slate-400">Changing it does not convert any amounts: 29 stays 29.</p>
+                    </Section>
+                    <Section title="Design" text="Choose how your store page looks.">
+                        <Link href="/store/template" className={`${softButton} w-full`}><LayoutTemplateIcon size={16} /> Open templates</Link>
+                    </Section>
+                </div>
             </div>
-            <label className="flex flex-col gap-2">Address<textarea name="address" value={store.address} onChange={onChange} rows={3} className={`${field} resize-none`} required /></label>
-            <label className="flex flex-col gap-2">Currency
-                <select value={currencyCode} onChange={(e) => setCurrencyCode(e.target.value)} className={field}>
-                    {(currencies.length ? currencies : [store.currency]).map((currency) => (
-                        <option key={currency.code} value={currency.code}>{[currency.code, currency.name, currency.symbol].filter(Boolean).join(' - ')}</option>
-                    ))}
-                </select>
-                <span className="text-xs text-slate-400">Used for your prices, new orders and earnings. Changing it does not convert any amounts.</span>
-            </label>
+
+            {/* In the middle of the page, without the sidebar (w-60). */}
+            {dirty && (
+                <div className="fixed inset-x-4 bottom-5 z-20 mx-auto flex max-w-xl flex-wrap items-center justify-end gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3 shadow-lg md:left-64">
+                    <p className="mr-auto text-slate-700">Unsaved changes</p>
+                    <button type="button" disabled={saving} onClick={() => show(store)} className={softButton}>Discard</button>
+                    <button disabled={saving} className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800 disabled:opacity-60">Save changes</button>
+                </div>
+            )}
             {cropper}
-            <button className="w-fit rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Save Changes</button>
         </form>
     )
 }
