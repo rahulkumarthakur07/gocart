@@ -9,7 +9,7 @@ const parsers = {
   whatsapp(body) {
     const number = text(body.number, 'WhatsApp number', 40)
     const digits = number.replace(/\D/g, '')
-    if (!number.startsWith('+') || digits.length < 8 || digits.length > 15) {
+    if (!/^\+[1-9]/.test(number) || digits.length < 8 || digits.length > 15) {
       throw new AppError(400, 'Enter the WhatsApp number with its country code')
     }
     return { number, message: optionalText(body.message, 'Message', 500) ?? '' }
@@ -32,7 +32,7 @@ const show = (key, row, store) => {
     enabled: Boolean(row?.enabled),
     ...(key === 'whatsapp'
       // The store's own phone number is a good first guess.
-      ? { number: settings.number ?? (store.contact.startsWith('+') ? store.contact : ''), message: settings.message ?? `Hi ${store.name}, I have a question.` }
+      ? { number: settings.number ?? (/^\+[1-9]/.test(store.contact) ? store.contact : ''), message: settings.message ?? `Hi ${store.name}, I have a question.` }
       : { code: settings.propertyId ? `https://tawk.to/chat/${settings.propertyId}/${settings.widgetId}` : '' }),
   }
 }
