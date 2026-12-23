@@ -52,16 +52,22 @@ docker compose up -d
 cd backend
 cp .env.example .env
 npm install
-npm run db:generate
-npm run db:migrate
+npm run db:migrate:deploy
+npm run db:seed
 npm run dev
 ```
 
-Push the schema and seed demo accounts:
+The seed deletes everything in the database before adding demo data. If you have an older local `gocart` database made with `db push`, create a new one and use its name in `backend/.env`:
 
 ```bash
-npm run db:push
-npm run db:seed
+docker compose exec postgres createdb -U gocart gocart_saas
+```
+
+Run the API tests (they use a separate database):
+
+```bash
+docker compose exec postgres createdb -U gocart gocart_saas_test
+npm test
 ```
 
 API: [http://localhost:4000](http://localhost:4000) · Health check: `GET /api/health`
@@ -71,6 +77,7 @@ Seeded logins:
 - Admin: `admin@gocart.local` / `Admin123!`
 - Vendor: `happyshop@gocart.local` / `Vendor123!`
 - Vendor: `techbazaar@gocart.local` / `Vendor123!`
+- Vendor waiting for approval: `pending@gocart.local` / `Vendor123!`
 - Customer: `customer@gocart.local` / `Customer123!`
 
 Send `Authorization: Bearer <token>` after `POST /api/auth/login`.
@@ -79,6 +86,7 @@ Send `Authorization: Bearer <token>` after `POST /api/auth/login`.
 
 ```bash
 cd frontend
+cp .env.example .env.local   # then set NEXT_PUBLIC_API_URL=http://localhost:4000
 npm install
 npm run dev
 ```
@@ -88,6 +96,21 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 You can start editing the page by modifying `frontend/app/(public)/page.js`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Outfit](https://vercel.com/font), a new font family for Vercel.
+
+---
+
+### Routes
+
+| Route | What it is |
+|---|---|
+| `/`, `/shop`, `/product/[productId]` | Marketplace, live approved stores only |
+| `/b/[slug]` | Public store page, e.g. `/b/happyshop`. `/shop/[username]` redirects here |
+| `/cart`, `/orders` | Cart, checkout and the shopper's orders |
+| `/pricing`, `/create-store` | Seller plans and store application |
+| `/store` | Seller dashboard: products, inventory, orders, offers, billing, settings |
+| `/admin` | Admin dashboard: stores, approvals, subscriptions, offers, coupons, SMTP |
+
+Plan rules, pricing rules, where Stripe would plug in and the production steps are in [docs/saas.md](./docs/saas.md).
 
 ---
 

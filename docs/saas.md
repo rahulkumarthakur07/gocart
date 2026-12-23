@@ -1,0 +1,52 @@
+# Multi-vendor SaaS
+
+## Plans
+
+| Plan | Price / month | Products | Active offers | Extras |
+|---|---|---|---|---|
+| Starter | Free | 20 | 1 | Store page |
+| Growth | $19 | 200 | 20 | Low stock alerts, sales reports |
+| Business | $49 | Unlimited | Unlimited | Growth extras, advanced reports, priority listing |
+
+The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` holds the values the seed writes, and the `multivendor_saas` migration inserts the same rows.
+
+- Every new store starts on Starter.
+- Moving to a more expensive plan is a request. An admin approves it at `/admin/subscriptions`, which starts a 30-day period.
+- Moving to a cheaper plan applies at once. Existing products and offers stay, but no more can be added while the store is over a limit.
+- A paid plan counts until `currentPeriodEnd`, whatever its status (`trialing`, `active`, `past_due`, `canceled`). After that, Starter limits apply until an admin renews it.
+- Unpublished products count towards the product limit. Paused and ended offers do not count towards the offer limit.
+- `User.isPlus` is a shopper membership for member coupons. It has nothing to do with these plans.
+
+## Prices and offers
+
+`backend/src/lib/pricing.js` calculates every price, for both the cart and checkout.
+
+- Each product gets the one offer that saves the most. Offers never add up.
+- An offer that would make a product free is skipped.
+- The coupon applies after the offer.
+- "Max orders" counts orders, not items. Cancelling an order gives the use back.
+- An admin can pause an offer, but the vendor can turn it on again. To stop a store completely, disable it at `/admin/stores`.
+
+## Stock and orders
+
+- Checkout takes stock in the same transaction that creates the orders, one order per store.
+- Shoppers can cancel until the vendor starts processing. Vendors can cancel until the order ships. Both put the stock back.
+- Orders only move forward.
+- A product that has orders cannot be deleted, only unpublished.
+
+## Adding Stripe later
+
+- **Plans:** `POST /api/vendor/billing/plan` in `backend/src/routes/vendor.js` records a request for a paid plan. Create a Stripe Checkout session there instead. A webhook then sets `planId`, `status` and `currentPeriodEnd`, as the admin approve and renew actions do now. The statuses already use Stripe's names. Store the Stripe customer and subscription ids on `Subscription`.
+- **Orders:** checkout rejects `STRIPE` because nothing can charge a card. Set `isPaid` from a webhook, never from the browser.
+
+## Before this goes to production
+
+Nothing here has been deployed. The deploy workflow does not run migrations.
+
+1. Back up the database.
+2. If it was created with `prisma db push`, it has no migration history. Mark the older migrations as applied first: `npx prisma migrate resolve --applied 20251222120000_init`, then the same for `20261223000000_rename_from_name_default`.
+3. Run `npm run db:migrate:deploy`. It drops `Product.inStock` and gives each product that was in stock a **placeholder quantity of 20**. Vendors must set real counts.
+4. Deploy the API, then the storefront. The old API cannot run against the new schema, so expect a short gap.
+5. Keep `backend/uploads/` between deploys and include it in backups, or set `UPLOAD_DIR` to a folder outside the app.
+
+Never run the seed in production. It deletes every row, and refuses to run unless the database is on the same machine.

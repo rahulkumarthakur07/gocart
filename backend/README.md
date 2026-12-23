@@ -12,7 +12,7 @@ Express REST API for Yetiwize with Prisma and PostgreSQL.
 cp .env.example .env
 npm install
 npm run db:generate
-npm run db:migrate
+npm run db:migrate:deploy
 npm run db:seed
 npm run dev
 ```
