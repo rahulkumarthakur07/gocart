@@ -11,7 +11,8 @@ import { formatMoney, offerLabel } from "@/lib/money"
 import { optionText } from "@/lib/options"
 import { useProductOptions } from "@/lib/product-options"
 import { searchProducts, storeCategories, topProducts } from "@/lib/site"
-import { Arrow, CardGrid, Empty, Go, Price, Product, Review, Stars, averageOf, darkButton, display, h2, pathOf, pastel, press, storeReviews, tab, tiles, title, useSite, violet, wrap } from "./playful-shared"
+import { Arrow, CardGrid, Empty, Go, Paged, Price, Product, Review, Stars, averageOf, darkButton, display, h2, pathOf, pastel, press, storeReviews, tab, tiles, title, useSite, violet, wrap } from "./playful-shared"
+import { CartSkeleton } from "./PlayfulSkeleton"
 
 // The pages of a Playful store besides its home page. They hold no text of the vendor's own.
 
@@ -41,6 +42,8 @@ export const ProductsPage = () => {
     const products = searchProducts(topProducts(store.products), typed)
         .filter((product) => (!category || product.category === category) && (!sale || product.offer))
         .sort((sorts[sort] || sorts.top)[1])
+    // A search that is still being typed starts at the first page.
+    const params = typed.trim() === q ? view.params : { ...view.params, q: typed.trim(), page: '' }
     const chip = (on) => `${tab} ${on ? 'bg-play-ink text-white' : 'bg-white text-play-ink hover:text-play-violet'}`
 
     return (
@@ -60,7 +63,7 @@ export const ProductsPage = () => {
                 {storeCategories(store).map(({ name }) => <button key={name} type="button" aria-pressed={category === name} onClick={() => change({ category: name })} className={chip(category === name)}>{name}</button>)}
                 {store.products.some(({ offer }) => offer) && <button type="button" aria-pressed={Boolean(sale)} onClick={() => change({ sale: sale ? '' : '1' })} className={chip(sale)}>On offer</button>}
             </div>
-            {products.length ? <CardGrid products={products} /> : (
+            {products.length ? <Paged items={products} size={12} label="Pages of products" params={params}>{(shown) => <CardGrid products={shown} />}</Paged> : (
                 <Empty>
                     <p>{store.products.length ? 'No products match your search.' : 'This store has no products yet'}</p>
                     {store.products.length > 0 && <button type="button" onClick={() => { setTyped(''); setParams({}) }} className="mt-3 font-semibold text-play-violet hover:underline">Show all products</button>}
@@ -83,8 +86,8 @@ export const OffersPage = () => {
                 </Empty>
             ) : (
                 <>
-                    <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                        {store.offers.map((offer, index) => {
+                    <Paged items={store.offers} size={6} label="Pages of offers" param="offers">{(shown) => <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                        {shown.map((offer, index) => {
                             const product = store.products.find(({ id }) => id === offer.productId)
                             return (
                                 <Go key={offer.id} to={product ? { name: 'product', id: product.id } : { name: 'products', params: { sale: '1' } }} className={`${press} relative flex min-h-60 flex-col items-start overflow-hidden rounded-[2rem] p-7 ${pastel[(index + 3) % pastel.length]}`}>
@@ -96,8 +99,8 @@ export const OffersPage = () => {
                                 </Go>
                             )
                         })}
-                    </div>
-                    {onOffer.length > 0 && <><h2 className={`${title} mt-16 text-3xl sm:text-4xl`}>Products on offer</h2><CardGrid products={onOffer} /></>}
+                    </div>}</Paged>
+                    {onOffer.length > 0 && <><h2 className={`${title} mt-16 text-3xl sm:text-4xl`}>Products on offer</h2><Paged items={onOffer} size={12} label="Pages of products on offer">{(shown) => <CardGrid products={shown} />}</Paged></>}
                 </>
             )}
         </div>
@@ -119,9 +122,9 @@ export const ReviewsPage = () => {
                 )}
             </div>
             {reviews.length ? (
-                <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    {reviews.map(({ review, product }, index) => <Review key={review.id} reply review={review} product={product} color={['bg-play-yellow', 'bg-play-lilac', 'bg-play-peach'][index % 3]} />)}
-                </div>
+                <Paged items={reviews} size={9} label="Pages of reviews">{(shown) => <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {shown.map(({ review, product }, index) => <Review key={review.id} reply review={review} product={product} color={['bg-play-yellow', 'bg-play-lilac', 'bg-play-peach'][index % 3]} />)}
+                </div>}</Paged>
             ) : <Empty>No reviews yet. Customers can write one after their order arrives.</Empty>}
         </div>
     )
@@ -217,7 +220,7 @@ export const ProductPage = () => {
             {product.rating.length > 0 && (
                 <div className="mt-20">
                     <h2 className={`${title} text-3xl sm:text-4xl`}>Reviews</h2>
-                    <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">{product.rating.map((review, index) => <Review key={review.id} reply review={review} color={['bg-play-yellow', 'bg-play-lilac', 'bg-play-peach'][index % 3]} />)}</div>
+                    <Paged items={product.rating} size={6} label="Pages of reviews">{(shown) => <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">{shown.map((review, index) => <Review key={review.id} reply review={review} color={['bg-play-yellow', 'bg-play-lilac', 'bg-play-peach'][index % 3]} />)}</div>}</Paged>
                 </div>
             )}
             {related.length > 0 && <div className="mt-20"><h2 className={`${title} text-3xl sm:text-4xl`}>You may also like</h2><CardGrid products={related} /></div>}
@@ -251,7 +254,7 @@ const LiveCart = () => {
     const { quote, failed, fetchQuote, applyCoupon, removeCoupon } = useCartQuote()
 
     if (failed) return <Empty>Could not load your cart. Reload the page to try again.</Empty>
-    if (!quote) return <Empty>Loading your cart...</Empty>
+    if (!quote) return <CartSkeleton />
     if (!quote.items.length) return (
         <Empty>
             <p>Your cart is empty.</p>

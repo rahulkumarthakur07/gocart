@@ -1,5 +1,5 @@
 'use client'
-import { useContext, useState } from "react"
+import { startTransition, useContext, useOptimistic, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -10,6 +10,7 @@ import { imageUrl } from "@/lib/images"
 import { formatMoney } from "@/lib/money"
 import { pickedProducts, searchProducts, storeCategories, storeValue, topProducts } from "@/lib/site"
 import { CartPage, OffersPage, ProductPage, ProductsPage, ReviewsPage } from "./PlayfulPages"
+import PlayfulSkeleton from "./PlayfulSkeleton"
 import { EditContext, Text, useSelect } from "./parts"
 import { Arrow, CardGrid, Empty, Face, Go, Product, Review, Site, Stars, body, colored, darkButton, display, h2, pastel, pathOf, press, storeReviews, tab, tiles, title, useSite, violet, wrap } from "./playful-shared"
 
@@ -61,16 +62,14 @@ const menu = [['home', 'Home'], ['products', 'Products'], ['offers', 'Offers'], 
 
 // Shows what matches while typing. Enter opens all results on the products page.
 const Search = ({ onClose }) => {
-    const { store, live, go } = useSite()
-    const router = useRouter()
+    const { store, go } = useSite()
     const [query, setQuery] = useState('')
     const results = query.trim() ? searchProducts(topProducts(store.products), query) : []
     const all = { name: 'products', params: { q: query.trim() } }
 
     const submit = (event) => {
         event.preventDefault()
-        if (live) router.push(pathOf(store, all))
-        else go(all)
+        go(all)
         onClose()
     }
 
@@ -417,12 +416,24 @@ export default function PlayfulSite({ store, page, live, view: opened, isOwner }
     const edit = useContext(EditContext)
     const cartCount = useSelector((state) => state.cart.total)
     const query = useSearchParams()
+    const router = useRouter()
+    // The page that is loading. It is null again as soon as that page shows.
+    const [opening, setOpening] = useOptimistic(null)
     const [local, setLocal] = useState({ name: 'home', params: {} })
 
     const view = live ? { ...opened, params: Object.fromEntries(query) } : local
-    const go = ({ name, id, params = {} }) => setLocal({ name, id, params })
-    const setParams = (params) => {
-        if (live) window.history.replaceState(null, '', pathOf(store, { ...opened, params: { ...params, sort: params.sort === 'top' ? '' : params.sort } }))
+    const go = ({ name, id, params = {} }) => {
+        if (!live) return setLocal({ name, id, params })
+        const path = pathOf(store, { name, id, params })
+        if (path === window.location.pathname + window.location.search) return window.scrollTo(0, 0)
+        startTransition(() => {
+            setOpening(name)
+            router.push(path)
+        })
+    }
+    // With `step`, "back" returns to what was shown before.
+    const setParams = (params, step = false) => {
+        if (live) window.history[step ? 'pushState' : 'replaceState'](null, '', pathOf(store, { ...opened, params: { ...params, sort: params.sort === 'top' ? '' : params.sort } }))
         else setLocal({ ...local, params })
     }
 
@@ -450,6 +461,7 @@ export default function PlayfulSite({ store, page, live, view: opened, isOwner }
                 <div className="flex-1">
                     {Page ? <>{around(['play-bar', 'play-nav']).map(draw)}<Page /></> : page.sections.map(draw)}
                 </div>
+                {opening && <PlayfulSkeleton name={opening} />}
                 {Page && around(['play-footer']).map(draw)}
                 {/* Not a section, so no template can leave the platform's name or the cart out. */}
                 <div className="bg-play-ink text-sm text-white/60">

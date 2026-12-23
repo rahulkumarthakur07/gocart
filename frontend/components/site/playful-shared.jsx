@@ -1,10 +1,11 @@
 'use client'
-import { createContext, useContext } from "react"
+import { createContext, useContext, useRef } from "react"
 import { Fredoka, Plus_Jakarta_Sans } from "next/font/google"
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowRightIcon, CheckIcon, PlusIcon, StarIcon } from "lucide-react"
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, PlusIcon, StarIcon } from "lucide-react"
 import { useDispatch, useSelector } from "react-redux"
+import { paginate } from "@/components/dashboard/DashboardPagination"
 import { addToCart } from "@/lib/features/cart/cartSlice"
 import { thumbUrl } from "@/lib/images"
 import { formatMoney, offerLabel } from "@/lib/money"
@@ -47,7 +48,8 @@ export function pathOf(store, { name, id, params = {} }) {
 export const Go = ({ to, onClick, children, ...props }) => {
     const { store, live, go } = useSite()
     const edit = useContext(EditContext)
-    if (live) return <Link href={pathOf(store, to)} onClick={onClick} {...props}>{children}</Link>
+    // `go` shows the skeleton of the page. A click that opens a new tab does not come here.
+    if (live) return <Link href={pathOf(store, to)} onClick={onClick} onNavigate={(event) => { event.preventDefault(); go(to) }} {...props}>{children}</Link>
     const click = (event) => {
         event.preventDefault()
         onClick?.(event)
@@ -109,6 +111,38 @@ export const CardGrid = ({ products }) => (
         {products.map((product, index) => <Card key={product.id} product={product} color={tiles[index % 4]} />)}
     </div>
 )
+
+// The first and last page, and those around the current one. A 0 is a gap.
+const pageNumbers = (page, count) => Array.from({ length: count }, (_, index) => index + 1)
+    .filter((number) => number === 1 || number === count || Math.abs(number - page) <= 1)
+    .flatMap((number, index, all) => index && number - all[index - 1] > 1 ? [0, number] : [number])
+
+// Splits a list into pages. The page number is in the address, as `param`.
+export const Paged = ({ items, size, label, param = 'page', params, children }) => {
+    const { view, setParams } = useSite()
+    const top = useRef(null)
+    const query = params || view.params
+    const { page, pageCount, items: shown } = paginate(items, parseInt(query[param]) || 1, size)
+    const turn = (number) => {
+        setParams({ ...query, [param]: number > 1 ? String(number) : '' }, true)
+        top.current.scrollIntoView()
+    }
+    const round = `${display.className} ${press} flex size-9 items-center justify-center rounded-full font-semibold sm:size-11 disabled:opacity-40`
+    return (
+        <div ref={top} className="scroll-mt-20">
+            {children(shown)}
+            {pageCount > 1 && (
+                <nav aria-label={label} className="mt-10 flex flex-wrap items-center justify-center gap-1 text-play-ink sm:gap-2">
+                    <button type="button" aria-label="Previous page" disabled={page === 1} onClick={() => turn(page - 1)} className={`${round} bg-white enabled:hover:text-play-violet`}><ArrowLeftIcon size={18} /></button>
+                    {pageNumbers(page, pageCount).map((number, index) => number
+                        ? <button key={index} type="button" aria-label={`Page ${number}`} aria-current={number === page ? 'page' : undefined} onClick={() => turn(number)} className={`${round} ${number === page ? 'bg-play-ink text-white' : 'bg-white hover:text-play-violet'}`}>{number}</button>
+                        : <span key={index} aria-hidden="true" className="px-1">…</span>)}
+                    <button type="button" aria-label="Next page" disabled={page === pageCount} onClick={() => turn(page + 1)} className={`${round} bg-white enabled:hover:text-play-violet`}><ArrowRightIcon size={18} /></button>
+                </nav>
+            )}
+        </div>
+    )
+}
 
 export const Empty = ({ children }) => <div className="mt-10 rounded-[1.75rem] bg-white px-6 py-20 text-center text-play-ink/60">{children}</div>
 
