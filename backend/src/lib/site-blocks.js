@@ -5,7 +5,8 @@
 // `layout` fields belong to the template: only admins change them. Vendors change the rest.
 // `fallback` names the store data shown while the field is empty. `ask` is the question the
 // setup puts to a vendor when neither the template nor the store has a value, and `example`
-// an answer. A block with a `theme` only fits pages with that theme.
+// an answer. `products` fields hold product ids: only vendors fill them in, and a page cannot be
+// published without them. A block with a `theme` only fits pages with that theme.
 import { AppError } from './http.js'
 import { image } from './validate.js'
 
@@ -131,9 +132,13 @@ export const BLOCKS = {
   'play-products': {
     label: 'Products',
     theme: 'playful',
-    hint: 'Shows four products first: on offer, then best rated. A button opens the rest.',
+    hint: 'Shows the products you pick. A button opens all of them.',
     once: true,
-    fields: { label: pill, heading: { ...heading, max: 60, hint: STARS } },
+    fields: {
+      products: { kind: 'products', label: 'Favorite products', max: 8, ask: 'Which products are your favorites?' },
+      label: pill,
+      heading: { ...heading, max: 60, hint: STARS },
+    },
   },
   'play-promo': {
     label: 'Promotion',
@@ -207,6 +212,12 @@ export const BLOCKS = {
 const isObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 
 function parseField(field, value, label) {
+  if (field.kind === 'products') {
+    const ids = value ?? []
+    if (!Array.isArray(ids) || !ids.every((id) => /^[\w-]{1,60}$/.test(id))) throw new AppError(400, `${label} is invalid`)
+    if (ids.length > field.max) throw new AppError(400, `${label}: choose up to ${field.max}`)
+    return [...new Set(ids)]
+  }
   if (field.kind === 'choice') {
     const choice = value === undefined ? Object.keys(field.options)[0] : String(value)
     if (!Object.hasOwn(field.options, choice)) throw new AppError(400, `${label} is not one of the choices`)
@@ -239,14 +250,15 @@ export function parsePage(value) {
     ids.add(id)
     types.add(type)
     const given = isObject(section.props) ? section.props : {}
-    const props = Object.entries(block.fields).map(([key, field]) => [key, parseField(field, given[key], `${block.label}: ${field.label}`)])
+    // Products belong to one store, so a template has none.
+    const props = Object.entries(block.fields).filter(([, field]) => field.kind !== 'products').map(([key, field]) => [key, parseField(field, given[key], `${block.label}: ${field.label}`)])
     return { id, type, props: Object.fromEntries(props) }
   })
   return { ...(theme ? { theme } : {}), sections }
 }
 
-// What a vendor wrote over the template: { [section id]: { [field]: value } }. Only text and
-// images can be changed. A value equal to the template's is left out, so a newer template can
+// What a vendor wrote over the template: { [section id]: { [field]: value } }. Only text, images
+// and products can be changed. A value equal to the template's is left out, so a newer template can
 // still improve it. Content of sections the page no longer has is kept from `existing`.
 export function parseContent(page, value, existing = {}) {
   if (!isObject(value)) throw new AppError(400, 'The content is invalid')
@@ -262,7 +274,7 @@ export function parseContent(page, value, existing = {}) {
       const field = Object.hasOwn(block.fields, key) ? block.fields[key] : null
       if (!field || field.layout) throw new AppError(400, `${block.label} has no text or image called ${key.slice(0, 40)}`)
       const parsed = parseField(field, given, `${block.label}: ${field.label}`)
-      if (parsed !== (section.props[key] ?? '')) changed[key] = parsed
+      if (Array.isArray(parsed) ? parsed.length : parsed !== (section.props[key] ?? '')) changed[key] = parsed
     }
     if (Object.keys(changed).length) content[id] = changed
   }
@@ -273,6 +285,10 @@ export const mergePage = (page, content) => ({
   ...page,
   sections: page.sections.map((section) => ({ ...section, props: { ...section.props, ...content[section.id] } })),
 })
+
+// The product ids of each field that has to be filled in before publishing.
+export const productPicks = (page) => page.sections.flatMap(({ type, props }) =>
+  Object.entries(BLOCKS[type]?.fields ?? {}).filter(([, field]) => field.kind === 'products').map(([key]) => props[key] ?? []))
 
 // Every uploaded image in a page or its content.
 export function imagesIn(value) {

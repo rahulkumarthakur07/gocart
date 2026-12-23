@@ -7,6 +7,7 @@ import IconButton from "@/components/dashboard/IconButton"
 import { thumbUrl } from "@/lib/images"
 import { openQuestions, storeCategories } from "@/lib/site"
 import DeviceToggle from "./DeviceToggle"
+import ProductPicker from "./ProductPicker"
 import NewTabButton from "./NewTabButton"
 import SiteFrame from "./SiteFrame"
 import SiteSetup from "./SiteSetup"
@@ -39,11 +40,13 @@ export const ImageInput = ({ name, label, value, aspect, onChange, addImage }) =
 
 const example = (field) => field.fallback || (field.example && `For example: ${field.example}`)
 
-const Field = ({ name, field, value, categories, onChange, onReset, addImage, asking }) => (
+const Field = ({ name, field, value, categories, store, onChange, onReset, addImage, asking }) => (
     <div>
         {asking && field.ask && <p className="mb-2 font-medium text-slate-800">{field.ask}</p>}
         {field.kind === 'image' ? (
             <ImageInput name={name} label={field.label} value={value} aspect={field.aspect} onChange={onChange} addImage={addImage} />
+        ) : field.kind === 'products' ? (
+            <ProductPicker label={field.label} store={store} value={value} max={field.max} onChange={onChange} />
         ) : (
             <label className="block">{field.label}
                 {field.kind === 'choice' ? (
@@ -121,8 +124,9 @@ const SiteEditor = ({ title, blocks, page, store, addImage, onField, onSections,
             field={blocks[type].fields[key]}
             value={props[key]}
             categories={categories}
+            store={store}
             onChange={(value) => onField(id, key, value)}
-            onReset={!asking && isChanged?.(id, key) ? () => onReset(id, key) : null}
+            onReset={!asking && blocks[type].fields[key].kind !== 'products' && isChanged?.(id, key) ? () => onReset(id, key) : null}
             addImage={addImage}
             asking={asking}
         />
@@ -171,7 +175,7 @@ const SiteEditor = ({ title, blocks, page, store, addImage, onField, onSections,
                                 <h2 className="mt-3 text-base font-medium text-slate-800">{block.label}</h2>
                                 {block.hint && <p className="mt-1 text-slate-400">{block.hint}</p>}
                             </div>
-                            {fields(section, Object.keys(block.fields).filter((key) => onSections || !block.fields[key].layout))}
+                            {fields(section, Object.keys(block.fields).filter((key) => onSections ? block.fields[key].kind !== 'products' : !block.fields[key].layout))}
                         </div>
                     ) : (
                         <>

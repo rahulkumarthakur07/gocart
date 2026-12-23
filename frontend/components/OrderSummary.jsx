@@ -10,7 +10,8 @@ import { clearCart } from '@/lib/features/cart/cartSlice';
 import { fetchProducts } from '@/lib/features/product/productSlice';
 import { formatMoney } from '@/lib/money';
 
-const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh }) => {
+// cartPath is where a shopper comes back to after signing in. A themed store has its own look.
+const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/cart', className = 'lg:max-w-[340px] bg-slate-50/30 border border-slate-200 rounded-xl', buttonClass = 'bg-slate-700 py-2.5 rounded hover:bg-slate-900' }) => {
 
     const router = useRouter();
     const dispatch = useDispatch();
@@ -35,12 +36,12 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh }) => {
     }
 
     const openAddressModal = () => {
-        if (!getToken()) return router.push('/login?next=/cart');
+        if (!getToken()) return router.push(`/login?next=${cartPath}`);
         setShowAddressModal(true);
     }
 
     const handlePlaceOrder = async () => {
-        if (!getToken()) return router.push('/login?next=/cart');
+        if (!getToken()) return router.push(`/login?next=${cartPath}`);
         if (!selectedAddress) return toast.error('Select a delivery address');
         if (!quote.canCheckout) return toast.error('Some items are not available. Update your cart first.');
 
@@ -62,7 +63,7 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh }) => {
             router.push('/orders');
         } catch (error) {
             toast.error(error.message, { id: pending });
-            if (error.status === 401) router.push('/login?next=/cart');
+            if (error.status === 401) router.push(`/login?next=${cartPath}`);
             // Stock or a price changed: show the shopper the current cart.
             else refresh().catch(() => {});
             setPlacing(false);
@@ -70,7 +71,7 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh }) => {
     }
 
     return (
-        <div className='w-full max-w-lg lg:max-w-[340px] bg-slate-50/30 border border-slate-200 text-slate-500 text-sm rounded-xl p-7'>
+        <div className={`w-full max-w-lg text-slate-500 text-sm p-7 ${className}`}>
             <h2 className='text-xl font-medium text-slate-600'>Payment Summary</h2>
             <p className='text-slate-400 text-xs my-4'>Payment Method</p>
             <div className='flex gap-2 items-center'>
@@ -153,7 +154,7 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh }) => {
             </div>
             {mixed && <p className='pb-3 text-xs text-slate-400'>These stores use different currencies, so each one has its own total.</p>}
             {quote.storeCount > 1 && <p className='pb-3 text-xs text-slate-400'>Ships as {quote.storeCount} orders, one from each store.</p>}
-            <button disabled={placing} onClick={handlePlaceOrder} className='w-full bg-slate-700 text-white py-2.5 rounded hover:bg-slate-900 active:scale-95 transition-all disabled:opacity-60'>Place Order</button>
+            <button disabled={placing} onClick={handlePlaceOrder} className={`w-full text-white active:scale-95 transition-all disabled:opacity-60 ${buttonClass}`}>Place Order</button>
 
             {showAddressModal && <AddressModal setShowAddressModal={setShowAddressModal} onAdded={setSelectedAddress} />}
 

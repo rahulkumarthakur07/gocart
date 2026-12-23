@@ -1459,10 +1459,20 @@ test('the Playful template: its own sections, links, and newsletter sign-ups', a
 
   assert.equal((await site('PUT', '/template', { templateId: 'playful' }, tech)).status, 403, 'Starter')
   assert.equal((await site('PUT', '/template', { templateId: 'playful' })).status, 200)
-  await site('PUT', '/draft', { templateId: 'playful', content: { 'play-hero': { heading: 'Light *up*' } } })
+  // Publishing needs favorites, and they must be this store's own.
+  const products = async (slug) => (await call('GET', `/api/stores/${slug}`)).data.products.map((product) => product.id)
+  const [own, others] = [await products('happyshop'), await products('techbazaar')]
+  const pick = (ids) => site('PUT', '/draft', { templateId: 'playful', content: { 'play-hero': { heading: 'Light *up*' }, 'play-products': { products: ids } } })
+  for (const bad of ['x', [{ a: 1 }], ['../x'], Array.from({ length: 9 }, (_, n) => `p${n}`)]) assert.equal((await pick(bad)).status, 400, JSON.stringify(bad))
+  assert.deepEqual((await pick([])).data.draft.content, { 'play-hero': { heading: 'Light *up*' } })
+  assert.equal((await site('POST', '/publish')).status, 400, 'none')
+  await pick([others[0]])
+  assert.equal((await site('POST', '/publish')).status, 400, 'of another store')
+  assert.deepEqual((await pick([own[1], own[0], own[1]])).data.draft.content['play-products'].products, [own[1], own[0]])
   assert.equal((await site('POST', '/publish')).status, 200)
   const page = await publicPage()
   assert.deepEqual([page.theme, page.sections.find((s) => s.type === 'play-hero').props.heading], ['playful', 'Light *up*'])
+  assert.deepEqual(page.sections.find((s) => s.type === 'play-products').props.products, [own[1], own[0]])
 
   const subscribe = (email, slug = 'happyshop') => call('POST', `/api/stores/${slug}/subscribe`, { body: { email } })
   assert.equal((await subscribe('nope')).status, 400)

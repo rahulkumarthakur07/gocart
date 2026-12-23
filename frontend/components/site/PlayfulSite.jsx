@@ -1,41 +1,22 @@
 'use client'
-import { createContext, useContext, useEffect, useState } from "react"
-import { Fredoka, Plus_Jakarta_Sans } from "next/font/google"
+import { useContext, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowRightIcon, CheckIcon, HeartIcon, ImagePlusIcon, PlusIcon, SearchIcon, ShoppingBagIcon, StarIcon, XIcon } from "lucide-react"
-import { useDispatch, useSelector } from "react-redux"
+import { useRouter, useSearchParams } from "next/navigation"
+import { ArrowRightIcon, ImagePlusIcon, MenuIcon, PlusIcon, SearchIcon, ShoppingBagIcon, XIcon } from "lucide-react"
+import { useSelector } from "react-redux"
 import { api } from "@/lib/api"
-import { addToCart } from "@/lib/features/cart/cartSlice"
-import { imageUrl, thumbUrl } from "@/lib/images"
-import { formatMoney, offerLabel } from "@/lib/money"
-import { storeCategories, storeValue, topProducts } from "@/lib/site"
+import { imageUrl } from "@/lib/images"
+import { formatMoney } from "@/lib/money"
+import { pickedProducts, searchProducts, storeCategories, storeValue, topProducts } from "@/lib/site"
+import { CartPage, OffersPage, ProductPage, ProductsPage, ReviewsPage } from "./PlayfulPages"
 import { EditContext, Text, useSelect } from "./parts"
+import { Arrow, CardGrid, Empty, Face, Go, Product, Review, Site, Stars, body, colored, darkButton, display, h2, pastel, pathOf, press, storeReviews, tab, tiles, title, useSite, violet, wrap } from "./playful-shared"
 
-// The Playful theme: pastel blocks, round shapes and stickers. Every field that is empty shows
-// what the store has (storeValue in lib/site.js). What neither has is left out, except in the
-// editor. Ratings, reviews and counts always come from the store.
-
-// Not preloaded: most store pages do not use them.
-const display = Fredoka({ subsets: ["latin"], weight: ["500", "600", "700"], preload: false })
-const body = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], preload: false })
-
-const Site = createContext(null)
-const useSite = () => useContext(Site)
-
-const wrap = "mx-auto w-full max-w-[1384px] px-4 sm:px-8"
-const title = `${display.className} font-bold tracking-tight text-play-ink`
-const h2 = `${title} text-4xl leading-none sm:text-5xl lg:text-6xl`
-const pastel = ['bg-play-peach', 'bg-play-yellow', 'bg-play-mint', 'bg-play-lilac', 'bg-play-pink', 'bg-play-mist']
-const tiles = ['bg-play-peach', 'bg-play-mint', 'bg-play-pink', 'bg-play-mist']
-const press = "transition active:scale-95"
-const darkButton = `${display.className} ${press} inline-flex items-center gap-4 rounded-full bg-play-ink py-1.5 pl-6 pr-1.5 text-base font-semibold text-white hover:bg-play-ink/90`
-
-// *stars* color a part of a heading.
-const colored = (className) => (value) => value.split(/\*([^*]+)\*/).map((part, index) => index % 2 ? <span key={index} className={className}>{part}</span> : part)
-const violet = colored('text-play-violet')
-
-const Arrow = () => <span className="flex size-11 items-center justify-center rounded-full bg-play-yellow text-play-ink"><ArrowRightIcon size={18} /></span>
+// The Playful theme: pastel blocks, round shapes and stickers. This is the home page, with the
+// menu and footer around every page; PlayfulPages.jsx has the others. Every field that is empty
+// shows what the store has (storeValue in lib/site.js). What neither has is left out, except in
+// the editor. Ratings, reviews and counts always come from the store.
 
 // The value of a field, or what the store has for it.
 const useField = (section, key) => section.props[key] || storeValue(useSite().store, section.type, key)
@@ -61,18 +42,6 @@ const Art = ({ section, name, src, size = 800, className = '', priority }) => {
     return <Image src={shown} alt="" width={size} height={size} priority={priority} onClick={select || undefined} className={`h-full w-full ${chosen ? 'object-cover' : 'object-contain p-[16%]'} ${select ? 'cursor-pointer' : ''} ${className}`} />
 }
 
-const Product = ({ src, size = 400, className = '' }) => src ? <Image src={thumbUrl(src)} alt="" width={size} height={size} className={`object-contain ${className}`} /> : null
-
-const Face = ({ user, className = 'size-10' }) => user.image
-    ? <Image src={thumbUrl(user.image)} alt="" width={64} height={64} className={`shrink-0 rounded-full object-cover ${className}`} />
-    : <span className={`${display.className} inline-flex shrink-0 items-center justify-center rounded-full bg-white font-semibold text-play-ink ${className}`}>{user.name.slice(0, 1).toUpperCase()}</span>
-
-const Stars = ({ value = 5, size = 14, on = 'fill-amber-400', off = 'fill-play-ink/15' }) => (
-    <span className="flex gap-1" role="img" aria-label={`${value} out of 5`}>
-        {[1, 2, 3, 4, 5].map((star) => <StarIcon key={star} size={size} className={`text-transparent ${star <= Math.round(value) ? on : off}`} />)}
-    </span>
-)
-
 const Note = ({ children }) => useContext(EditContext) && <p className={`${wrap} py-6 text-sm italic text-play-ink/50`}>{children}</p>
 
 const Bar = ({ section }) => {
@@ -88,40 +57,67 @@ const Bar = ({ section }) => {
     )
 }
 
+const menu = [['home', 'Home'], ['products', 'Products'], ['offers', 'Offers'], ['reviews', 'Reviews']]
+
+// Shows what matches while typing. Enter opens all results on the products page.
+const Search = ({ onClose }) => {
+    const { store, live, go } = useSite()
+    const router = useRouter()
+    const [query, setQuery] = useState('')
+    const results = query.trim() ? searchProducts(topProducts(store.products), query) : []
+    const all = { name: 'products', params: { q: query.trim() } }
+
+    const submit = (event) => {
+        event.preventDefault()
+        if (live) router.push(pathOf(store, all))
+        else go(all)
+        onClose()
+    }
+
+    return (
+        <form role="search" onSubmit={submit} onKeyDown={(e) => e.key === 'Escape' && onClose()} className="relative min-w-0 flex-1 lg:max-w-xl">
+            <input autoFocus type="search" aria-label="Search this store" placeholder="Search products" value={query} onChange={(e) => setQuery(e.target.value)} className="w-full rounded-full bg-play-cream px-5 py-2.5 text-sm text-play-ink outline-none focus:ring-2 focus:ring-play-violet" />
+            {query.trim() && (
+                <div className="absolute left-1/2 top-full mt-5 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-3xl bg-white p-2 shadow-xl shadow-play-ink/15 sm:w-full">
+                    {results.slice(0, 5).map((product, index) => (
+                        <Go key={product.id} to={{ name: 'product', id: product.id }} onClick={onClose} className="flex items-center gap-4 rounded-2xl p-2 hover:bg-play-cream">
+                            <span className={`flex size-12 shrink-0 items-center justify-center rounded-xl ${tiles[index % 4]}`}><Product src={product.images[0]} className="size-9" /></span>
+                            <span className="min-w-0 flex-1"><span className={`${display.className} block truncate font-semibold text-play-ink`}>{product.name}</span><span className="block text-xs text-play-ink/50">{product.category}</span></span>
+                            <span className={`${display.className} pr-2 font-semibold text-play-ink`}>{formatMoney(product.price, product.currency)}</span>
+                        </Go>
+                    ))}
+                    {results.length ? <button className={`${display.className} w-full rounded-2xl p-3 text-sm font-semibold text-play-violet hover:bg-play-cream`}>See {results.length === 1 ? 'the result' : `all ${results.length} results`}</button>
+                        : <p className="p-4 text-center text-sm text-play-ink/60">Nothing found for “{query.trim()}”</p>}
+                </div>
+            )}
+        </form>
+    )
+}
+
 const Nav = () => {
-    const { store, page, live, filter, show, target } = useSite()
+    const { store, page, live, view } = useSite()
     const cartCount = useSelector((state) => state.cart.total)
-    const [searching, setSearching] = useState(false)
-    const Name = page.sections.some(({ type }) => type === 'play-hero') ? 'span' : 'h1'
-    const reviews = store.rating.count > 0 && target('play-reviews')
-    const round = `${press} flex size-11 shrink-0 items-center justify-center rounded-full bg-play-cream text-play-ink hover:bg-play-yellow`
+    const [open, setOpen] = useState(null)
+    const Name = view.name !== 'home' || page.sections.some(({ type }) => type === 'play-hero') ? 'span' : 'h1'
+    const round = `${press} flex size-10 shrink-0 items-center justify-center rounded-full bg-play-cream text-play-ink hover:bg-play-yellow sm:size-11`
+    const links = menu.map(([name, label]) => <Go key={name} to={{ name }} onClick={() => setOpen(null)} aria-current={view.name === name ? 'page' : undefined} className={view.name === name ? 'text-play-violet' : 'hover:text-play-violet'}>{label}</Go>)
     return (
         <div className={`${wrap} sticky top-0 z-30 py-4`}>
-            <div className="flex items-center justify-between gap-3 rounded-full bg-white py-2 pl-3 pr-2 shadow-lg shadow-play-ink/5 sm:pl-6">
-                <a href="#top" className="flex min-w-0 items-center gap-3">
+            <div className="relative flex items-center justify-between gap-3 rounded-full bg-white py-2 pl-3 pr-2 shadow-lg shadow-play-ink/5 sm:pl-6">
+                <Go to={{ name: 'home' }} className={`flex min-w-0 items-center gap-3 ${open === 'search' ? 'max-sm:hidden' : ''}`}>
                     <Face user={{ image: store.logo, name: store.name }} className="size-10 bg-play-yellow" />
                     <Name className={`${title} truncate text-xl sm:text-2xl`}>{store.name}</Name>
-                </a>
-                {searching ? (
-                    <input autoFocus type="search" aria-label="Search this store" placeholder="Search this store" value={filter.query} onChange={(e) => show({ query: e.target.value })} className="min-w-0 flex-1 rounded-full bg-play-cream px-5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-play-violet lg:max-w-xl" />
-                ) : (
-                    <nav className={`${display.className} hidden gap-8 font-medium text-play-ink lg:flex`}>
-                        {storeCategories(store).slice(0, 5).map(({ name }) => <a key={name} href={target('play-products')} onClick={() => show({ category: name })} className="hover:text-play-violet">{name}</a>)}
-                        {reviews && <a href={reviews} className="hover:text-play-violet">Reviews</a>}
-                    </nav>
-                )}
+                </Go>
+                {open === 'search' ? <Search onClose={() => setOpen(null)} /> : <nav className={`${display.className} hidden gap-9 font-medium text-play-ink lg:flex`}>{links}</nav>}
                 <div className="flex shrink-0 items-center gap-2">
-                    {target('play-products') && (
-                        <>
-                            <button type="button" aria-label={searching ? 'Close search' : 'Search'} onClick={() => { setSearching(!searching); if (searching) show({}) }} className={round}>{searching ? <XIcon size={18} /> : <SearchIcon size={18} />}</button>
-                            <a href={target('play-products')} aria-label="My favorites" onClick={() => show({ liked: true })} className={`${round} max-sm:hidden`}><HeartIcon size={18} /></a>
-                        </>
-                    )}
-                    <Link href="/cart" className={`${display.className} ${press} flex items-center gap-2.5 rounded-full bg-play-ink py-1.5 pl-4 pr-1.5 font-medium text-white`}>
+                    <button type="button" aria-label={open === 'search' ? 'Close search' : 'Search'} onClick={() => setOpen(open === 'search' ? null : 'search')} className={round}>{open === 'search' ? <XIcon size={18} /> : <SearchIcon size={18} />}</button>
+                    <Go to={{ name: 'cart' }} className={`${display.className} ${press} flex items-center gap-2.5 rounded-full bg-play-ink py-1 pl-3 pr-1 font-medium text-white sm:py-1.5 sm:pl-4 sm:pr-1.5`}>
                         <ShoppingBagIcon size={16} /> <span className="max-sm:sr-only">Cart</span>
                         <span className="flex size-8 items-center justify-center rounded-full bg-play-yellow text-sm font-semibold text-play-ink">{live ? cartCount : 0}</span>
-                    </Link>
+                    </Go>
+                    <button type="button" aria-label="Menu" aria-expanded={open === 'menu'} onClick={() => setOpen(open === 'menu' ? null : 'menu')} className={`${round} lg:hidden`}>{open === 'menu' ? <XIcon size={18} /> : <MenuIcon size={18} />}</button>
                 </div>
+                {open === 'menu' && <nav className={`${display.className} absolute inset-x-0 top-full mt-2 flex flex-col gap-1 rounded-3xl bg-white p-3 text-lg font-medium text-play-ink shadow-xl shadow-play-ink/15 lg:hidden [&_a]:rounded-2xl [&_a]:px-4 [&_a]:py-3`}>{links}</nav>}
             </div>
         </div>
     )
@@ -145,7 +141,7 @@ const Hero = ({ section }) => {
                     <Field as="h1" section={section} name="heading" fallback={store.name} render={violet} className={`${title} text-5xl leading-[1.02] sm:text-7xl xl:text-[5.25rem]`} />
                     <Field section={section} name="text" placeholder="Text" className="mt-6 line-clamp-4 max-w-lg whitespace-pre-line text-lg leading-relaxed text-play-ink/75" />
                     <div className="mt-8 flex flex-wrap gap-3">
-                        {(button || edit) && target('play-products') && <a href={target('play-products')} onClick={selectButton || undefined} className={darkButton}>{button || 'Button'} <Arrow /></a>}
+                        {(button || edit) && <Go to={{ name: 'products' }} onClick={selectButton || undefined} className={darkButton}>{button || 'Button'} <Arrow /></Go>}
                         {(button2 || edit) && target('play-categories') && <a href={target('play-categories')} onClick={selectButton2 || undefined} className={`${display.className} ${press} inline-flex min-h-14 items-center rounded-full border-[1.5px] border-play-ink bg-white px-7 font-semibold text-play-ink hover:bg-play-cream`}>{button2 || 'Second button'}</a>}
                     </div>
                     {(proof || edit) && (
@@ -165,14 +161,14 @@ const Hero = ({ section }) => {
                     <Sticker section={section} name="sticker2" className="left-[2%] top-[6%] size-24 rotate-6 bg-play-mint text-xs sm:size-28 sm:text-sm" />
                     <Sticker section={section} name="sticker" className="right-[3%] top-[1%] size-28 -rotate-6 bg-play-pink text-xs sm:size-32 sm:text-base" />
                     {product && (
-                        <Link href={`/product/${product.id}`} className={`${press} absolute bottom-[8%] right-[3%] z-10 flex max-w-[62%] rotate-3 items-center gap-3 rounded-3xl bg-white p-3 shadow-xl shadow-play-ink/10 hover:rotate-0`}>
+                        <Go to={{ name: 'product', id: product.id }} className={`${press} absolute bottom-[8%] right-[3%] z-10 flex max-w-[62%] rotate-3 items-center gap-3 rounded-3xl bg-white p-3 shadow-xl shadow-play-ink/10 hover:rotate-0`}>
                             <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-play-peach sm:size-16"><Product src={product.images[0]} className="size-11 sm:size-13" /></span>
                             <span className="min-w-0">
                                 <span className={`${display.className} block truncate font-semibold text-play-ink`}>{product.name}</span>
                                 <span className="block truncate text-sm text-play-ink/60">{product.category} • {formatMoney(product.price, product.currency)}</span>
                             </span>
                             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-play-ink text-white max-sm:hidden"><ArrowRightIcon size={16} /></span>
-                        </Link>
+                        </Go>
                     )}
                 </div>
             </div>
@@ -181,68 +177,34 @@ const Hero = ({ section }) => {
 }
 
 const Categories = () => {
-    const { store, filter, show, target } = useSite()
+    const { store } = useSite()
     const categories = storeCategories(store).slice(0, 6)
     if (!categories.length) return <Note>Your categories show here once you have products.</Note>
     return (
         <div className={`${wrap} grid grid-cols-3 gap-x-4 gap-y-8 pb-24 sm:flex sm:flex-wrap sm:justify-around`}>
             {categories.map(({ name, count, image }, index) => (
-                <a key={name} href={target('play-products')} onClick={() => show({ category: name })} className="group/circle text-center">
-                    <span className={`mx-auto flex aspect-square w-full max-w-44 items-center justify-center rounded-full border-[1.5px] transition group-hover/circle:border-play-ink sm:w-44 ${filter.category === name ? 'border-play-ink' : 'border-transparent'} ${pastel[index]}`}>
+                <Go key={name} to={{ name: 'products', params: { category: name } }} className="group/circle text-center">
+                    <span className={`mx-auto flex aspect-square w-full max-w-44 items-center justify-center rounded-full border-[1.5px] transition group-hover/circle:border-play-ink sm:w-44 border-transparent ${pastel[index]}`}>
                         <Product src={image} className="size-[58%] transition duration-300 group-hover/circle:scale-110" />
                     </span>
                     <span className={`${display.className} mt-4 block text-lg font-semibold text-play-ink`}>{name}</span>
                     <span className="mt-1 block text-sm text-play-ink/50">{count} {count === 1 ? 'item' : 'items'}</span>
-                </a>
+                </Go>
             ))}
         </div>
     )
 }
 
-const Card = ({ product, color }) => {
-    const { live, liked, toggleLiked } = useSite()
-    const dispatch = useDispatch()
-    const inCart = useSelector((state) => state.cart.cartItems[product.id]) || 0
-    const { rating, offer, currency } = product
-    const average = rating.length && Math.round((rating.reduce((sum, item) => sum + item.rating, 0) / rating.length) * 10) / 10
-    const badge = !product.inStock ? 'Sold out' : offer ? offerLabel(offer, currency) : average >= 4.5 ? 'Top rated' : null
-    const isLiked = liked.includes(product.id)
-    const small = `${display.className} ${press} inline-flex shrink-0 items-center gap-2 rounded-full bg-play-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-play-violet`
-    return (
-        <div className="relative rounded-[1.75rem] bg-white p-3">
-            <Link href={`/product/${product.id}`} className="group/card block">
-                <span className={`relative flex aspect-[1.05] items-center justify-center overflow-hidden rounded-3xl ${color}`}>
-                    <Product src={product.images[0]} className={`h-[62%] w-[70%] transition duration-300 group-hover/card:scale-110 ${product.inStock ? '' : 'opacity-50'}`} />
-                    {average > 0 && <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-play-ink"><StarIcon size={12} className="fill-amber-400 text-transparent" /> {average.toFixed(1)}</span>}
-                    {badge && <span className={`${display.className} absolute bottom-3 left-3 rounded-full bg-play-ink px-3.5 py-1.5 text-xs font-semibold text-white`}>{badge}</span>}
-                </span>
-                <span className={`${display.className} mt-4 block truncate px-2 text-lg font-semibold text-play-ink`}>{product.name}</span>
-                <span className="mt-1 block truncate px-2 text-sm text-play-ink/50">{[product.category, product.sizes.length > 0 && product.sizes.join(', ')].filter(Boolean).join(' • ')}</span>
-            </Link>
-            <button type="button" aria-label={`${isLiked ? 'Remove from' : 'Add to'} favorites: ${product.name}`} aria-pressed={isLiked} onClick={() => toggleLiked(product.id)} className={`${press} absolute right-6 top-6 flex size-9 items-center justify-center rounded-full bg-white text-play-ink`}><HeartIcon size={16} className={isLiked ? 'fill-play-violet text-play-violet' : ''} /></button>
-            <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-1 pt-3">
-                <p className={`${title} text-2xl`}>{formatMoney(product.price, currency)} {offer && <span className="text-sm font-medium text-play-ink/40 line-through">{formatMoney(product.basePrice, currency)}</span>}</p>
-                {/* Colors and sizes are chosen on the product page. */}
-                {product.variants.length > 0 || !product.inStock ? <Link href={`/product/${product.id}`} className={small}>{product.inStock ? 'Choose' : 'View'}</Link>
-                    : <button type="button" aria-label={`Add ${product.name} to cart`} disabled={inCart >= product.quantity} onClick={() => live && dispatch(addToCart({ key: product.id }))} className={`${small} disabled:opacity-50`}>{live && inCart > 0 ? <><CheckIcon size={14} /> {inCart} in cart</> : <><PlusIcon size={14} /> Add</>}</button>}
-            </div>
-        </div>
-    )
-}
-
-const Products = ({ section }) => {
-    const { store, filter, show, liked } = useSite()
-    const query = filter.query.trim().toLowerCase()
-    const filtered = Boolean(filter.category || query || filter.liked)
-    const matches = topProducts(store.products).filter((product) =>
-        (!filter.category || product.category === filter.category) &&
-        (!filter.liked || liked.includes(product.id)) &&
-        (!query || `${product.name} ${product.category} ${product.description}`.toLowerCase().includes(query)))
-    const shown = filtered || filter.all ? matches : matches.slice(0, 4)
-    // The one that is chosen is always among the tabs.
-    const names = storeCategories(store).map(({ name }) => name)
-    const tabs = [...new Set([...names.slice(0, 3), ...(filter.category ? [filter.category] : [])])]
-    const tab = `${display.className} ${press} rounded-full px-5 py-2.5 text-sm font-semibold`
+const Favorites = ({ section }) => {
+    const { store } = useSite()
+    const edit = useContext(EditContext)
+    const select = useSelect(section, 'products')
+    const [category, setCategory] = useState(null)
+    // The products the vendor picked. Pages from before that was asked show the best ones.
+    const picked = pickedProducts(store, section.props.products)
+    const products = picked.length ? picked : topProducts(store.products).slice(0, 4)
+    const names = [...new Set(products.map((product) => product.category))]
+    const shown = products.filter((product) => !names.includes(category) || product.category === category)
     return (
         <div className={`${wrap} pb-20`}>
             <div className="flex flex-wrap items-end justify-between gap-6">
@@ -250,35 +212,21 @@ const Products = ({ section }) => {
                     <Pill section={section} className="mb-4 bg-play-lilac" />
                     <Field as="h2" section={section} name="heading" placeholder="Heading" render={violet} className={h2} />
                 </div>
-                {tabs.length > 1 && (
+                {names.length > 1 && (
                     <div className="flex flex-wrap rounded-3xl bg-white p-1.5">
-                        {[null, ...tabs].map((name) => {
-                            const on = name ? filter.category === name : !filtered
-                            return <button key={name} type="button" aria-pressed={on} onClick={() => show(name ? { category: name } : {})} className={`${tab} ${on ? 'bg-play-ink text-white' : 'text-play-ink hover:text-play-violet'}`}>{name ?? 'All'}</button>
-                        })}
+                        {[null, ...names.slice(0, 4)].map((name) => <button key={name} type="button" aria-pressed={category === name} onClick={() => setCategory(name)} className={`${tab} ${category === name ? 'bg-play-ink text-white' : 'text-play-ink hover:text-play-violet'}`}>{name ?? 'All'}</button>)}
                     </div>
                 )}
             </div>
-            {shown.length ? (
-                <div className="mt-10 grid gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4">
-                    {shown.map((product, index) => <Card key={product.id} product={product} color={tiles[index % 4]} />)}
-                </div>
-            ) : (
-                <p className="mt-10 rounded-[1.75rem] bg-white px-6 py-20 text-center text-play-ink/60">
-                    {!store.products.length ? 'This store has no products yet' : filter.liked ? 'You have no favorites yet. Tap a heart to keep a product here.' : 'No products match'}
-                </p>
-            )}
-            {!filtered && !filter.all && matches.length > 4 && (
-                <div className="mt-10 text-center">
-                    <button type="button" onClick={() => show({ all: true })} className={darkButton}>See all {matches.length} products <Arrow /></button>
-                </div>
-            )}
+            {edit && !picked.length && store.products.length > 0 && <button type="button" onClick={select} className="mt-6 rounded-full bg-play-yellow px-5 py-2.5 text-sm font-semibold text-play-ink">Pick your favorite products. These are only examples.</button>}
+            {shown.length ? <CardGrid products={shown} /> : <Empty>This store has no products yet</Empty>}
+            {store.products.length > shown.length && <div className="mt-10 text-center"><Go to={{ name: 'products' }} className={darkButton}>See all {store.products.length} products <Arrow /></Go></div>}
         </div>
     )
 }
 
 const Promo = ({ section }) => {
-    const { store, target } = useSite()
+    const { store } = useSite()
     const edit = useContext(EditContext)
     const selectButton = useSelect(section, 'button')
     const heading = useField(section, 'heading')
@@ -295,10 +243,10 @@ const Promo = ({ section }) => {
                     <Field as="h2" section={section} name="heading" placeholder="What do you want to promote?" render={colored('text-white')} className={h2} />
                     <Field section={section} name="text" placeholder="Text" className="mt-5 max-w-md whitespace-pre-line text-lg text-play-ink/75" />
                     {(section.props.button || edit) && (
-                        <Link href={about ? `/product/${about}` : target('play-products') || '#top'} onClick={selectButton || undefined} className={`${display.className} ${press} mt-9 inline-flex min-h-14 items-center gap-4 rounded-full bg-white py-1.5 pl-6 pr-3 font-semibold text-play-ink hover:bg-play-cream`}>
+                        <Go to={about ? { name: 'product', id: about } : { name: store.offers.length ? 'offers' : 'products' }} onClick={selectButton || undefined} className={`${display.className} ${press} mt-9 inline-flex min-h-14 items-center gap-4 rounded-full bg-white py-1.5 pl-6 pr-3 font-semibold text-play-ink hover:bg-play-cream`}>
                             {section.props.button || 'Button'} <PlusIcon size={16} />
                             <span className="flex -space-x-2">{products.slice(0, 2).map((product, index) => <span key={product.id} className={`flex size-11 items-center justify-center rounded-full border-2 border-white ${['bg-play-mint', 'bg-play-peach'][index]}`}><Product src={product.images[0]} className="size-7" /></span>)}</span>
-                        </Link>
+                        </Go>
                     )}
                 </div>
                 <div className="relative min-h-80">
@@ -315,8 +263,7 @@ const Promo = ({ section }) => {
 }
 
 const Collections = ({ section }) => {
-    const { store, show, target } = useSite()
-    const edit = useContext(EditContext)
+    const { store } = useSite()
     const categories = storeCategories(store)
     const shown = [1, 2].flatMap((number) => {
         const name = section.props[`category${number}`] || categories[number - 1]?.name
@@ -333,7 +280,7 @@ const Collections = ({ section }) => {
                         <p className={`${display.className} rounded-full bg-white px-4 py-2 text-sm font-semibold text-play-ink`}>{count} {count === 1 ? 'product' : 'products'}</p>
                         <Field as="h2" section={section} name={`heading${number}`} fallback={name} render={violet} className={`${title} mt-9 text-4xl leading-none sm:text-5xl xl:text-6xl`} />
                         <Field section={section} name={`text${number}`} placeholder="Text" className="mt-5 leading-relaxed text-play-ink/75" />
-                        <a href={target('play-products')} onClick={() => !edit && show({ category: name })} className={`${darkButton} mt-auto`}>Shop now <Arrow /></a>
+                        <Go to={{ name: 'products', params: { category: name } }} className={`${darkButton} mt-auto`}>Shop now <Arrow /></Go>
                     </div>
                 </div>
             ))}
@@ -360,10 +307,7 @@ const Perks = ({ section }) => {
 
 const Reviews = ({ section }) => {
     const { store } = useSite()
-    const reviews = store.products.flatMap((product) => product.rating.map((review) => ({ ...review, product })))
-        .filter(({ review }) => review.trim())
-        .sort((a, b) => b.rating - a.rating || new Date(b.createdAt) - new Date(a.createdAt))
-        .slice(0, 3)
+    const reviews = storeReviews(store).filter(({ review }) => review.review.trim()).slice(0, 3)
     if (!reviews.length) return <Note>Reviews show here once customers write them.</Note>
     return (
         <div className="bg-white py-20">
@@ -379,23 +323,9 @@ const Reviews = ({ section }) => {
                     </div>
                 </div>
                 <div className={`mt-10 grid gap-4 ${reviews.length > 1 ? 'md:grid-cols-2' : ''} ${reviews.length > 2 ? 'lg:grid-cols-3' : ''}`}>
-                    {reviews.map(({ id, rating, review, user, createdAt, product }, index) => (
-                        <figure key={id} className={`flex flex-col rounded-[2rem] p-7 ${['bg-play-yellow', 'bg-play-lilac', 'bg-play-peach'][index]}`}>
-                            <figcaption className="flex items-center gap-4">
-                                <Face user={user} className="size-14" />
-                                <span>
-                                    <span className={`${display.className} block text-lg font-semibold text-play-ink`}>{user.name}</span>
-                                    <span className="block text-sm text-play-ink/60">{new Date(createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</span>
-                                </span>
-                            </figcaption>
-                            <blockquote className="mb-6 mt-5 line-clamp-6 text-lg font-medium leading-relaxed text-play-ink">“{review}”</blockquote>
-                            <div className="mt-auto flex items-center justify-between gap-3">
-                                <Stars value={rating} on="fill-white" />
-                                <Link href={`/product/${product.id}`} className={`${display.className} max-w-[60%] truncate rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-play-ink`}>{product.name}</Link>
-                            </div>
-                        </figure>
-                    ))}
+                    {reviews.map(({ review, product }, index) => <Review key={review.id} review={review} product={product} color={['bg-play-yellow', 'bg-play-lilac', 'bg-play-peach'][index]} />)}
                 </div>
+                {store.rating.count > reviews.length && <div className="mt-10 text-center"><Go to={{ name: 'reviews' }} className={darkButton}>See all reviews <Arrow /></Go></div>}
             </div>
         </div>
     )
@@ -437,10 +367,9 @@ const Column = ({ name, children }) => (
 )
 
 const Footer = ({ section }) => {
-    const { store, show, target } = useSite()
+    const { store } = useSite()
     const edit = useContext(EditContext)
     const image = useField(section, 'image')
-    const reviews = store.rating.count > 0 && target('play-reviews')
     return (
         <div className="overflow-hidden bg-play-ink pt-20 text-white">
             <div className={`${wrap} grid gap-14 lg:grid-cols-[1.2fr_1fr]`}>
@@ -451,8 +380,7 @@ const Footer = ({ section }) => {
                 </div>
                 <div className="grid grid-cols-2 gap-8 text-sm sm:grid-cols-[1fr_1.6fr_1fr]">
                     <Column name="Shop">
-                        {storeCategories(store).slice(0, 5).map(({ name }) => <li key={name}><a href={target('play-products')} onClick={() => !edit && show({ category: name })}>{name}</a></li>)}
-                        <li><Link href="/cart">Cart</Link></li>
+                        {storeCategories(store).slice(0, 5).map(({ name }) => <li key={name}><Go to={{ name: 'products', params: { category: name } }}>{name}</Go></li>)}
                     </Column>
                     <Column name="Contact">
                         <li><a href={`mailto:${store.email}`} className="[overflow-wrap:anywhere]">{store.email}</a></li>
@@ -460,8 +388,8 @@ const Footer = ({ section }) => {
                         <li>{store.address}</li>
                     </Column>
                     <Column name="Store">
-                        <li><a href="#top">Home</a></li>
-                        {reviews && <li><a href={reviews}>Reviews</a></li>}
+                        {menu.map(([name, label]) => <li key={name}><Go to={{ name }}>{label}</Go></li>)}
+                        <li><Go to={{ name: 'cart' }}>Cart</Go></li>
                         <li><Link href="/orders">My orders</Link></li>
                     </Column>
                 </div>
@@ -476,52 +404,53 @@ const Footer = ({ section }) => {
 }
 
 const blocks = {
-    'play-bar': Bar, 'play-nav': Nav, 'play-hero': Hero, 'play-categories': Categories, 'play-products': Products, 'play-promo': Promo,
+    'play-bar': Bar, 'play-nav': Nav, 'play-hero': Hero, 'play-categories': Categories, 'play-products': Favorites, 'play-promo': Promo,
     'play-collections': Collections, 'play-perks': Perks, 'play-reviews': Reviews, 'play-footer': Footer,
 }
-const everything = { category: null, query: '', liked: false, all: false }
+const pages = { products: ProductsPage, product: ProductPage, offers: OffersPage, reviews: ReviewsPage, cart: CartPage }
 const networks = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook' }
 
-export default function PlayfulSite({ store, page, live, isOwner }) {
+// `view` is the page to show: { name, id }. Live, every page has its own address and what narrows
+// the product list is in the query. A preview keeps both to itself.
+export default function PlayfulSite({ store, page, live, view: opened, isOwner }) {
 
     const edit = useContext(EditContext)
     const cartCount = useSelector((state) => state.cart.total)
-    const [filter, setFilter] = useState(everything)
-    // Favorites are kept in this browser.
-    const [liked, setLiked] = useState([])
-    const key = `favorites:${store.id}`
+    const query = useSearchParams()
+    const [local, setLocal] = useState({ name: 'home', params: {} })
 
-    useEffect(() => {
-        if (!live) return
-        try { setLiked(JSON.parse(localStorage.getItem(key)) || []) } catch { /* Starts empty. */ }
-    }, [live, key])
-
-    const toggleLiked = (id) => {
-        const next = liked.includes(id) ? liked.filter((item) => item !== id) : [...liked, id]
-        setLiked(next)
-        if (live) localStorage.setItem(key, JSON.stringify(next))
+    const view = live ? { ...opened, params: Object.fromEntries(query) } : local
+    const go = ({ name, id, params = {} }) => setLocal({ name, id, params })
+    const setParams = (params) => {
+        if (live) window.history.replaceState(null, '', pathOf(store, { ...opened, params: { ...params, sort: params.sort === 'top' ? '' : params.sort } }))
+        else setLocal({ ...local, params })
     }
 
     const find = (type) => page.sections.find((section) => section.type === type)
     const target = (type) => find(type) && `#${find(type).id}`
     const socials = Object.entries(networks).filter(([name]) => find('play-footer')?.props[name])
 
-    const site = { store, page, live, filter, show: (change) => setFilter({ ...everything, ...change }), liked, toggleLiked, target }
+    const site = { store, page, live, view, go, setParams, target }
+    const Page = pages[view.name]
+    // Every page has the announcement and the menu above it, and the footer below.
+    const around = (types) => page.sections.filter(({ type }) => types.includes(type))
+    const draw = (section) => {
+        const Block = blocks[section.type]
+        if (!Block) return null
+        return (
+            <section key={section.id} id={section.id} onClick={edit ? () => edit.onSelect(section.id) : undefined} className={`${section.type === 'play-nav' ? 'contents' : 'scroll-mt-28'} ${edit?.selected === section.id ? 'outline-2 -outline-offset-2 outline-green-500' : ''}`}>
+                <Block section={section} />
+            </section>
+        )
+    }
 
     return (
         <Site.Provider value={site}>
             <div data-store-site id="top" className={`${body.className} flex min-h-screen flex-col bg-play-cream`}>
                 <div className="flex-1">
-                    {page.sections.map((section) => {
-                        const Block = blocks[section.type]
-                        if (!Block) return null
-                        return (
-                            <section key={section.id} id={section.id} onClick={edit ? () => edit.onSelect(section.id) : undefined} className={`${section.type === 'play-nav' ? 'contents' : 'scroll-mt-28'} ${edit?.selected === section.id ? 'outline-2 -outline-offset-2 outline-green-500' : ''}`}>
-                                <Block section={section} />
-                            </section>
-                        )
-                    })}
+                    {Page ? <>{around(['play-bar', 'play-nav']).map(draw)}<Page /></> : page.sections.map(draw)}
                 </div>
+                {Page && around(['play-footer']).map(draw)}
                 {/* Not a section, so no template can leave the platform's name or the cart out. */}
                 <div className="bg-play-ink text-sm text-white/60">
                     <div className={`${wrap} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-white/10 py-7`}>
@@ -529,7 +458,7 @@ export default function PlayfulSite({ store, page, live, isOwner }) {
                             <span>© {new Date().getFullYear()} {store.name}</span>
                             <Link href="/" className="hover:text-white">Powered by <span className="font-semibold text-white"><span className="text-green-400">yeti</span>wize<span className="text-green-400">.</span></span></Link>
                             {isOwner && <Link href="/store" className="hover:text-white">Dashboard</Link>}
-                            {!find('play-nav') && <Link href="/cart" className="hover:text-white">Cart ({cartCount})</Link>}
+                            {!find('play-nav') && <Go to={{ name: 'cart' }} className="hover:text-white">Cart ({cartCount})</Go>}
                         </p>
                         <p className="flex flex-wrap gap-x-5">{socials.map(([name, label]) => <a key={name} href={find('play-footer').props[name]} target="_blank" rel="noopener noreferrer" className="hover:text-white">{label}</a>)}</p>
                     </div>

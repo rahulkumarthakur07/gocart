@@ -189,7 +189,8 @@ const Wordmark = ({ className }) => <span className={`font-semibold text-slate-7
 
 // `live` is the public page; without it nothing is counted as a visit. The bar on top and the
 // line at the bottom are not sections, so no template can leave the platform's name out.
-export default function StoreSite({ store, page, edit = null, live = false }) {
+// `view` is the page of a themed store: { name, id }. Without a theme there is only the home page.
+export default function StoreSite({ store, page, edit = null, live = false, view = { name: 'home' } }) {
 
     const cartCount = useSelector((state) => state.cart.total)
     const [category, setCategory] = useState(null)
@@ -198,12 +199,12 @@ export default function StoreSite({ store, page, edit = null, live = false }) {
     useEffect(() => {
         if (!live) return
         setIsOwner(getStoredUser()?.store?.id === store.id)
-        return recordVisit({ storeId: store.id })
-    }, [live, store.id])
+        if (view.name !== 'cart') recordVisit(view.name === 'product' ? { productId: view.id } : { storeId: store.id })
+    }, [live, store.id, view.name, view.id])
 
     if (page.theme === 'playful') return (
         <EditContext.Provider value={edit}>
-            <PlayfulSite store={store} page={page} live={live} isOwner={isOwner} />
+            <PlayfulSite store={store} page={page} live={live} view={view} isOwner={isOwner} />
         </EditContext.Provider>
     )
 

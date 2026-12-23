@@ -2,7 +2,7 @@
 import { AppError } from './http.js'
 import { getEffectivePlan, withStoreLock } from './plans.js'
 import { prisma } from './prisma.js'
-import { BLOCKS, imagesIn, mergePage, parseContent } from './site-blocks.js'
+import { BLOCKS, imagesIn, mergePage, parseContent, productPicks } from './site-blocks.js'
 import { removeUnused } from './images.js'
 
 const byAge = [{ createdAt: 'asc' }, { id: 'asc' }]
@@ -169,6 +169,14 @@ export function publishDraft(storeId, publishedBy, note) {
     const live = await liveVersion(storeId, tx)
     if (isLive(draft, live)) throw new AppError(409, `Nothing has changed since version ${live.number}`)
     const { templateId, page, content, template } = draft
+    // A store without products has nothing to pick yet.
+    if (await tx.product.count({ where: { storeId, published: true } })) {
+      for (const ids of productPicks(mergePage(page, content))) {
+        if (!(await tx.product.count({ where: { storeId, published: true, id: { in: ids } } }))) {
+          throw new AppError(400, 'Choose your favorite products before you publish')
+        }
+      }
+    }
     await tx.storeSiteVersion.create({
       data: { storeId, number: (live?.number ?? 0) + 1, templateId, templateName: template.name, page, content, note, publishedBy },
     })

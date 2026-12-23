@@ -15,7 +15,7 @@ import TemplateThumb from "@/components/site/TemplateThumb"
 import { api } from "@/lib/api"
 import { getStoredUser } from "@/lib/auth-client"
 import { notify } from "@/lib/notify"
-import { mergePage, openQuestions } from "@/lib/site"
+import { favoritesOf, mergePage, openQuestions } from "@/lib/site"
 
 const columns = [
     { label: 'Version' },
@@ -63,8 +63,16 @@ export default function StoreTemplate() {
     const update = () => {
         if (confirm('Move your draft to the newest version of this template? Your own text and images stay. Shoppers see it once you publish.')) change('/draft/update', 'POST', {}, 'Updating draft...', 'Draft updated')
     }
-    const publish = async (note) => {
-        if (await change('/publish', 'POST', { note }, 'Publishing...', 'Your store page is live')) setPublishing(false)
+    const favorites = draft && favoritesOf(site.blocks, mergePage(draft.page, draft.content), store)
+    const publish = async (note, picked) => {
+        const send = async () => {
+            if (picked) await api('/api/vendor/site/draft', { method: 'PUT', body: { templateId: draft.templateId, content: { ...draft.content, [favorites.id]: { ...draft.content[favorites.id], [favorites.key]: picked } } } })
+            return api('/api/vendor/site/publish', { method: 'POST', body: { note } })
+        }
+        const saved = await notify(send(), 'Publishing...', 'Your store page is live')
+        if (!saved) return
+        setSite(saved)
+        setPublishing(false)
     }
     const revert = ({ number }) => {
         if (confirm(`Make version ${number} live again? It is published as version ${live.number + 1}, and nothing is removed from the log.`)) change(`/versions/${number}/revert`, 'POST', {}, 'Reverting...', `Version ${number} is live again`)
@@ -162,7 +170,7 @@ export default function StoreTemplate() {
             </div>
 
             {preview && <SitePreview title={preview.title} store={store} page={preview.page} onClose={() => setPreview(null)} />}
-            {publishing && <PublishDrawer text={`Shoppers see your ${draft.templateName} draft at /b/${store.slug} right away. You can go back to an earlier version at any time.`} onPublish={publish} onClose={() => setPublishing(false)} />}
+            {publishing && <PublishDrawer store={store} favorites={favorites} text={`Shoppers see your ${draft.templateName} draft at /b/${store.slug} right away. You can go back to an earlier version at any time.`} onPublish={publish} onClose={() => setPublishing(false)} />}
         </div>
     )
 }

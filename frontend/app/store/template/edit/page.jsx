@@ -10,7 +10,7 @@ import SitePreview from "@/components/site/SitePreview"
 import { api } from "@/lib/api"
 import { getStoredUser } from "@/lib/auth-client"
 import { notify } from "@/lib/notify"
-import { mergePage, openQuestions, useSiteImages, useUnsavedWarning } from "@/lib/site"
+import { favoritesOf, mergePage, openQuestions, useSiteImages, useUnsavedWarning } from "@/lib/site"
 
 const gray = "rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200 disabled:opacity-60"
 
@@ -51,7 +51,7 @@ export default function EditTemplate() {
 
     const { draft, plan } = site
     const page = mergePage(draft.page, content)
-    const open = openQuestions(site.blocks, page, store).map(({ type }) => site.blocks[type].label)
+    const open = openQuestions(site.blocks, page, store).filter(({ type }) => type !== 'play-products').map(({ type }) => site.blocks[type].label)
 
     const setField = (id, key, value) => setContent((current) => ({ ...current, [id]: { ...current[id], [key]: value } }))
     const resetField = (id, key) => setContent((current) => {
@@ -59,7 +59,7 @@ export default function EditTemplate() {
         return { ...current, [id]: rest }
     })
 
-    const sendDraft = async () => api('/api/vendor/site/draft', { method: 'PUT', body: { templateId: draft.templateId, content: await images.upload(content) } })
+    const sendDraft = async (written = content) => api('/api/vendor/site/draft', { method: 'PUT', body: { templateId: draft.templateId, content: await images.upload(written) } })
 
     const save = async () => {
         setSaving(true)
@@ -68,9 +68,12 @@ export default function EditTemplate() {
         if (saved) show(saved)
     }
 
-    const publish = async (note) => {
+    const favorites = favoritesOf(site.blocks, page, store)
+
+    const publish = async (note, picked) => {
+        const written = picked ? { ...content, [favorites.id]: { ...content[favorites.id], [favorites.key]: picked } } : content
         const send = async () => {
-            if (dirty) show(await sendDraft())
+            if (dirty || picked) show(await sendDraft(written))
             return api('/api/vendor/site/publish', { method: 'POST', body: { note } })
         }
         const saved = await notify(send(), 'Publishing...', 'Your store page is live')
@@ -110,7 +113,7 @@ export default function EditTemplate() {
             />
 
             {preview && <SitePreview title={`${draft.templateName} draft`} store={store} page={page} onClose={() => setPreview(false)} />}
-            {publishing && <PublishDrawer text={`Shoppers see this page at /b/${store.slug} right away. You can go back to an earlier version at any time.${open.length ? ` Not filled in yet: ${open.join(', ')}. Shoppers do not see what is empty.` : ''}`} onPublish={publish} onClose={() => setPublishing(false)} />}
+            {publishing && <PublishDrawer store={store} favorites={favorites} text={`Shoppers see this page at /b/${store.slug} right away. You can go back to an earlier version at any time.${open.length ? ` Not filled in yet: ${open.join(', ')}. Shoppers do not see what is empty.` : ''}`} onPublish={publish} onClose={() => setPublishing(false)} />}
         </div>
     )
 }

@@ -4,61 +4,22 @@ import OrderSummary from "@/components/OrderSummary";
 import PageTitle from "@/components/PageTitle";
 import Loading from "@/components/Loading";
 import ProductImage from "@/components/ProductImage";
-import { api } from "@/lib/api";
+import { issueText, useCartQuote } from "@/lib/cart-quote";
 import { formatMoney } from "@/lib/money";
 import { optionText } from "@/lib/options";
-import { deleteItemFromCart, setCart } from "@/lib/features/cart/cartSlice";
+import { deleteItemFromCart } from "@/lib/features/cart/cartSlice";
 import { Trash2Icon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-
-const issueText = {
-    unavailable: () => 'No longer available',
-    out_of_stock: () => 'Out of stock',
-    choose_options: () => 'Choose a color or size on the product page',
-    insufficient_stock: (item) => `Only ${item.availableQuantity} left`,
-};
+import { useDispatch } from "react-redux";
 
 export default function Cart() {
 
-    const { cartItems } = useSelector(state => state.cart);
     const dispatch = useDispatch();
 
-    const [quote, setQuote] = useState(null);
-    const [couponCode, setCouponCode] = useState('');
-    const [failed, setFailed] = useState(false);
-    const latest = useRef(0);
-
-    // The API prices the cart, so the total here is the total charged at checkout.
-    const fetchQuote = async (code = couponCode) => {
-        const request = ++latest.current;
-        const data = await api('/api/cart/quote', { method: 'POST', body: { cart: cartItems, couponCode: code } });
-        if (request !== latest.current) return data;
-        setQuote(data);
-        setFailed(false);
-        // Products that were deleted come back missing: drop them here too.
-        if (Object.keys(data.cart).length < Object.keys(cartItems).length) dispatch(setCart(data.cart));
-        return data;
-    }
-
-    const applyCoupon = async (code) => {
-        const data = await fetchQuote(code);
-        if (data.couponError) throw new Error(data.couponError);
-        setCouponCode(code);
-    }
-
-    const removeCoupon = () => {
-        setCouponCode('');
-        fetchQuote('').catch(() => setFailed(true));
-    }
+    const { quote, failed, fetchQuote, applyCoupon, removeCoupon } = useCartQuote();
 
     const handleDeleteItemFromCart = (key) => {
         dispatch(deleteItemFromCart({ key }))
     }
-
-    useEffect(() => {
-        fetchQuote().catch(() => setFailed(true));
-    }, [cartItems]);
 
     if (failed) return (
         <div className="min-h-[80vh] mx-6 flex items-center justify-center text-slate-400">

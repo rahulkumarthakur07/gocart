@@ -17,6 +17,29 @@ export function storeCategories(store) {
         .sort((a, b) => b.count - a.count)
 }
 
+// Every word has to be in the name, category or description.
+export function searchProducts(products, query) {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+    return products.filter(({ name, category, description }) => {
+        const text = `${name} ${category} ${description}`.toLowerCase()
+        return words.every((word) => text.includes(word))
+    })
+}
+
+// The products a vendor chose, in that order. Those that are gone are left out.
+export const pickedProducts = (store, ids = []) => ids.flatMap((id) => store.products.find((product) => product.id === id) || [])
+
+// The field with the favorite products, if the page has one: { id, key, max, ids }. `ids` are
+// those that still exist. A page with this field cannot be published while it is empty.
+export function favoritesOf(blocks, page, store) {
+    for (const { id, type, props } of page.sections) {
+        for (const [key, field] of Object.entries(blocks[type].fields)) {
+            if (field.kind === 'products') return { id, key, max: field.max, ids: pickedProducts(store, props[key]).map((product) => product.id) }
+        }
+    }
+    return null
+}
+
 // What the store itself has for a field of the Playful theme, shown while the field is empty.
 export function storeValue(store, type, key) {
     const [offer, second] = store.offers
@@ -44,7 +67,9 @@ export function openQuestions(blocks, page, store) {
     const categories = storeCategories(store).length
     return page.sections.flatMap(({ id, type, props }) => {
         const empty = Object.entries(blocks[type].fields)
-            .filter(([key, field]) => field.kind !== 'choice' && !props[key] && !storeValue(store, type, key))
+            .filter(([key, field]) => field.kind === 'products'
+                ? store.products.length > 0 && !pickedProducts(store, props[key]).length
+                : field.kind !== 'choice' && !props[key] && !storeValue(store, type, key))
             // There is nothing to say about a category the store does not have.
             .filter(([key]) => type !== 'play-collections' || categories >= Number(key.at(-1)))
         return empty.some(([, field]) => field.ask) ? [{ id, type, keys: empty.map(([key]) => key) }] : []
