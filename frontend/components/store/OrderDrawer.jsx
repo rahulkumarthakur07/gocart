@@ -51,6 +51,7 @@ const OrderDrawer = ({ order, onChange, onClose }) => {
         ['Subtotal', formatMoney(order.subtotal, currency)],
         order.offerDiscount > 0 && ['Offers', `-${formatMoney(order.offerDiscount, currency)}`],
         order.couponDiscount > 0 && ['Coupon', `-${formatMoney(order.couponDiscount, currency)}`],
+        order.deliveryFee > 0 && ['Delivery', formatMoney(order.deliveryFee, currency)],
     ].filter(Boolean)
 
     return (

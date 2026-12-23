@@ -48,6 +48,7 @@ const OrderItem = ({ order, onCancel }) => {
 
                 <td className="text-center max-md:hidden">
                     <p>{formatMoney(order.total, order.currency)}</p>
+                    {order.deliveryFee > 0 && <p className="text-xs">incl. {formatMoney(order.deliveryFee, order.currency)} delivery</p>}
                     {order.offerDiscount + order.couponDiscount > 0 && <p className="text-xs text-green-600">You saved {formatMoney(order.offerDiscount + order.couponDiscount, order.currency)}</p>}
                 </td>
 
@@ -79,7 +80,7 @@ const OrderItem = ({ order, onCancel }) => {
                     <p>{order.address.city}, {order.address.state}, {order.address.zip}, {order.address.country}</p>
                     <p>{order.address.phone}</p>
                     <br />
-                    <p className="font-medium text-slate-600">Total: {formatMoney(order.total, order.currency)}</p>
+                    <p className="font-medium text-slate-600">Total: {formatMoney(order.total, order.currency)}{order.deliveryFee > 0 && `, incl. ${formatMoney(order.deliveryFee, order.currency)} delivery`}</p>
                     <br />
                     <div className="flex items-center">
                         <span className='text-center mx-auto px-6 py-1.5 rounded bg-green-100 text-green-700' >

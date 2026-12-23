@@ -156,6 +156,7 @@ Every link uses `frontend/components/Link.jsx`, and code that opens a page uses 
 ## Stock and orders
 
 - Checkout takes stock in the same transaction that creates the orders, one order per store.
+- A store charges one amount for delivery (`Store.deliveryFee`, set in My Store), which can be free from an order value after discounts (`freeDeliveryFrom`). The coupon does not lower it. It is part of `Order.total`, and so of every sales figure; `Order.deliveryFee` keeps what was charged. There are no prices per city or weight.
 - Shoppers can cancel until the vendor starts processing. Vendors can cancel until the order ships. Both put the stock back.
 - Orders only move forward.
 - Clicking an order in `/store/orders` opens it in the right sidebar, where its status and payment are changed. `PATCH /api/vendor/orders/:id` marks a cash order as paid or not and needs `orders.write`. It is a note for the vendor: no total depends on it.

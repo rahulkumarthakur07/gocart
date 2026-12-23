@@ -12,6 +12,7 @@ import { api } from "@/lib/api"
 import { fetchCurrentUser } from "@/lib/auth-client"
 import { productsChanged } from "@/lib/features/product/productSlice"
 import { thumbUrl } from "@/lib/images"
+import { priceStep } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { useNavigate } from "@/lib/navigation"
 import { startTour } from "@/lib/tour"
@@ -22,6 +23,8 @@ import Required from "@/components/Required"
 const field = "mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-slate-700 outline-none focus:border-green-400"
 const softButton = "inline-flex items-center justify-center gap-2 rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200"
 const FIELDS = ['name', 'description', 'email', 'contact', 'address']
+// 0 and empty are both free, so an empty field says it.
+const DELIVERY = ['deliveryFee', 'freeDeliveryFrom']
 
 const Section = ({ title, text, children }) => (
     <section className="rounded-xl border border-slate-100 p-5">
@@ -48,7 +51,7 @@ export default function StoreSettings() {
 
     const show = (data) => {
         setStore(data)
-        setDraft({ ...Object.fromEntries(FIELDS.map((name) => [name, data[name] ?? ''])), currency: data.currency.code, location: data.location })
+        setDraft({ ...Object.fromEntries(FIELDS.map((name) => [name, data[name] ?? ''])), ...Object.fromEntries(DELIVERY.map((name) => [name, String(data[name] || '')])), currency: data.currency.code, location: data.location })
         setLogoFile(null)
     }
 
@@ -73,7 +76,7 @@ export default function StoreSettings() {
     const onSubmit = async (e) => {
         e.preventDefault()
         const switching = draft.currency !== store.currency.code
-        if (switching && !confirm(`Change your store currency from ${store.currency.code} to ${draft.currency}? Prices and fixed-amount offers keep their numbers and are not converted, so check them afterwards. Past orders stay in ${store.currency.code}.`)) return
+        if (switching && !confirm(`Change your store currency from ${store.currency.code} to ${draft.currency}? Prices, delivery charges and fixed-amount offers keep their numbers and are not converted, so check them afterwards. Past orders stay in ${store.currency.code}.`)) return
         setSaving(true)
         const saved = await notify(save(), 'Saving store...', 'Store saved')
         setSaving(false)
@@ -89,8 +92,9 @@ export default function StoreSettings() {
     if (failed) return <p className="py-20 text-center text-slate-400">{failed}</p>
     if (!store) return <Loading />
 
-    const dirty = Boolean(logoFile) || draft.currency !== store.currency.code || FIELDS.some((name) => draft[name] !== (store[name] ?? '')) || JSON.stringify(draft.location) !== JSON.stringify(store.location)
+    const dirty = Boolean(logoFile) || draft.currency !== store.currency.code || FIELDS.some((name) => draft[name] !== (store[name] ?? '')) || DELIVERY.some((name) => draft[name] !== String(store[name] || '')) || JSON.stringify(draft.location) !== JSON.stringify(store.location)
     const path = `/b/${store.slug}`
+    const draftCurrency = currencies.find(({ code }) => code === draft.currency) || store.currency
     const logo = newLogo || thumbUrl(store.logo)
     const copyLink = async () => {
         try {
@@ -145,6 +149,10 @@ export default function StoreSettings() {
                             ))}
                         </select>
                         <p className="text-xs text-slate-400">Changing it does not convert any amounts: 29 stays 29.</p>
+                    </Section>
+                    <Section title="Delivery" text="Added once to every order.">
+                        <label className="block">Delivery charge ({draftCurrency.symbol})<input type="number" name="deliveryFee" value={draft.deliveryFee} onChange={onChange} min="0" step={priceStep(draftCurrency)} placeholder="Free" className={field} /></label>
+                        {Number(draft.deliveryFee) > 0 && <label className="block">Free delivery from ({draftCurrency.symbol})<input type="number" name="freeDeliveryFrom" value={draft.freeDeliveryFrom} onChange={onChange} min="0" step={priceStep(draftCurrency)} placeholder="Never free" className={field} /><span className="mt-1 block text-xs text-slate-400">The value of an order after discounts.</span></label>}
                     </Section>
                     <Section title="Design" text="Choose how your store page looks.">
                         <Link href="/store/template" className={`${softButton} w-full`}><LayoutTemplateIcon size={16} /> Open templates</Link>

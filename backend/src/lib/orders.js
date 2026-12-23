@@ -144,6 +144,7 @@ export function placeOrders({ user, addressId, paymentMethod, couponCode, expect
             subtotal: units(group.subtotalMinor),
             offerDiscount: units(group.offerDiscountMinor),
             couponDiscount: units(group.couponDiscountMinor),
+            deliveryFee: units(group.deliveryFeeMinor),
             total: units(group.totalMinor),
             offers: [...groupOffers.values()],
             isCouponUsed: Boolean(coupon),

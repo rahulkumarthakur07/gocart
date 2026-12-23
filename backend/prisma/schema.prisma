@@ -208,11 +208,13 @@ model Order {
   isCouponUsed  Boolean       @default(false)
   coupon        Json          @default("{}")
 
-  // Snapshot of how total was reached: subtotal - offerDiscount - couponDiscount.
+  // Snapshot of how total was reached: subtotal - offerDiscount - couponDiscount + deliveryFee.
   subtotal       Float @default(0)
   offerDiscount  Float @default(0)
   couponDiscount Float @default(0)
   offers         Json  @default("[]")
+  // Part of total.
+  deliveryFee    Float @default(0)
 
   // Snapshot of the store's currency when the order was placed. Never rewritten.
   currencyCode          String
@@ -393,6 +395,9 @@ model Store {
   email       String
   contact     String
   currencyId  String
+  // Per order, in the store's currency. 0 is free. freeDeliveryFrom is an order value after discounts.
+  deliveryFee      Float  @default(0)
+  freeDeliveryFrom Float?
   // The template the owner is working on. What shoppers see is the newest StoreSiteVersion.
   templateId  String?
   createdAt   DateTime @default(now())

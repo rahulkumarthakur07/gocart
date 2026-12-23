@@ -15,6 +15,7 @@ export function printOrder(order, storeName) {
         ['Subtotal', order.subtotal],
         order.offerDiscount > 0 && ['Offers', -order.offerDiscount],
         order.couponDiscount > 0 && ['Coupon', -order.couponDiscount],
+        order.deliveryFee > 0 && ['Delivery', order.deliveryFee],
         ['Total', order.total],
     ].filter(Boolean).map(([label, value]) => `<p><b>${label}:</b> ${value < 0 ? '-' : ''}${money(Math.abs(value))}</p>`).join('')
 

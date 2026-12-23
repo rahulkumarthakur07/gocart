@@ -121,6 +121,37 @@ test('checkout splits by store, applies offer then coupon, and takes stock', asy
   assert.equal((await prisma.offer.findFirst({ where: { name: 'Lamp week' } })).usedCount, 0)
 })
 
+test('delivery is added per store, is free from the amount the store chose, and stays on the order', async () => {
+  const shop = (body, token = happy) => call('PATCH', '/api/vendor/store', { token, body })
+  const quote = async (cart, more) => (await call('POST', '/api/cart/quote', { token: customer, body: { cart, ...more } })).data
+  assert.equal((await shop({ deliveryFee: -1 })).status, 400)
+  assert.equal((await shop({ deliveryFee: true })).status, 400)
+  assert.equal((await shop({ deliveryFee: 4.555, freeDeliveryFrom: 40 })).data.deliveryFee, 4.56)
+  await shop({ deliveryFee: 4.5 })
+
+  const one = await quote({ [lamp.id]: 1 })
+  assert.deepEqual([one.subtotal, one.offerDiscount, one.deliveryFee, one.total, one.stores[0].freeDeliveryFrom], [29, 5.8, 4.5, 27.7, 40])
+  const two = await quote({ [lamp.id]: 2 })
+  assert.deepEqual([two.deliveryFee, two.total], [0, 46.4], 'free from 40, after discounts')
+  const both = await quote({ [lamp.id]: 1, [headphones.id]: 1 })
+  assert.deepEqual([both.deliveryFee, both.stores.map((store) => store.deliveryFee).sort()], [4.5, [0, 4.5]])
+  const seen = (await call('GET', `/api/products/${lamp.id}`)).data.store
+  assert.deepEqual([seen.deliveryFee, seen.freeDeliveryFrom], [4.5, 40])
+
+  // The fee changed after the shopper saw the total.
+  await setCart({ [lamp.id]: 1 })
+  await shop({ deliveryFee: 6 })
+  assert.equal((await checkout({ expectedTotal: one.total })).status, 409)
+  const { status, data } = await checkout({ expectedTotal: 29.2 })
+  assert.equal(status, 201)
+  assert.deepEqual([data.orders[0].deliveryFee, data.orders[0].total], [6, 29.2])
+  const cleared = (await shop({ deliveryFee: '', freeDeliveryFrom: '' })).data
+  assert.deepEqual([cleared.deliveryFee, cleared.freeDeliveryFrom], [0, null])
+  assert.equal((await prisma.order.findUnique({ where: { id: data.orders[0].id } })).deliveryFee, 6)
+  await call('PATCH', `/api/orders/${data.orders[0].id}/cancel`, { token: customer })
+  await prisma.order.delete({ where: { id: data.orders[0].id } })
+})
+
 test('the last unit is sold once, and a double click makes one order', async () => {
   await prisma.product.update({ where: { id: headphones.id }, data: { quantity: 1 } })
   const owner = await prisma.user.findUnique({ where: { email: 'happyshop@gocart.local' } })

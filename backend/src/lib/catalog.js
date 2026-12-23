@@ -46,6 +46,8 @@ export const publicStoreSelect = {
   isActive: true,
   trialEndsAt: true,
   createdAt: true,
+  deliveryFee: true,
+  freeDeliveryFrom: true,
   currency: { select: currencySelect },
 }
 

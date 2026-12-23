@@ -28,6 +28,9 @@ export function money(value, label, places = 2) {
   return roundMoney(amount, places)
 }
 
+// Like money, but nothing is allowed too: an empty field or 0.
+export const moneyOrZero = (value, label, places) => (value === '' || value === null || value === 0 || value === '0' ? 0 : money(value, label, places))
+
 export function integer(value, label, { min = 0, max = 1_000_000 } = {}) {
   const amount = toNumber(value)
   if (!Number.isInteger(amount) || amount < min || amount > max) {

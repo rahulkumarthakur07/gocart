@@ -32,7 +32,7 @@ import { listCustomers } from '../lib/customers.js'
 import { byOfferStatus, byOfferType, byPayment, byRating, byStatus, byStock, has, oneOf, sendList, yesNo } from '../lib/lists.js'
 import { listPlans } from '../lib/sites.js'
 import { optionLabel, optionsInclude, parseDetails, parseOptions, saveProduct } from '../lib/variants.js'
-import { bool, date, email, image, imageList, integer, location, money, text } from '../lib/validate.js'
+import { bool, date, email, image, imageList, integer, location, money, moneyOrZero, text } from '../lib/validate.js'
 import { requireVendorStore } from '../middleware/auth.js'
 import { addSiteRoutes } from './vendor-site.js'
 
@@ -782,6 +782,7 @@ router.get(
           subtotal: true,
           offerDiscount: true,
           couponDiscount: true,
+          deliveryFee: true,
           total: true,
           ...orderCurrencySelect,
         },
@@ -1018,6 +1019,9 @@ router.patch(
     if (body.contact !== undefined) data.contact = text(body.contact, 'Contact', 40)
     if (body.address !== undefined) data.address = text(body.address, 'Address', 300)
     if (body.location !== undefined) Object.assign(data, location(body.location))
+    const places = req.store.currency.decimalPlaces
+    if (body.deliveryFee !== undefined) data.deliveryFee = moneyOrZero(body.deliveryFee, 'Delivery fee', places)
+    if (body.freeDeliveryFrom !== undefined) data.freeDeliveryFrom = moneyOrZero(body.freeDeliveryFrom, 'Free delivery', places) || null
     if (body.logo !== undefined) data.logo = body.logo ? image(body.logo, 'Logo') : ''
     const store = await prisma.$transaction(async (tx) => {
       if (body.currency !== undefined) data.currencyId = await lockActiveCurrency(tx, String(body.currency))
