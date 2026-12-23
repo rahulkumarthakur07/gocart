@@ -244,6 +244,7 @@ const summaryLook = {
         heading: `${title} mb-3 pr-10 text-3xl sm:text-4xl`,
         accent: 'text-play-violet',
         field: `${field} h-13`,
+        phone: 'h-13 rounded-full border border-transparent bg-play-cream text-sm focus-within:border-play-violet',
         button: `${wideButton} mt-3`,
     },
 }

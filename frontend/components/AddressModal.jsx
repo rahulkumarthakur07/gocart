@@ -3,6 +3,7 @@ import { XIcon } from "lucide-react"
 import { useState } from "react"
 import { toast } from "react-hot-toast"
 import { useDispatch } from "react-redux"
+import PhoneInput from "@/components/PhoneInput"
 import { api } from "@/lib/api"
 import { addAddress } from "@/lib/features/address/addressSlice"
 
@@ -13,6 +14,7 @@ const marketplace = {
     heading: 'text-3xl',
     accent: 'font-semibold',
     field: 'p-2 px-4 border border-slate-200 rounded',
+    phone: 'h-10.5 border border-slate-200 rounded',
     button: 'bg-slate-800 text-sm font-medium py-2.5 rounded-md hover:bg-slate-900 uppercase',
 }
 
@@ -61,7 +63,7 @@ const AddressModal = ({ setShowAddressModal, onAdded, look = marketplace }) => {
                     <input name="zip" onChange={handleAddressChange} value={address.zip} className={`outline-none w-full ${look.field}`} type="text" placeholder="Zip code *" required />
                     <input name="country" onChange={handleAddressChange} value={address.country} className={`outline-none w-full ${look.field}`} type="text" placeholder="Country *" required />
                 </div>
-                <input name="phone" onChange={handleAddressChange} value={address.phone} className={`outline-none w-full ${look.field}`} type="text" placeholder="Phone *" required />
+                <PhoneInput name="phone" onChange={(phone) => setAddress({ ...address, phone })} value={address.phone} className={look.phone} placeholder="Phone *" required />
                 <button className={`text-white active:scale-95 transition-all ${look.button}`}>Save address</button>
                 <button type="button" aria-label="Close" onClick={() => setShowAddressModal(false)} className="absolute top-5 right-5 text-slate-500 hover:text-slate-700"><XIcon size={30} /></button>
             </div>

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowLeftIcon, CheckIcon, ImagePlusIcon } from "lucide-react"
 import toast from "react-hot-toast"
 import { useImageCropper } from "@/components/ImageCropper"
+import PhoneInput from "@/components/PhoneInput"
 import Required from "@/components/Required"
 import { api } from "@/lib/api"
 import { thumbUrl } from "@/lib/images"
@@ -208,7 +209,7 @@ const StoreWizard = ({ initial, rejected, draftKey, onSubmit }) => {
                         {step === 2 && <>
                             <div className="grid gap-6 sm:grid-cols-2">
                                 <label className="block">Email<Required /><input type="email" name="email" value={info.email} onChange={onChange} maxLength={200} pattern="[^\s@]+@[^\s@]+\.[^\s@]+" title="An address like name@example.com" placeholder="store@example.com" className={field} required /></label>
-                                <label className="block">Phone number<Required /><input type="tel" name="contact" value={info.contact} onChange={onChange} maxLength={40} placeholder="+977 98XXXXXXXX" className={field} required /></label>
+                                <div><label htmlFor="store-phone">Phone number<Required /></label><PhoneInput id="store-phone" name="contact" value={info.contact} onChange={(contact) => set({ contact })} className="mt-2 h-11.5 rounded-lg border border-slate-200 transition focus-within:border-green-500 focus-within:ring-2 focus-within:ring-green-100" required /></div>
                             </div>
                             <label className="block">Address<Required /><textarea name="address" value={info.address} onChange={onChange} rows={3} maxLength={300} placeholder="Street, city and country" className={`${field} resize-none`} required /></label>
                         </>}

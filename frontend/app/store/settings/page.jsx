@@ -13,6 +13,7 @@ import { productsChanged } from "@/lib/features/product/productSlice"
 import { thumbUrl } from "@/lib/images"
 import { notify } from "@/lib/notify"
 import { uploadImage } from "@/lib/upload"
+import PhoneInput from "@/components/PhoneInput"
 import Required from "@/components/Required"
 
 const field = "mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-slate-700 outline-none focus:border-green-400"
@@ -125,7 +126,7 @@ export default function StoreSettings() {
                     <Section title="Contact" text="How shoppers can reach you.">
                         <div className="grid gap-4 sm:grid-cols-2">
                             <label className="block">Email<Required /><input type="email" name="email" value={draft.email} onChange={onChange} className={field} required /></label>
-                            <label className="block">Phone<Required /><input type="tel" name="contact" value={draft.contact} onChange={onChange} maxLength={40} className={field} required /></label>
+                            <div><label htmlFor="store-phone">Phone<Required /></label><PhoneInput id="store-phone" name="contact" value={draft.contact} onChange={(contact) => setDraft({ ...draft, contact })} className="mt-1 h-9.5 rounded-lg border border-slate-200 focus-within:border-green-400" required /></div>
                         </div>
                         <label className="block">Address<Required /><textarea name="address" value={draft.address} onChange={onChange} rows={2} maxLength={300} className={`${field} resize-none`} required /></label>
                     </Section>
