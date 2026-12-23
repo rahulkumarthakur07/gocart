@@ -81,9 +81,10 @@ const DashboardShell = ({ badge, links, profile, children }) => {
 
     return (
         <div className="min-h-screen bg-[#EEF0F6] p-2 sm:p-3">
-            <div className="flex min-h-[calc(100vh-1rem)] overflow-hidden rounded-2xl bg-white shadow-sm sm:min-h-[calc(100vh-1.5rem)]">
-                <aside className="hidden border-r border-slate-100 md:block">
-                    {sidebar}
+            <div className="flex min-h-[calc(100vh-1rem)] overflow-clip rounded-2xl bg-white shadow-sm sm:min-h-[calc(100vh-1.5rem)]">
+                {/* Stays in place while the page scrolls. A long menu scrolls by itself. */}
+                <aside className="hidden border-r border-slate-100 bg-[#F7F8FC] md:block">
+                    <div className="sticky top-3 h-[calc(100vh-1.5rem)]">{sidebar}</div>
                 </aside>
 
                 {mobileOpen && (
