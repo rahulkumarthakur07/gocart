@@ -10,6 +10,7 @@ export function planFeatures(plan) {
         plan.templates?.length > 0 && `${plan.templates.length === 1 ? 'Template' : 'Templates'}: ${plan.templates.map(({ name }) => name).join(', ')}`,
         'Cash on delivery',
         plan.id !== 'starter' && 'Email SMTP',
+        plan.id !== 'starter' && 'WhatsApp and Tawk.to chat',
         plan.id === 'business' && 'Card payments',
         plan.inventoryAlerts && 'Low stock alerts',
         plan.salesReports && 'Sales reports',

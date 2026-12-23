@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { prisma } from '../lib/prisma.js'
 import { AppError, asyncHandler, requireFields } from '../lib/http.js'
+import { publicChat } from '../lib/chat.js'
 import { limitIp } from '../lib/limits.js'
 import {
   liveStoreWhere,
@@ -175,7 +176,7 @@ router.get(
     if (!store) throw new AppError(404, 'Store not found')
 
     const { Product: rows, categories, latitude, longitude, ...info } = store
-    const [offers, site] = await Promise.all([loadLiveOffers([store.id]), publicSite(store.id)])
+    const [offers, site, chat] = await Promise.all([loadLiveOffers([store.id]), publicSite(store.id), publicChat(store.id)])
     const products = rows.map((product) => serializeProduct(product, offers))
     const ratings = products.flatMap((product) => product.rating)
     const published = new Set(products.map((product) => product.id))
@@ -185,6 +186,7 @@ router.get(
       location: locationOf(store),
       // The published page, or null for the standard one.
       site,
+      chat,
       products,
       // The images the store chose, for categories with something to show.
       categories: categories.filter(({ name }) => products.some((product) => product.category === name)),

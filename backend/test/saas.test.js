@@ -655,6 +655,8 @@ const STAFF_ACCESS = {
   'GET /integrations/smtp': null,
   'PUT /integrations/smtp': null,
   'POST /integrations/smtp/test': null,
+  'GET /integrations/:key/settings': null,
+  'PUT /integrations/:key/settings': null,
   'POST /integrations/:key/request': null,
 }
 
@@ -1390,7 +1392,7 @@ test('store integrations follow the plan, and a missing one can be requested', a
 
   const growth = (await catalog(happy)).data
   const starter = (await catalog(tech)).data
-  assert.deepEqual(growth.integrations.map((row) => row.key), ['smtp', 'stripe', 'cod'])
+  assert.deepEqual(growth.integrations.map((row) => row.key), ['smtp', 'whatsapp', 'tawk', 'stripe', 'cod'])
   assert.equal(item(growth, 'smtp').allowed, true)
   assert.equal(item(growth, 'smtp').minPlan.name, 'Growth')
   assert.equal(item(growth, 'stripe').allowed, false)
@@ -1433,6 +1435,37 @@ test('store integrations follow the plan, and a missing one can be requested', a
 
   // Cleanup so later runs against a shared database stay isolated. Tests use their own DB.
   await prisma.storeIntegration.deleteMany({ where: { storeId: declinedStore.id } })
+})
+
+test('WhatsApp and tawk.to show on the store page while they are on and the plan has them', async () => {
+  const save = (key, body, token = happy) => call('PUT', `/api/vendor/integrations/${key}/settings`, { token, body })
+  const chat = async () => (await call('GET', '/api/stores/happyshop')).data.chat
+  assert.deepEqual(await chat(), { whatsapp: null, tawk: null })
+  assert.equal((await save('whatsapp', { enabled: true, number: '+977 9800000000' }, tech)).status, 403, 'not in Starter')
+  assert.equal((await save('smtp', { enabled: true })).status, 404)
+  assert.equal((await save('whatsapp', { enabled: true })).status, 400)
+  assert.equal((await save('whatsapp', { enabled: true, number: '9800000000' })).status, 400, 'no country code')
+  assert.equal((await save('whatsapp', { enabled: true, number: '+977 9800000000', message: 'Hello' })).status, 200)
+  assert.equal((await save('tawk', { enabled: true, code: '<script src="https://evil.example/x.js"></script>' })).status, 400)
+  const ids = '64b7f0a1cc26a871b0290000/1h5abcde0'
+  const embed = `<script>s1.src='https://embed.tawk.to/${ids}';</script>`
+  assert.equal((await save('tawk', { enabled: true, code: embed })).data.code, `https://tawk.to/chat/${ids}`)
+  assert.deepEqual(await chat(), {
+    whatsapp: { number: '+977 9800000000', message: 'Hello' },
+    tawk: { propertyId: ids.split('/')[0], widgetId: ids.split('/')[1] },
+  })
+  const { integrations } = (await call('GET', '/api/vendor/integrations', { token: happy })).data
+  assert.deepEqual(integrations.filter((row) => row.enabled).map((row) => row.key), ['whatsapp', 'tawk', 'cod'])
+
+  await save('tawk', { enabled: false, code: embed })
+  assert.equal((await chat()).tawk, null)
+  const { id } = await prisma.store.findUnique({ where: { username: 'happyshop' } })
+  const { currentPeriodEnd } = await prisma.subscription.findUnique({ where: { storeId: id } })
+  await prisma.subscription.update({ where: { storeId: id }, data: { currentPeriodEnd: new Date(0) } })
+  assert.equal((await chat()).whatsapp, null, 'the plan ended')
+  await prisma.subscription.update({ where: { storeId: id }, data: { currentPeriodEnd } })
+  assert.equal((await chat()).whatsapp.message, 'Hello')
+  await prisma.storeIntegration.deleteMany({ where: { storeId: id } })
 })
 
 test('each store keeps its own SMTP settings and a lapsed plan loses SMTP unless it was granted', async () => {

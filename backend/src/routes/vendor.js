@@ -22,6 +22,7 @@ import {
   withStoreLock,
 } from '../lib/plans.js'
 import { sendStaffInvite, getStoreSmtpRecord, parseSmtpBody, publicSmtpSettings, sendMail } from '../lib/mail.js'
+import { getChatSettings, saveChatSettings } from '../lib/chat.js'
 import { encryptSecret } from '../lib/secret.js'
 import {
   assertIntegrationAllowed,
@@ -1255,6 +1256,23 @@ router.post(
       settings: record,
     })
     res.json({ ok: true, to })
+  }),
+)
+
+// WhatsApp and tawk.to.
+router.get(
+  '/integrations/:key/settings',
+  ownerOnly,
+  asyncHandler(async (req, res) => {
+    res.json(await getChatSettings(req.store, req.params.key))
+  }),
+)
+
+router.put(
+  '/integrations/:key/settings',
+  ownerOnly,
+  asyncHandler(async (req, res) => {
+    res.json(await saveChatSettings(req.store, req.params.key, req.body))
   }),
 )
 

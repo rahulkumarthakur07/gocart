@@ -12,6 +12,20 @@ export const INTEGRATIONS = [
     configurable: true,
   },
   {
+    key: 'whatsapp',
+    name: 'WhatsApp chat',
+    description: 'A floating chat button for instant customer support on WhatsApp.',
+    minPlanId: 'growth',
+    configurable: true,
+  },
+  {
+    key: 'tawk',
+    name: 'Tawk.to',
+    description: 'Live chat on your store page, with visitor monitoring and tickets. It needs a free tawk.to account.',
+    minPlanId: 'growth',
+    configurable: true,
+  },
+  {
     key: 'stripe',
     name: 'Card payments',
     description: 'Accept cards at checkout. Stripe stays off until card checkout is enabled for the marketplace.',
@@ -71,8 +85,8 @@ export function serializeIntegration(integration, { plan, grants, plansById, smt
     allowed,
     requestStatus: row?.requestStatus || null,
     requestedAt: row?.requestedAt || null,
-    enabled: integration.key === 'smtp' ? Boolean(smtp?.enabled) : allowed && integration.key === 'cod',
-    configured: integration.key === 'smtp' ? Boolean(smtp?.host && smtp?.fromEmail) : false,
+    enabled: integration.key === 'smtp' ? Boolean(smtp?.enabled) : allowed && (integration.key === 'cod' || Boolean(row?.enabled)),
+    configured: integration.key === 'smtp' ? Boolean(smtp?.host && smtp?.fromEmail) : Object.keys(row?.settings ?? {}).length > 0,
   }
 }
 

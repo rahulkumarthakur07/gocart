@@ -45,6 +45,12 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - Addresses start with `NEXT_PUBLIC_SITE_URL` (default `https://yetiwize.com`), which is fixed when the storefront is built.
 - `app/(public)/product/[productId]/layout.jsx` gives each product its own title, description and picture.
 
+## Chat on store pages
+
+- From Growth up (or with an admin's grant), an owner can turn on WhatsApp and Tawk.to at `/store/integrations`. `StoreIntegration.enabled` and `settings` hold it, `backend/src/lib/chat.js` checks it.
+- WhatsApp is a round button that opens `wa.me` with a first message; on a product page the product's name and link are added. Tawk.to loads its own widget. With both, WhatsApp moves to the left.
+- They show on the store's own pages (`/b/...`), not on marketplace pages, and disappear while the plan has ended. Of a pasted Tawk.to code only the two ids are kept.
+
 ## Dashboard tour
 
 - An owner without products gets a tour the first time they open `/store`. It shows the menu, then adds a first category and product with them. The steps are in `frontend/components/store/StoreTour.jsx`, drawn by driver.js, which loads only for the tour.
