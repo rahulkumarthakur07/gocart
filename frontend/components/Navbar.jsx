@@ -1,5 +1,5 @@
 'use client'
-import { Search, ShoppingCart } from "lucide-react";
+import { Search, ShoppingCart, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -83,9 +83,12 @@ const Navbar = () => {
                     {/* Mobile User Button  */}
                     <div className="sm:hidden">
                         {user ? (
-                            <button onClick={handleLogout} className="px-7 py-1.5 bg-indigo-500 hover:bg-indigo-600 text-sm transition text-white rounded-full">
-                                Logout
-                            </button>
+                            <div className="flex items-center gap-4">
+                                <Link href={homePathFor(user)} aria-label="My account" className="text-slate-600"><User size={18} /></Link>
+                                <button onClick={handleLogout} className="px-7 py-1.5 bg-indigo-500 hover:bg-indigo-600 text-sm transition text-white rounded-full">
+                                    Logout
+                                </button>
+                            </div>
                         ) : (
                             <Link href="/login" className="px-7 py-1.5 bg-indigo-500 hover:bg-indigo-600 text-sm transition text-white rounded-full">
                                 Login

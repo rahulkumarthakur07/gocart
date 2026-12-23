@@ -4,29 +4,22 @@ import { useEffect, useState } from "react";
 import OrderItem from "@/components/OrderItem";
 import Loading from "@/components/Loading";
 import { api } from "@/lib/api";
-import { getToken } from "@/lib/auth-client";
 import { fetchProducts } from "@/lib/features/product/productSlice";
-import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { useDispatch } from "react-redux";
 
 export default function Orders() {
 
-    const router = useRouter();
     const dispatch = useDispatch();
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        if (!getToken()) {
-            router.replace('/login?next=/orders');
-            return;
-        }
         api('/api/orders')
             .then(setOrders)
             .catch((error) => toast.error(error.message))
             .finally(() => setLoading(false));
-    }, [router]);
+    }, []);
 
     const cancelOrder = async (order) => {
         if (!confirm('Cancel this order?')) return;
@@ -43,10 +36,10 @@ export default function Orders() {
     if (loading) return <Loading />;
 
     return (
-        <div className="min-h-[70vh] mx-6">
+        <div>
             {orders.length > 0 ? (
                 (
-                    <div className="my-20 max-w-7xl mx-auto">
+                    <div>
                         <PageTitle heading="My Orders" text={`Showing total ${orders.length} orders`} linkText={'Go to home'} />
 
                         <table className="w-full max-w-5xl text-slate-500 table-auto border-separate border-spacing-y-12 border-spacing-x-4">
@@ -67,7 +60,7 @@ export default function Orders() {
                     </div>
                 )
             ) : (
-                <div className="min-h-[80vh] mx-6 flex items-center justify-center text-slate-400">
+                <div className="min-h-[40vh] flex items-center justify-center text-slate-400">
                     <h1 className="text-2xl sm:text-4xl font-semibold">You have no orders</h1>
                 </div>
             )}

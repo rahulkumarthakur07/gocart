@@ -279,6 +279,34 @@ test('orders move forward only, and cannot be cancelled once shipped', async () 
   assert.equal((await call('DELETE', `/api/vendor/products/${lamp.id}`, { token: happy })).status, 409)
 })
 
+test('shoppers manage only their own addresses, reviews and profile', async () => {
+  const body = { name: 'Home', email: 'c@example.com', street: 's', city: 'c', state: 's', zip: 1, country: 'c', phone: '1' }
+  const made = (await call('POST', '/api/addresses', { token: customer, body })).data
+  const remove = (id, token) => call('DELETE', `/api/addresses/${id}`, { token })
+  assert.equal((await remove(made.id, happy)).status, 404)
+  assert.ok(!(await call('GET', '/api/addresses', { token: happy })).data.some((a) => a.id === made.id))
+  assert.equal((await remove(made.id, customer)).status, 200)
+  const used = await remove(addressId, customer)
+  assert.equal(used.status, 409)
+  assert.match(used.data.error, /used by an order/)
+
+  const [review] = (await call('GET', '/api/ratings/me', { token: customer })).data
+  assert.deepEqual([review.product.id, review.product.name], [lamp.id, lamp.name])
+  assert.deepEqual((await call('GET', '/api/ratings/me', { token: tech })).data, [])
+
+  const update = (over, token = customer) => call('PATCH', '/api/auth/me', { token, body: over })
+  const { user } = (await call('GET', '/api/auth/me', { token: customer })).data
+  assert.equal((await update({ name: '   ' })).status, 400)
+  assert.equal((await update({ image: 'javascript:alert(1)' })).status, 400)
+  assert.equal((await update({ name: 'x' }, null)).status, 401)
+  const saved = await update({ name: ' New Name ', image: '/uploads/a-b.png', role: 'ADMIN', email: 'x@example.com' })
+  assert.deepEqual(
+    [saved.data.user.name, saved.data.user.image, saved.data.user.role, saved.data.user.email],
+    ['New Name', '/uploads/a-b.png', 'CUSTOMER', user.email],
+  )
+  assert.equal((await update({ name: user.name, image: '' })).data.user.image, '')
+})
+
 test('admin routes need an admin, and the dashboard matches the database', async () => {
   for (const url of ['dashboard', 'stores', 'subscriptions', 'offers', 'coupons', 'smtp']) {
     assert.equal((await call('GET', `/api/admin/${url}`, { token: happy })).status, 403)
