@@ -10,8 +10,18 @@ import { clearCart } from '@/lib/features/cart/cartSlice';
 import { fetchProducts } from '@/lib/features/product/productSlice';
 import { formatMoney } from '@/lib/money';
 
-// cartPath is where a shopper comes back to after signing in. A themed store has its own look.
-const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/cart', className = 'lg:max-w-[340px] bg-slate-50/30 border border-slate-200 rounded-xl', buttonClass = 'bg-slate-700 py-2.5 rounded hover:bg-slate-900' }) => {
+// The classes of the marketplace. A themed store passes its own, with `address` for the form.
+const marketplace = {
+    box: 'lg:max-w-[340px] bg-slate-50/30 border border-slate-200 rounded-xl',
+    heading: 'text-xl font-medium text-slate-600',
+    select: 'border border-slate-400 p-2 rounded',
+    coupon: 'border border-slate-400 p-1.5 rounded',
+    apply: 'bg-slate-600 px-3 rounded hover:bg-slate-800',
+    button: 'bg-slate-700 py-2.5 rounded hover:bg-slate-900',
+}
+
+// cartPath is where a shopper comes back to after signing in.
+const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/cart', look = marketplace }) => {
 
     const router = useRouter();
     const dispatch = useDispatch();
@@ -71,8 +81,8 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/
     }
 
     return (
-        <div className={`w-full max-w-lg text-slate-500 text-sm p-7 ${className}`}>
-            <h2 className='text-xl font-medium text-slate-600'>Payment Summary</h2>
+        <div className={`w-full max-w-lg text-slate-500 text-sm p-7 ${look.box}`}>
+            <h2 className={look.heading}>Payment Summary</h2>
             <p className='text-slate-400 text-xs my-4'>Payment Method</p>
             <div className='flex gap-2 items-center'>
                 <input type="radio" id="COD" onChange={() => setPaymentMethod('COD')} checked={paymentMethod === 'COD'} className='accent-gray-500' />
@@ -94,7 +104,7 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/
                         <div>
                             {
                                 addressList.length > 0 && (
-                                    <select className='border border-slate-400 p-2 w-full my-3 outline-none rounded' onChange={(e) => setSelectedAddress(addressList[e.target.value])} >
+                                    <select className={`w-full my-3 outline-none ${look.select}`} onChange={(e) => setSelectedAddress(addressList[e.target.value])} >
                                         <option value="">Select Address</option>
                                         {
                                             addressList.map((address, index) => (
@@ -132,8 +142,8 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/
                 {
                     !coupon ? (
                         <form onSubmit={e => toast.promise(handleCouponCode(e), { loading: 'Checking Coupon...', success: 'Coupon applied', error: (error) => error.message })} className='flex justify-center gap-3 mt-3'>
-                            <input onChange={(e) => setCouponCodeInput(e.target.value)} value={couponCodeInput} type="text" placeholder='Coupon Code' className='border border-slate-400 p-1.5 rounded w-full outline-none' />
-                            <button className='bg-slate-600 text-white px-3 rounded hover:bg-slate-800 active:scale-95 transition-all'>Apply</button>
+                            <input onChange={(e) => setCouponCodeInput(e.target.value)} value={couponCodeInput} type="text" placeholder='Coupon Code' className={`w-full outline-none ${look.coupon}`} />
+                            <button className={`text-white active:scale-95 transition-all ${look.apply}`}>Apply</button>
                         </form>
                     ) : (
                         <div className='w-full flex items-center justify-center gap-2 text-xs mt-2'>
@@ -154,9 +164,9 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/
             </div>
             {mixed && <p className='pb-3 text-xs text-slate-400'>These stores use different currencies, so each one has its own total.</p>}
             {quote.storeCount > 1 && <p className='pb-3 text-xs text-slate-400'>Ships as {quote.storeCount} orders, one from each store.</p>}
-            <button disabled={placing} onClick={handlePlaceOrder} className={`w-full text-white active:scale-95 transition-all disabled:opacity-60 ${buttonClass}`}>Place Order</button>
+            <button disabled={placing} onClick={handlePlaceOrder} className={`w-full text-white active:scale-95 transition-all disabled:opacity-60 ${look.button}`}>Place Order</button>
 
-            {showAddressModal && <AddressModal setShowAddressModal={setShowAddressModal} onAdded={setSelectedAddress} />}
+            {showAddressModal && <AddressModal setShowAddressModal={setShowAddressModal} onAdded={setSelectedAddress} look={look.address} />}
 
         </div>
     )

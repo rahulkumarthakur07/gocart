@@ -225,6 +225,26 @@ export const ProductPage = () => {
     )
 }
 
+const field = "rounded-full border border-transparent bg-play-cream px-5 text-sm text-play-ink placeholder:text-play-ink/40 focus:border-play-violet"
+const wideButton = `${display.className} rounded-full bg-play-ink py-4 text-base font-semibold hover:bg-play-violet`
+
+const summaryLook = {
+    box: 'rounded-[2rem] bg-white lg:max-w-none',
+    heading: `${title} text-2xl`,
+    select: `${field} h-12`,
+    coupon: `${field} h-11 min-w-0`,
+    apply: `${display.className} rounded-full bg-play-ink px-5 font-semibold hover:bg-play-violet`,
+    button: wideButton,
+    address: {
+        overlay: 'items-start overflow-y-auto bg-play-ink/50 p-4 sm:items-center',
+        box: 'relative my-auto max-w-lg gap-3 rounded-[2.5rem] bg-white p-6 pt-8 sm:p-10',
+        heading: `${title} mb-3 pr-10 text-3xl sm:text-4xl`,
+        accent: 'text-play-violet',
+        field: `${field} h-13`,
+        button: `${wideButton} mt-3`,
+    },
+}
+
 const LiveCart = () => {
     const { store } = useSite()
     const dispatch = useDispatch()
@@ -261,7 +281,7 @@ const LiveCart = () => {
                     )
                 })}
             </ul>
-            <OrderSummary quote={quote} applyCoupon={applyCoupon} removeCoupon={removeCoupon} refresh={fetchQuote} cartPath={pathOf(store, { name: 'cart' })} className="rounded-[2rem] bg-white lg:max-w-none" buttonClass={`${display.className} rounded-full bg-play-ink py-4 text-base font-semibold hover:bg-play-violet`} />
+            <OrderSummary quote={quote} applyCoupon={applyCoupon} removeCoupon={removeCoupon} refresh={fetchQuote} cartPath={pathOf(store, { name: 'cart' })} look={summaryLook} />
         </div>
     )
 }
