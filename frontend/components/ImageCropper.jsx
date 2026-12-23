@@ -20,22 +20,25 @@ function isTransparent(image) {
 
 const toBlob = (canvas, type) => new Promise((resolve) => canvas.toBlob(resolve, type, 0.95))
 
-// Draws the square as a new file. A transparent picture stays transparent; any other gets a
-// white background, which shows where the picture does not fill the square.
-async function cropFile(image, box, file) {
+// Draws the frame as a new file. A transparent picture stays transparent; any other gets a
+// white background, which shows where the picture does not fill the frame.
+async function cropFile(image, box, file, aspect) {
     const type = isTransparent(image) ? 'image/png' : 'image/jpeg'
-    // As many pixels as the picture has inside the square, up to what the server keeps.
+    // As many pixels as the picture has inside the frame, up to what the server keeps. `edge` is
+    // the width.
     let edge = Math.round(clamp(image.naturalWidth / box.width, 1, MAX_EDGE))
     for (;;) {
         const canvas = document.createElement('canvas')
-        canvas.width = canvas.height = edge
+        const height = Math.max(1, Math.round(edge / aspect))
+        canvas.width = edge
+        canvas.height = height
         const context = canvas.getContext('2d')
         if (type === 'image/jpeg') {
             context.fillStyle = '#ffffff'
-            context.fillRect(0, 0, edge, edge)
+            context.fillRect(0, 0, edge, height)
         }
         context.imageSmoothingQuality = 'high'
-        context.drawImage(image, (0.5 + box.x - box.width / 2) * edge, (0.5 + box.y - box.height / 2) * edge, box.width * edge, box.height * edge)
+        context.drawImage(image, (0.5 + box.x - box.width / 2) * edge, (0.5 + box.y - box.height / 2) * height, box.width * edge, box.height * height)
         const blob = await toBlob(canvas, type)
         if (!blob) throw new Error('This image could not be cropped')
         if (blob.size <= MAX_BYTES) return new File([blob], file.name, { type })
@@ -43,9 +46,9 @@ async function cropFile(image, box, file) {
     }
 }
 
-// All positions are in parts of the square's side, so the frame and the preview share them.
-// zoom 1 fills the square with the picture's short side.
-const Cropper = ({ file, src, title, round, onDone }) => {
+// All positions are in parts of the frame's width and height, so the frame and the preview
+// share them. zoom 1 fills the frame. `ratio` compares the picture's shape with the frame's.
+const Cropper = ({ file, src, title, round, aspect, onDone }) => {
     const dialog = useRef(null)
     const image = useRef(null)
     const drag = useRef(null)
@@ -60,7 +63,7 @@ const Cropper = ({ file, src, title, round, onDone }) => {
         return () => opener?.focus?.()
     }, [])
 
-    // Zoomed out all the way, the long side fits too.
+    // Zoomed out all the way, all of it fits.
     const minZoom = ratio ? Math.min(ratio, 1 / ratio) : 1
     const width = (ratio > 1 ? ratio : 1) * zoom
     const height = (ratio > 1 ? 1 : 1 / (ratio || 1)) * zoom
@@ -74,7 +77,7 @@ const Cropper = ({ file, src, title, round, onDone }) => {
 
     const zoomTo = (value) => {
         const next = clamp(value, minZoom, MAX_ZOOM)
-        // Keeps what is in the middle of the square there.
+        // Keeps what is in the middle of the frame there.
         setCenter({ x: box.x * next / zoom, y: box.y * next / zoom })
         setZoom(next)
     }
@@ -82,12 +85,12 @@ const Cropper = ({ file, src, title, round, onDone }) => {
 
     const onPointerDown = (e) => {
         e.currentTarget.setPointerCapture(e.pointerId)
-        drag.current = { x: e.clientX, y: e.clientY, box, size: e.currentTarget.clientWidth }
+        drag.current = { x: e.clientX, y: e.clientY, box, width: e.currentTarget.clientWidth, height: e.currentTarget.clientHeight }
     }
     const onPointerMove = (e) => {
         if (!drag.current) return
-        const { x, y, box: start, size } = drag.current
-        setCenter({ x: start.x + (e.clientX - x) / size, y: start.y + (e.clientY - y) / size })
+        const { x, y, box: start, width, height } = drag.current
+        setCenter({ x: start.x + (e.clientX - x) / width, y: start.y + (e.clientY - y) / height })
     }
     const onPointerEnd = () => { drag.current = null }
 
@@ -103,7 +106,7 @@ const Cropper = ({ file, src, title, round, onDone }) => {
     const apply = async () => {
         setSaving(true)
         try {
-            onDone(await cropFile(image.current, box, file))
+            onDone(await cropFile(image.current, box, file, aspect))
         } catch (error) {
             toast.error(error.message)
             setSaving(false)
@@ -137,10 +140,11 @@ const Cropper = ({ file, src, title, round, onDone }) => {
                 onPointerUp={onPointerEnd}
                 onPointerCancel={onPointerEnd}
                 onKeyDown={onFrameKey}
-                className="relative mx-auto mt-4 aspect-square w-full max-w-72 cursor-move touch-none select-none overflow-hidden rounded-lg border border-slate-200 bg-slate-100 outline-none focus-visible:border-green-400"
+                className="relative mx-auto mt-4 w-full max-w-72 cursor-move touch-none select-none overflow-hidden rounded-lg border border-slate-200 bg-slate-100 outline-none focus-visible:border-green-400"
+                style={{ aspectRatio: aspect }}
             >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img ref={image} src={src} alt="" draggable={false} onError={onError} onLoad={(e) => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} className={`absolute max-w-none ${ratio ? '' : 'invisible'}`} style={style} />
+                <img ref={image} src={src} alt="" draggable={false} onError={onError} onLoad={(e) => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight / aspect)} className={`absolute max-w-none ${ratio ? '' : 'invisible'}`} style={style} />
             </div>
 
             <div className="mt-4 flex items-center gap-3">
@@ -150,7 +154,7 @@ const Cropper = ({ file, src, title, round, onDone }) => {
             </div>
 
             <div className="mt-4 flex items-center gap-3">
-                <div className={`relative h-14 w-14 shrink-0 overflow-hidden border border-slate-200 bg-slate-100 ${round ? 'rounded-full' : 'rounded-lg'}`}>
+                <div className={`relative h-14 shrink-0 overflow-hidden border border-slate-200 bg-slate-100 ${round ? 'rounded-full' : 'rounded-lg'}`} style={{ aspectRatio: aspect }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={src} alt="Preview" className={`absolute max-w-none ${ratio ? '' : 'invisible'}`} style={style} />
                 </div>
@@ -166,8 +170,8 @@ const Cropper = ({ file, src, title, round, onDone }) => {
     )
 }
 
-// const [cropper, crop] = useImageCropper(). Render `cropper` once. crop(file, { title, round })
-// resolves to the cropped file, or to null if the person cancels.
+// const [cropper, crop] = useImageCropper(). Render `cropper` once. crop(file, { title,
+// round, aspect }) resolves to the cropped file, or to null if the person cancels.
 export function useImageCropper() {
     const [job, setJob] = useState(null)
 
@@ -186,5 +190,5 @@ export function useImageCropper() {
         job.resolve(result)
     }
 
-    return [job && <Cropper key={job.src} file={job.file} src={job.src} title={job.title || 'Crop image'} round={job.round} onDone={onDone} />, crop]
+    return [job && <Cropper key={job.src} file={job.file} src={job.src} title={job.title || 'Crop image'} round={job.round} aspect={job.aspect || 1} onDone={onDone} />, crop]
 }

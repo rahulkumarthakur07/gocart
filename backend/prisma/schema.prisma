@@ -353,6 +353,8 @@ model Store {
   email       String
   contact     String
   currencyId  String
+  // The template the owner is working on. What shoppers see is the newest StoreSiteVersion.
+  templateId  String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -364,6 +366,9 @@ model Store {
   integrations  StoreIntegration[]
   visits        StoreVisit[]
   smtp          StoreSmtp?
+  siteDrafts    StoreSiteDraft[]
+  siteVersions  StoreSiteVersion[]
+  template      Template?     @relation(fields: [templateId], references: [id], onDelete: SetNull)
   user          User          @relation(fields: [userId], references: [id])
   currency      Currency      @relation(fields: [currencyId], references: [id])
 }
@@ -476,6 +481,7 @@ model Plan {
 
   subscriptions Subscription[] @relation("CurrentPlan")
   requests      Subscription[] @relation("RequestedPlan")
+  templates     PlanTemplate[]
 }
 
 model Subscription {
@@ -492,4 +498,74 @@ model Subscription {
   store         Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
   plan          Plan  @relation("CurrentPlan", fields: [planId], references: [id])
   requestedPlan Plan? @relation("RequestedPlan", fields: [requestedPlanId], references: [id])
+}
+
+/// A store page admins design. A page is JSON sections, checked by lib/site-blocks.js. Vendors
+/// get `published`; `draft` is what the admin is working on.
+model Template {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String    @default("")
+  thumbnail   String    @default("")
+  draft       Json
+  published   Json?
+  // Whether vendors can choose it. Taking it back keeps `published`.
+  isPublished Boolean   @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  plans    PlanTemplate[]
+  stores   Store[]
+  drafts   StoreSiteDraft[]
+  versions StoreSiteVersion[]
+}
+
+model PlanTemplate {
+  planId     String
+  templateId String
+
+  plan     Plan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+  template Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@id([planId, templateId])
+}
+
+/// What a store made of a template and has not necessarily published. `page` is a copy of the
+/// template from `pageFrom`, so a template update reaches it only when the owner asks. One per
+/// template, so switching loses nothing.
+model StoreSiteDraft {
+  storeId    String
+  templateId String
+  page       Json
+  pageFrom   DateTime
+  content    Json     @default("{}")
+  updatedAt  DateTime @updatedAt
+
+  store    Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  template Template @relation(fields: [templateId], references: [id], onDelete: Restrict)
+
+  @@id([storeId, templateId])
+}
+
+/// The publish log of a store. The highest number is live. Rows are never changed or removed:
+/// a revert adds a copy of an older one. Names are copies, so they outlive what they name.
+model StoreSiteVersion {
+  id           Int      @id @default(autoincrement())
+  storeId      String
+  number       Int
+  templateId   String?
+  templateName String
+  page         Json
+  content      Json
+  note         String   @default("")
+  publishedBy  String
+  revertedFrom Int?
+  createdAt    DateTime @default(now())
+
+  store    Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  template Template? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  @@unique([storeId, number])
 }

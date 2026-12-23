@@ -5,15 +5,16 @@ import React from 'react'
 import { formatMoney, offerLabel } from '@/lib/money'
 import ProductImage from './ProductImage'
 
-const ProductCard = ({ product }) => {
+// `compact` fills its place in a dense grid.
+const ProductCard = ({ product, compact }) => {
 
     // calculate the average rating of the product
     const rating = product.rating.length ? Math.round(product.rating.reduce((acc, curr) => acc + curr.rating, 0) / product.rating.length) : 0;
 
     return (
-        <Link href={`/product/${product.id}`} className=' group max-xl:mx-auto'>
-            <div className='relative bg-[#F5F5F5] h-40  sm:w-60 sm:h-68 rounded-lg flex items-center justify-center'>
-                <ProductImage width={500} height={500} className={`max-h-30 sm:max-h-40 w-auto group-hover:scale-115 transition duration-300 ${product.inStock ? '' : 'opacity-50'}`} src={product.images[0]} />
+        <Link href={`/product/${product.id}`} className={`group ${compact ? '' : 'max-xl:mx-auto'}`}>
+            <div className={`relative bg-[#F5F5F5] h-40 rounded-lg flex items-center justify-center ${compact ? '' : 'sm:w-60 sm:h-68'}`}>
+                <ProductImage width={500} height={500} className={`max-h-30 ${compact ? '' : 'sm:max-h-40'} w-auto group-hover:scale-115 transition duration-300 ${product.inStock ? '' : 'opacity-50'}`} src={product.images[0]} />
                 {!product.inStock ? (
                     <span className='absolute top-2 left-2 bg-slate-500 text-white text-xs px-3 py-0.5 rounded-full'>Out of stock</span>
                 ) : product.offer && (

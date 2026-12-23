@@ -27,15 +27,18 @@ import {
 import { allows, can, ownerOnly, parseStaffAccess, PERMISSIONS, ROLE_PERMISSIONS } from '../lib/staff.js'
 import { compareSales, daySeries, during, hasPeriod, parsePeriod, storeTraffic, visitorsPerDay } from '../lib/analytics.js'
 import { removeUnused } from '../lib/images.js'
+import { listPlans } from '../lib/sites.js'
 import { optionLabel, optionsInclude, parseDetails, parseOptions, saveProduct } from '../lib/variants.js'
 import { bool, date, email, image, imageList, integer, money, text } from '../lib/validate.js'
 import { requireVendorStore } from '../middleware/auth.js'
+import { addSiteRoutes } from './vendor-site.js'
 
 const router = Router()
 
 // Every query below is scoped by req.store.id. A storeId sent by the client is never read.
 // Every route also says who may use it: can(...) for staff with a permission, or ownerOnly.
 router.use(...requireVendorStore)
+addSiteRoutes(router)
 
 const orderInclude = {
   orderItems: { include: { product: true } },
@@ -731,7 +734,7 @@ async function billing(storeId) {
     getSubscription(storeId),
     getEffectivePlan(storeId),
     getUsage(storeId),
-    prisma.plan.findMany({ orderBy: { sortOrder: 'asc' } }),
+    listPlans(),
   ])
   return {
     plan: subscription.plan,

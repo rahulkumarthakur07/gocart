@@ -12,6 +12,7 @@ import { currencySelect, getDefaultCurrency, lockActiveCurrency } from '../lib/c
 import { STARTER_PLAN_ID } from '../lib/plan-catalog.js'
 import { loadLiveOffers, offerSnapshot } from '../lib/pricing.js'
 import { removeUnused } from '../lib/images.js'
+import { publicSite } from '../lib/sites.js'
 import { email, image, text } from '../lib/validate.js'
 import { requireAuth } from '../middleware/auth.js'
 
@@ -130,13 +131,15 @@ router.get(
     if (!store) throw new AppError(404, 'Store not found')
 
     const { Product: rows, ...info } = store
-    const offers = await loadLiveOffers([store.id])
+    const [offers, site] = await Promise.all([loadLiveOffers([store.id]), publicSite(store.id)])
     const products = rows.map((product) => serializeProduct(product, offers))
     const ratings = products.flatMap((product) => product.rating)
     const published = new Set(products.map((product) => product.id))
 
     res.json({
       ...serializeStore(info),
+      // The published page, or null for the standard one.
+      site,
       products,
       rating: {
         count: ratings.length,

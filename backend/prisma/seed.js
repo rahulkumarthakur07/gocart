@@ -5,6 +5,7 @@ import { cpSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PLANS } from '../src/lib/plan-catalog.js'
+import { TEMPLATES } from '../src/lib/template-catalog.js'
 import { ROLE_PERMISSIONS } from '../src/lib/staff.js'
 
 const prisma = new PrismaClient()
@@ -48,6 +49,7 @@ async function main() {
   await prisma.product.deleteMany()
   await prisma.category.deleteMany()
   await prisma.store.deleteMany()
+  await prisma.template.deleteMany()
   await prisma.currency.deleteMany()
   await prisma.coupon.deleteMany()
   await prisma.otpCode.deleteMany()
@@ -60,6 +62,17 @@ async function main() {
 
   for (const { id, ...plan } of PLANS) {
     await prisma.plan.upsert({ where: { id }, create: { id, ...plan }, update: plan })
+  }
+
+  for (const [index, { id, name, description, plans, page }] of TEMPLATES.entries()) {
+    await prisma.template.create({
+      data: {
+        id, slug: id, name, description, draft: page, published: page, isPublished: true, publishedAt: new Date(),
+        // They are listed by age.
+        createdAt: new Date(Date.now() + index),
+        plans: { create: plans.map((planId) => ({ planId })) },
+      },
+    })
   }
 
   const usd = await prisma.currency.create({

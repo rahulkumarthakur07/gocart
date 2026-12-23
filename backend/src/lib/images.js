@@ -68,7 +68,13 @@ async function isUsed(url) {
     prisma.store.count({ where: { logo: { in: urls } } }),
     prisma.user.count({ where: { image: { in: urls } } }),
   ])
-  return counts.some((count) => count > 0)
+  if (counts.some((count) => count > 0)) return true
+  // Pages of templates and stores are JSON, with the path somewhere inside.
+  const [{ used }] = await prisma.$queryRaw`
+    SELECT EXISTS (SELECT 1 FROM "Template" WHERE "thumbnail" = ${url} OR strpos("draft"::text || COALESCE("published"::text, ''), ${url}) > 0)
+        OR EXISTS (SELECT 1 FROM "StoreSiteDraft" WHERE strpos("page"::text || "content"::text, ${url}) > 0)
+        OR EXISTS (SELECT 1 FROM "StoreSiteVersion" WHERE strpos("page"::text || "content"::text, ${url}) > 0) AS "used"`
+  return used
 }
 
 // Deletes the files of images a record had `before` and no longer has, unless something else

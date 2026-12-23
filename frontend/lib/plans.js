@@ -7,6 +7,7 @@ export function planFeatures(plan) {
         count(plan.maxActiveOffers, 'active offer', 'active offers'),
         count(plan.maxStaff, 'staff member', 'staff members'),
         'Your own store page',
+        plan.templates?.length > 0 && `${plan.templates.length === 1 ? 'Template' : 'Templates'}: ${plan.templates.map(({ name }) => name).join(', ')}`,
         'Cash on delivery',
         plan.id !== 'starter' && 'Email SMTP',
         plan.id === 'business' && 'Card payments',

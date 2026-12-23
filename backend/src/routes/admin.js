@@ -13,6 +13,7 @@ import { getSmtpRecord, parseSmtpBody, publicSmtpSettings, sendMail } from '../l
 import { adminIntegrationBoard, reviewIntegrationRequest } from '../lib/integrations.js'
 import { getBannerRecord, parseBannerBody, publicBanner, BANNER_ID } from '../lib/banner.js'
 import currenciesRouter from './admin-currencies.js'
+import templatesRouter from './admin-templates.js'
 
 const SMTP_ID = 'default'
 
@@ -20,6 +21,7 @@ const router = Router()
 
 router.use(...requireAdmin)
 router.use('/currencies', currenciesRouter)
+router.use('/templates', templatesRouter)
 
 const storeInclude = {
   user: { select: { id: true, name: true, email: true, image: true } },

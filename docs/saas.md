@@ -2,11 +2,11 @@
 
 ## Plans
 
-| Plan | Price / month | Products | Active offers | Staff | Extras |
-|---|---|---|---|---|---|
-| Starter | Free | 20 | 1 | 1 | Store page |
-| Growth | $19 | 200 | 20 | 5 | Low stock alerts, sales reports |
-| Business | $49 | Unlimited | Unlimited | 25 | Growth extras, advanced reports, priority listing |
+| Plan | Price / month | Products | Active offers | Staff | Extras | Templates |
+|---|---|---|---|---|---|---|
+| Starter | Free | 20 | 1 | 1 | Store page | Classic |
+| Growth | $19 | 200 | 20 | 5 | Low stock alerts, sales reports | Classic, Showcase |
+| Business | $49 | Unlimited | Unlimited | 25 | Growth extras, advanced reports, priority listing | Classic, Showcase, Catalog |
 
 The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` holds the values the seed writes, and the `multivendor_saas` migration inserts the same rows.
 
@@ -16,6 +16,17 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - A paid plan counts until `currentPeriodEnd`, whatever its status (`trialing`, `active`, `past_due`, `canceled`). After that, Starter limits apply until an admin renews it.
 - Unpublished products count towards the product limit. Paused and ended offers do not count towards the offer limit.
 - `User.isPlus` is a shopper membership for member coupons. It has nothing to do with these plans.
+
+## Store templates
+
+- A template is a page made of sections, stored as JSON. `backend/src/lib/site-blocks.js` lists the section types and their fields, and rejects anything else. `frontend/components/site/StoreSite.jsx` draws them, so a new type needs both. Products, prices, offers and contact details are not part of the page: they are read when it is shown.
+- Admins build templates at `/admin/templates` and choose which plans include them (`PlanTemplate`). Saving changes the draft. Vendors get a change once it is published.
+- Owners choose a template at `/store/template`. They can edit its texts and images, not its sections. Staff have no access.
+- `StoreSiteDraft` holds a store's own copy of the template (`page`) and what the store wrote over it (`content`), one per template. A newer template is offered to the vendor and never applied by itself.
+- Publishing writes a full copy of the page to `StoreSiteVersion`. The highest number is live at `/b/[slug]`. Reverting publishes the old copy under a new number, so the log is never rewritten. A store without a version shows the standard page (`StorePage`).
+- A store that loses a template, by a plan change or because it was unpublished, keeps its live page and its draft. It cannot publish that template again. A template with store drafts cannot be deleted, only unpublished.
+- The bar on top and "Powered by yetiwize" are outside the sections, so no template or vendor can remove them.
+- The `store_templates` migration adds Classic, Showcase and Catalog and gives them to the plans.
 
 ## Staff
 

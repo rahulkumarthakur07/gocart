@@ -328,7 +328,7 @@ test('shoppers manage only their own addresses, reviews and profile', async () =
 })
 
 test('admin routes need an admin, and the dashboard matches the database', async () => {
-  for (const url of ['dashboard', 'stores', 'customers', 'products', 'categories', 'currencies', 'orders', 'reviews', 'subscriptions', 'offers', 'coupons', 'smtp', 'integrations', 'banner']) {
+  for (const url of ['dashboard', 'stores', 'customers', 'products', 'categories', 'currencies', 'templates', 'orders', 'reviews', 'subscriptions', 'offers', 'coupons', 'smtp', 'integrations', 'banner']) {
     assert.equal((await call('GET', `/api/admin/${url}`, { token: happy })).status, 403)
     assert.equal((await call('GET', `/api/admin/${url}`, { token: customer })).status, 403)
     assert.equal((await call('GET', `/api/admin/${url}`)).status, 401)
@@ -464,6 +464,13 @@ const STAFF_ACCESS = {
   'POST /staff': null,
   'PATCH /staff/:id': null,
   'DELETE /staff/:id': null,
+  'GET /site': null,
+  'PUT /site/template': null,
+  'PUT /site/draft': null,
+  'POST /site/draft/update': null,
+  'POST /site/publish': null,
+  'GET /site/versions/:number': null,
+  'POST /site/versions/:number/revert': null,
   'GET /integrations': null,
   'GET /integrations/smtp': null,
   'PUT /integrations/smtp': null,
@@ -1312,4 +1319,128 @@ test('dashboards, reports, analytics and earnings follow the chosen dates', asyn
   await plan(subscription.planId)
   await prisma.storeVisit.deleteMany({ where: { visitorId: { startsWith: 'v-' } } })
   await prisma.order.deleteMany({ where: { id: { in: made.map(({ id }) => id) } } })
+})
+
+const hero = (props = {}) => ({ id: 'hero', type: 'hero', props: { heading: 'Hello', ...props } })
+const templatesApi = (method, path = '', body) => call(method, `/api/admin/templates${path}`, { token: admin, body })
+const site = (method, path = '', body, token = happy) => call(method, `/api/vendor/site${path}`, { token, body })
+const publicPage = async (slug = 'happyshop') => (await call('GET', `/api/stores/${slug}`)).data.site?.page ?? null
+const heroOf = (page) => page.sections.find((section) => section.type === 'hero').props
+
+test('admins design templates: unknown sections, fields and images are refused', async () => {
+  for (const token of [happy, customer]) assert.equal((await call('POST', '/api/admin/templates', { token, body: {} })).status, 403)
+  const make = (sections, more) => templatesApi('POST', '', { name: 'Test page', page: { sections }, ...more })
+  for (const sections of [
+    [{ id: 'a', type: 'script', props: {} }], [{ id: 'a', type: 'toString', props: {} }], [hero(), hero()], 'x',
+    [{ id: 'a', type: 'header' }, { id: 'b', type: 'header' }], [hero({ image: 'javascript:alert(1)' })],
+    [hero({ style: 'huge' })], [hero({ heading: 'x'.repeat(121) })], [hero({ heading: { a: 1 } })],
+  ]) assert.equal((await make(sections)).status, 400, JSON.stringify(sections).slice(0, 80))
+  assert.equal((await make([hero()], { planIds: ['gold'] })).status, 400)
+
+  const { status, data } = await make([hero({ extra: '<b>' })], { planIds: ['growth'] })
+  assert.deepEqual([status, data.slug, data.isPublished, data.planIds, data.stores], [201, 'test-page', false, ['growth'], 0])
+  assert.deepEqual(data.draft.sections[0].props, { image: '', heading: 'Hello', text: '', button: '', style: 'cover' })
+  assert.equal((await make([hero()])).data.slug, 'test-page-2')
+
+  // Vendors and the pricing page see it once it is published.
+  const names = async () => (await call('GET', '/api/plans')).data.map((plan) => plan.templates.map((t) => t.name).join())
+  assert.deepEqual(await names(), ['Classic', 'Classic,Showcase', 'Classic,Showcase,Catalog'])
+  assert.equal((await site('PUT', '/template', { templateId: data.id })).status, 403)
+  assert.equal((await templatesApi('POST', `/${data.id}/publish`)).data.isPublished, true)
+  assert.equal((await templatesApi('POST', `/${data.id}/publish`)).status, 409)
+  assert.deepEqual(await names(), ['Classic', 'Classic,Showcase,Test page', 'Classic,Showcase,Catalog'])
+  assert.deepEqual((await templatesApi('PATCH', `/${data.id}`, { planIds: ['starter'] })).data.planIds, ['starter'])
+  assert.deepEqual((await call('GET', '/api/vendor/billing', { token: happy })).data.plans[0].templates.map((t) => t.name), ['Classic', 'Test page'])
+
+  const { templates } = (await templatesApi('GET')).data
+  for (const { id } of templates.filter((t) => t.name === 'Test page')) assert.equal((await templatesApi('DELETE', `/${id}`)).status, 200)
+})
+
+test('a store page: plan gating, hidden drafts, publish log and revert', async () => {
+  const template = (await templatesApi('POST', '', { name: 'Landing', page: { sections: [hero(), { id: 'products', type: 'products' }] }, planIds: ['growth'] })).data
+  await templatesApi('POST', `/${template.id}/publish`)
+  const start = (await site('GET')).data
+  assert.deepEqual([start.draft, start.live, start.versions], [null, null, []])
+  assert.deepEqual(start.templates.map((t) => [t.name, t.allowed]), [['Classic', true], ['Showcase', true], ['Catalog', false], ['Landing', true]])
+  assert.deepEqual(start.templates[2].plans.map((p) => p.name), ['Business'])
+  assert.equal(await publicPage(), null)
+
+  assert.equal((await site('PUT', '/template', { templateId: 'catalog' })).status, 403)
+  assert.equal((await site('PUT', '/template', { templateId: 'showcase' }, tech)).status, 403, 'Starter')
+  assert.equal((await site('PUT', '/template', { templateId: 'none' })).status, 403)
+  assert.equal((await site('POST', '/publish')).status, 409, 'nothing chosen')
+  assert.equal((await site('PUT', '/template', { templateId: template.id })).data.draft.changed, true)
+
+  // Only text and images.
+  const save = (fields, templateId = template.id) => site('PUT', '/draft', { templateId, content: { hero: fields } })
+  for (const fields of [{ style: 'split' }, { nope: 'x' }, { image: '/etc/passwd' }, 'x']) assert.equal((await save(fields)).status, 400, JSON.stringify(fields))
+  assert.equal((await save({ heading: 'x' }, 'classic')).status, 409, 'another template')
+  const image = async (blue) => (await upload(await picture(40, 20, { r: 0, g: 0, b: blue, alpha: 1 }))).data.url
+  const [one, two] = [await image(10), await image(200)]
+  assert.deepEqual((await save({ heading: 'First', image: one, text: '' })).data.draft.content, { hero: { heading: 'First', image: one } })
+  assert.equal(await publicPage(), null, 'a draft is not public')
+
+  const first = await site('POST', '/publish', { note: 'Opening' })
+  assert.deepEqual([first.data.live.number, first.data.draft.changed], [1, false])
+  assert.equal((await site('POST', '/publish')).status, 409, 'nothing new')
+  assert.deepEqual([heroOf(await publicPage()).heading, heroOf(await publicPage()).image], ['First', one])
+
+  await save({ heading: 'Second', image: two })
+  assert.equal(heroOf(await publicPage()).heading, 'First')
+  assert.equal((await fetchImage(one)).status, 200, 'version 1 still shows it')
+  await site('POST', '/publish')
+  assert.equal(heroOf(await publicPage()).heading, 'Second')
+
+  // Back to version 1. The log grows, and the draft follows because it held nothing new.
+  const back = (await site('POST', '/versions/1/revert')).data
+  assert.deepEqual(back.versions.map((v) => [v.number, v.revertedFrom, v.canRevert, v.note]), [[3, 1, false, ''], [2, null, true, ''], [1, null, true, 'Opening']])
+  assert.ok(back.versions.every((v) => v.templateName === 'Landing' && v.publishedBy === 'Happy Shop Owner'))
+  assert.deepEqual([heroOf(await publicPage()).heading, back.draft.content.hero.heading, back.draft.changed], ['First', 'First', false])
+  assert.equal((await site('POST', '/versions/3/revert')).status, 409)
+  assert.equal((await site('POST', '/versions/9/revert')).status, 404)
+  assert.equal((await site('GET', '/versions/1', undefined, tech)).status, 404, 'another store')
+  await save({ heading: 'Unpublished' })
+  assert.equal((await site('POST', '/versions/2/revert')).data.draft.content.hero.heading, 'Unpublished', 'kept')
+  assert.equal(heroOf((await site('GET', '/versions/1')).data.page).heading, 'First')
+
+  // A new template version waits for the vendor, and keeps what they wrote.
+  await templatesApi('PATCH', `/${template.id}`, { page: { sections: [{ id: 'header', type: 'header' }, hero({ text: 'New intro' })] } })
+  assert.equal((await site('GET')).data.draft.updateAvailable, false, 'only a draft of the admin')
+  await templatesApi('POST', `/${template.id}/publish`)
+  assert.equal((await site('GET')).data.draft.updateAvailable, true)
+  assert.equal((await publicPage()).sections.length, 2)
+  assert.equal((await publicPage()).sections[1].type, 'products')
+  const { draft } = (await site('POST', '/draft/update')).data
+  assert.deepEqual([draft.updateAvailable, draft.page.sections[0].type, draft.content.hero.heading], [false, 'header', 'Unpublished'])
+
+  // Switching keeps the work, and losing the plan or the template keeps the live page.
+  await site('PUT', '/template', { templateId: 'classic' })
+  assert.equal((await site('PUT', '/template', { templateId: template.id })).data.draft.content.hero.heading, 'Unpublished')
+  assert.equal((await templatesApi('DELETE', `/${template.id}`)).status, 409)
+  await templatesApi('POST', `/${template.id}/unpublish`)
+  const lost = (await site('GET')).data
+  assert.deepEqual([lost.live.allowed, lost.draft.allowed, lost.templates.at(-1).available], [false, false, false])
+  assert.equal(heroOf(await publicPage()).heading, 'Second')
+  assert.equal((await site('POST', '/publish')).status, 403)
+  assert.equal((await site('POST', '/versions/1/revert')).status, 200, 'the same template as the live one')
+
+  await templatesApi('POST', `/${template.id}/publish`)
+  const store = await prisma.store.findUnique({ where: { username: 'happyshop' } })
+  const lapse = (days) => prisma.subscription.update({ where: { storeId: store.id }, data: { currentPeriodEnd: new Date(Date.now() + days * DAY) } })
+  await site('PUT', '/template', { templateId: 'classic' })
+  await site('POST', '/publish')
+  await lapse(-1)
+  assert.equal((await site('POST', '/versions/1/revert')).status, 403, 'live is Classic now')
+  assert.equal((await publicPage()).sections[0].type, 'header')
+  await lapse(30)
+
+  // Two publishes at once make one version each, or one of them has nothing to publish.
+  await site('PUT', '/draft', { templateId: 'classic', content: { header: { tagline: 'Hi' } } })
+  const both = await Promise.all([site('POST', '/publish'), site('POST', '/publish')])
+  assert.deepEqual(both.map((r) => r.status).sort(), [200, 409])
+
+  await prisma.store.update({ where: { id: store.id }, data: { templateId: null } })
+  await prisma.storeSiteVersion.deleteMany({ where: { storeId: store.id } })
+  await prisma.storeSiteDraft.deleteMany({ where: { storeId: store.id } })
+  assert.equal((await templatesApi('DELETE', `/${template.id}`)).status, 200)
 })

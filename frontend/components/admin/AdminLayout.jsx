@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"
 import Loading from "../Loading"
 import Link from "next/link"
-import { ArrowRightIcon, CreditCardIcon, HomeIcon, LayoutListIcon, PlugIcon, SettingsIcon, ShoppingBasketIcon, StarIcon, StoreIcon, TagsIcon, TicketPercentIcon, UsersIcon } from "lucide-react"
+import { ArrowRightIcon, CreditCardIcon, HomeIcon, LayoutListIcon, LayoutTemplateIcon, PlugIcon, SettingsIcon, ShoppingBasketIcon, StarIcon, StoreIcon, TagsIcon, TicketPercentIcon, UsersIcon } from "lucide-react"
 import DashboardShell from "../dashboard/DashboardShell"
 import { fetchCurrentUser } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
@@ -17,6 +17,7 @@ const adminLinks = [
     { name: 'Reviews', href: '/admin/reviews', icon: StarIcon, group: 'Operations' },
     { name: 'Subscriptions', href: '/admin/subscriptions', icon: CreditCardIcon, group: 'Billing' },
     { name: 'Coupons', href: '/admin/coupons', icon: TicketPercentIcon, group: 'Billing' },
+    { name: 'Templates', href: '/admin/templates', paths: ['/admin/templates/'], icon: LayoutTemplateIcon, group: 'Platform' },
     { name: 'Integrations', href: '/admin/integrations', icon: PlugIcon, group: 'Platform' },
     { name: 'Settings', href: '/admin/settings', paths: ['/admin/settings/'], icon: SettingsIcon, group: 'Platform' },
 ]
