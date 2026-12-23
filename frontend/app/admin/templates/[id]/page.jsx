@@ -11,6 +11,7 @@ import { api } from "@/lib/api"
 import { useDefaultCurrency } from "@/lib/features/currency/currencySlice"
 import { notify } from "@/lib/notify"
 import { useSiteImages, useUnsavedWarning } from "@/lib/site"
+import Required from "@/components/Required"
 
 const gray = "rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200 disabled:opacity-60"
 const startWith = ['header', 'hero', 'products', 'contact', 'footer']
@@ -134,7 +135,7 @@ export default function EditTemplate() {
     const details = (
         <div className="space-y-5">
             <p className="text-slate-400">These apply as soon as you save. The page itself waits until you publish.</p>
-            <label className="block">Name<input type="text" name="name" maxLength={60} value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="Template name" className={control} /></label>
+            <label className="block">Name<Required /><input type="text" aria-required name="name" maxLength={60} value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="Template name" className={control} /></label>
             <label className="block">Description<textarea name="description" rows={3} maxLength={200} value={form.description} onChange={(e) => set({ description: e.target.value })} placeholder="What kind of store it suits" className={`${control} resize-none`} /></label>
             {!saved && (
                 <label className="block">Look

@@ -7,6 +7,7 @@ import { api } from "@/lib/api"
 import { useList } from "@/lib/list"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
+import Required from "@/components/Required"
 
 const columns = [
     { label: 'Code', sort: 'code' },
@@ -59,21 +60,21 @@ export default function AdminCoupons() {
             <form onSubmit={(e) => toast.promise(handleAddCoupon(e), { loading: "Adding coupon...", success: "Coupon added", error: (error) => error.message })} className="rounded-xl border border-slate-100 p-5 text-sm">
                 <h2 className="text-base font-medium text-slate-800">Add Coupons</h2>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <input type="text" placeholder="Coupon Code" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
+                    <input type="text" placeholder="Coupon Code *" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
                         name="code" value={newCoupon.code} onChange={handleChange} required
                     />
-                    <input type="number" placeholder="Coupon Discount (%)" min={1} max={100} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
+                    <input type="number" placeholder="Coupon Discount (%) *" min={1} max={100} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
                         name="discount" value={newCoupon.discount} onChange={handleChange} required
                     />
                 </div>
-                <input type="text" placeholder="Coupon Description" className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
+                <input type="text" placeholder="Coupon Description *" className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
                     name="description" value={newCoupon.description} onChange={handleChange} required
                 />
 
                 <label>
-                    <p className="mt-3">Coupon Expiry Date</p>
+                    <p className="mt-3">Coupon Expiry Date<Required /></p>
                     <input type="date" placeholder="Coupon Expires At" className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
-                        name="expiresAt" value={format(newCoupon.expiresAt, 'yyyy-MM-dd')} onChange={handleChange}
+                        name="expiresAt" value={format(newCoupon.expiresAt, 'yyyy-MM-dd')} onChange={handleChange} required
                     />
                 </label>
 

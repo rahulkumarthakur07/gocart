@@ -13,6 +13,7 @@ import { productsChanged } from "@/lib/features/product/productSlice"
 import { thumbUrl } from "@/lib/images"
 import { notify } from "@/lib/notify"
 import { uploadImage } from "@/lib/upload"
+import Required from "@/components/Required"
 
 const field = "mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-slate-700 outline-none focus:border-green-400"
 const softButton = "inline-flex items-center justify-center gap-2 rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200"
@@ -118,15 +119,15 @@ export default function StoreSettings() {
             <div className="grid items-start gap-6 xl:grid-cols-3">
                 <div className="flex min-w-0 flex-col gap-6 xl:col-span-2">
                     <Section title="About your store" text="Shoppers see this on your store page.">
-                        <label className="block">Name<input name="name" value={draft.name} onChange={onChange} maxLength={80} className={field} required /></label>
-                        <label className="block">Description<textarea name="description" value={draft.description} onChange={onChange} rows={4} maxLength={2000} className={`${field} resize-none`} required /></label>
+                        <label className="block">Name<Required /><input name="name" value={draft.name} onChange={onChange} maxLength={80} className={field} required /></label>
+                        <label className="block">Description<Required /><textarea name="description" value={draft.description} onChange={onChange} rows={4} maxLength={2000} className={`${field} resize-none`} required /></label>
                     </Section>
                     <Section title="Contact" text="How shoppers can reach you.">
                         <div className="grid gap-4 sm:grid-cols-2">
-                            <label className="block">Email<input type="email" name="email" value={draft.email} onChange={onChange} className={field} required /></label>
-                            <label className="block">Phone<input type="tel" name="contact" value={draft.contact} onChange={onChange} maxLength={40} className={field} required /></label>
+                            <label className="block">Email<Required /><input type="email" name="email" value={draft.email} onChange={onChange} className={field} required /></label>
+                            <label className="block">Phone<Required /><input type="tel" name="contact" value={draft.contact} onChange={onChange} maxLength={40} className={field} required /></label>
                         </div>
-                        <label className="block">Address<textarea name="address" value={draft.address} onChange={onChange} rows={2} maxLength={300} className={`${field} resize-none`} required /></label>
+                        <label className="block">Address<Required /><textarea name="address" value={draft.address} onChange={onChange} rows={2} maxLength={300} className={`${field} resize-none`} required /></label>
                     </Section>
                 </div>
 

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react"
 import { api } from "@/lib/api"
 import { getStoredUser } from "@/lib/auth-client"
 import { notify } from "@/lib/notify"
+import Required from "@/components/Required"
 
 const emptyForm = {
     enabled: false,
@@ -73,18 +74,20 @@ const SmtpSetup = ({ loadPath, savePath, testPath, defaultFromName = 'Yetiwize',
     if (failed) return <p className="py-10 text-center text-slate-400">{failed}</p>
     if (loading) return <p className="py-10 text-center text-slate-400">Loading SMTP...</p>
 
+    const needsPassword = Boolean(form.enabled && form.username.trim() && !hasPassword)
+
     return (
         <div className="space-y-6 text-sm text-slate-500">
             <form onSubmit={saveSettings}>
                 <Toggle name="enabled" checked={form.enabled} onChange={onChange} label="Turn SMTP on" />
 
                 <label className="mt-5 flex flex-col gap-2">
-                    Host
-                    <input name="host" value={form.host} onChange={onChange} type="text" placeholder="smtp.example.com" className={field} />
+                    <span>Host{form.enabled && <Required />}</span>
+                    <input aria-required={form.enabled} name="host" value={form.host} onChange={onChange} type="text" placeholder="smtp.example.com" className={field} />
                 </label>
                 <label className="mt-5 flex flex-col gap-2">
-                    Port
-                    <input name="port" value={form.port} onChange={onChange} type="number" min={1} max={65535} placeholder="587" className={field} />
+                    <span>Port<Required /></span>
+                    <input aria-required={true} name="port" value={form.port} onChange={onChange} type="number" min={1} max={65535} placeholder="587" className={field} />
                 </label>
                 <div className="mt-5">
                     <Toggle name="secure" checked={form.secure} onChange={onChange} label="Use SSL/TLS" />
@@ -94,12 +97,12 @@ const SmtpSetup = ({ loadPath, savePath, testPath, defaultFromName = 'Yetiwize',
                     <input name="username" value={form.username} onChange={onChange} type="text" placeholder="SMTP username" className={field} />
                 </label>
                 <label className="mt-5 flex flex-col gap-2">
-                    Password
-                    <input name="password" value={form.password} onChange={onChange} type="password" placeholder={hasPassword ? 'Leave blank to keep current password' : 'SMTP password'} className={field} />
+                    <span>Password{needsPassword && <Required />}</span>
+                    <input aria-required={needsPassword} name="password" value={form.password} onChange={onChange} type="password" placeholder={hasPassword ? 'Leave blank to keep current password' : 'SMTP password'} className={field} />
                 </label>
                 <label className="mt-5 flex flex-col gap-2">
-                    From email
-                    <input name="fromEmail" value={form.fromEmail} onChange={onChange} type="email" placeholder="noreply@example.com" className={field} />
+                    <span>From email{form.enabled && <Required />}</span>
+                    <input aria-required={form.enabled} name="fromEmail" value={form.fromEmail} onChange={onChange} type="email" placeholder="noreply@example.com" className={field} />
                 </label>
                 <label className="mt-5 flex flex-col gap-2">
                     From name
@@ -111,8 +114,8 @@ const SmtpSetup = ({ loadPath, savePath, testPath, defaultFromName = 'Yetiwize',
             <div className="rounded-xl border border-slate-100 p-4">
                 <h3 className="text-base font-medium text-slate-800">Send test email</h3>
                 <label className="mt-4 flex flex-col gap-2">
-                    Recipient
-                    <input value={testTo} onChange={(e) => setTestTo(e.target.value)} type="email" placeholder="Enter your email" className={field} />
+                    <span>Recipient<Required /></span>
+                    <input aria-required={true} value={testTo} onChange={(e) => setTestTo(e.target.value)} type="email" placeholder="Enter your email" className={field} />
                 </label>
                 <button type="button" onClick={sendTest} className="mt-4 rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-900">
                     Send test

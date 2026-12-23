@@ -5,6 +5,7 @@ import Link from '@/components/Link'
 import { useNavigate } from '@/lib/navigation'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
+import Required from '@/components/Required'
 
 export default function ForgotPasswordPage() {
     const navigate = useNavigate()
@@ -34,7 +35,7 @@ export default function ForgotPasswordPage() {
             panelText="Recover access with a one-time code sent to the email on your account."
         >
             <form onSubmit={(e) => toast.promise(onSubmit(e), { loading: 'Sending OTP...' })} className="flex flex-col gap-3">
-                <p>Email</p>
+                <p>Email<Required /></p>
                 <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="Enter your email" className="border border-slate-300 outline-slate-400 w-full p-2 rounded" required />
 
                 <button className="bg-slate-800 text-white px-12 py-2 rounded mt-6 active:scale-95 hover:bg-slate-900 transition w-fit">

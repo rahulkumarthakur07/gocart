@@ -73,7 +73,7 @@ export default function StoreReviews() {
                             <p className="mt-1 max-w-md break-words text-slate-600">{review.review}</p>
                             {draft?.id === review.id ? (
                                 <form onSubmit={(e) => { e.preventDefault(); saveReply(review.id, draft.text) }} className="mt-3 max-w-md">
-                                    <textarea aria-label="Your reply" autoFocus rows={3} maxLength={1000} placeholder="Shoppers can read your reply" value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} className="w-full resize-none rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400" required />
+                                    <textarea aria-label="Your reply" autoFocus rows={3} maxLength={1000} placeholder="Shoppers can read your reply *" value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} className="w-full resize-none rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400" required />
                                     <div className="mt-2 flex gap-2">
                                         <button disabled={saving} className="rounded-lg bg-black px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60">Save</button>
                                         <button type="button" onClick={() => setDraft(null)} className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200">Cancel</button>

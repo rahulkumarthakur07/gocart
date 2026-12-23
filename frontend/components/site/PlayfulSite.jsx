@@ -355,7 +355,7 @@ const SignUp = ({ section }) => {
     return (
         <>
             <form onSubmit={submit} className="mt-7 flex max-w-xl flex-wrap gap-3">
-                <input type="email" name="email" required maxLength={200} aria-label="Email address" placeholder="Your email address" className="min-h-14 min-w-0 flex-1 basis-56 rounded-full border border-white/20 bg-white/10 px-6 text-white outline-none placeholder:text-white/40 focus:border-play-yellow" />
+                <input type="email" name="email" required maxLength={200} aria-label="Email address" placeholder="Your email address *" className="min-h-14 min-w-0 flex-1 basis-56 rounded-full border border-white/20 bg-white/10 px-6 text-white outline-none placeholder:text-white/40 focus:border-play-yellow" />
                 <button disabled={state.sending} onClick={select || undefined} className={`${display.className} ${press} flex items-center gap-4 rounded-full bg-play-yellow py-1.5 pl-6 pr-1.5 font-semibold text-play-ink disabled:opacity-60`}>{section.props.button || 'Sign up'} <span className="flex size-11 items-center justify-center rounded-full bg-play-ink text-white"><ArrowRightIcon size={18} /></span></button>
             </form>
             <p role="status" className="mt-3 text-sm text-play-yellow">{state.done ? 'Thanks, you are on the list.' : state.error}</p>

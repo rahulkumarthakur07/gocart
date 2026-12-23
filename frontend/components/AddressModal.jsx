@@ -50,18 +50,18 @@ const AddressModal = ({ setShowAddressModal, onAdded, look = marketplace }) => {
         <form onSubmit={e => toast.promise(handleSubmit(e), { loading: 'Adding Address...', success: 'Address added', error: (error) => error.message })} className={`fixed inset-0 z-50 backdrop-blur flex justify-center ${look.overlay}`}>
             <div className={`flex flex-col w-full ${look.box}`}>
                 <h2 className={look.heading}>Add New <span className={look.accent}>Address</span></h2>
-                <input name="name" onChange={handleAddressChange} value={address.name} className={`outline-none w-full ${look.field}`} type="text" placeholder="Enter your name" required />
-                <input name="email" onChange={handleAddressChange} value={address.email} className={`outline-none w-full ${look.field}`} type="email" placeholder="Email address" required />
-                <input name="street" onChange={handleAddressChange} value={address.street} className={`outline-none w-full ${look.field}`} type="text" placeholder="Street" required />
+                <input name="name" onChange={handleAddressChange} value={address.name} className={`outline-none w-full ${look.field}`} type="text" placeholder="Enter your name *" required />
+                <input name="email" onChange={handleAddressChange} value={address.email} className={`outline-none w-full ${look.field}`} type="email" placeholder="Email address *" required />
+                <input name="street" onChange={handleAddressChange} value={address.street} className={`outline-none w-full ${look.field}`} type="text" placeholder="Street *" required />
                 <div className="flex gap-4">
-                    <input name="city" onChange={handleAddressChange} value={address.city} className={`outline-none w-full ${look.field}`} type="text" placeholder="City" required />
-                    <input name="state" onChange={handleAddressChange} value={address.state} className={`outline-none w-full ${look.field}`} type="text" placeholder="State" required />
+                    <input name="city" onChange={handleAddressChange} value={address.city} className={`outline-none w-full ${look.field}`} type="text" placeholder="City *" required />
+                    <input name="state" onChange={handleAddressChange} value={address.state} className={`outline-none w-full ${look.field}`} type="text" placeholder="State *" required />
                 </div>
                 <div className="flex gap-4">
-                    <input name="zip" onChange={handleAddressChange} value={address.zip} className={`outline-none w-full ${look.field}`} type="text" placeholder="Zip code" required />
-                    <input name="country" onChange={handleAddressChange} value={address.country} className={`outline-none w-full ${look.field}`} type="text" placeholder="Country" required />
+                    <input name="zip" onChange={handleAddressChange} value={address.zip} className={`outline-none w-full ${look.field}`} type="text" placeholder="Zip code *" required />
+                    <input name="country" onChange={handleAddressChange} value={address.country} className={`outline-none w-full ${look.field}`} type="text" placeholder="Country *" required />
                 </div>
-                <input name="phone" onChange={handleAddressChange} value={address.phone} className={`outline-none w-full ${look.field}`} type="text" placeholder="Phone" required />
+                <input name="phone" onChange={handleAddressChange} value={address.phone} className={`outline-none w-full ${look.field}`} type="text" placeholder="Phone *" required />
                 <button className={`text-white active:scale-95 transition-all ${look.button}`}>Save address</button>
                 <button type="button" aria-label="Close" onClick={() => setShowAddressModal(false)} className="absolute top-5 right-5 text-slate-500 hover:text-slate-700"><XIcon size={30} /></button>
             </div>

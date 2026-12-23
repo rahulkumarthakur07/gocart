@@ -1,5 +1,6 @@
 'use client'
 import { drawerField } from "@/components/dashboard/Drawer"
+import Required from "@/components/Required"
 
 // Stock of a product, one number per option, or a single one without colors and sizes.
 // rows: [{ key, label, hex, was }]. values holds what was typed, by key.
@@ -16,7 +17,7 @@ const StockFields = ({ rows, values, onChange, disabled }) => {
                         <label key={row.key} className={row.key ? 'flex items-center justify-between gap-3' : 'block'}>
                             <span className="flex min-w-0 items-center gap-2">
                                 {row.hex && <span className="h-4 w-4 shrink-0 rounded-full border border-slate-200" style={{ backgroundColor: row.hex }} />}
-                                <span className="truncate text-slate-700">{row.label}</span>
+                                <span className="truncate text-slate-700">{row.label}{!row.key && !disabled && <Required />}</span>
                                 {row.was > 0 && change !== 0 && <span className="shrink-0 text-xs text-slate-400">{change > 0 ? `+${change}` : change}</span>}
                             </span>
                             <input type="number" min="0" step="1" required value={value(row)} disabled={disabled} onChange={(e) => onChange({ ...values, [row.key]: e.target.value })} className={row.key ? `${drawerField} mt-0 max-w-28` : drawerField} />

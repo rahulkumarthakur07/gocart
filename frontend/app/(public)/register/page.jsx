@@ -6,6 +6,7 @@ import Link from '@/components/Link'
 import { useNavigate } from '@/lib/navigation'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
+import Required from '@/components/Required'
 
 export default function RegisterPage() {
     const navigate = useNavigate()
@@ -41,16 +42,16 @@ export default function RegisterPage() {
             panelText="Create an account to shop from multiple vendors and keep your orders in one place."
         >
             <form onSubmit={(e) => toast.promise(onSubmit(e), { loading: 'Creating account...' })} className="flex flex-col gap-3">
-                <p>Name</p>
+                <p>Name<Required /></p>
                 <input name="name" value={form.name} onChange={onChange} type="text" placeholder="Enter your name" className="border border-slate-300 outline-slate-400 w-full p-2 rounded" required />
 
-                <p>Email</p>
+                <p>Email<Required /></p>
                 <input name="email" value={form.email} onChange={onChange} type="email" placeholder="Enter your email" className="border border-slate-300 outline-slate-400 w-full p-2 rounded" required />
 
-                <p>Password</p>
+                <p>Password<Required /></p>
                 <input name="password" value={form.password} onChange={onChange} type="password" placeholder="Create a password" className="border border-slate-300 outline-slate-400 w-full p-2 rounded" required minLength={6} />
 
-                <p>Confirm password</p>
+                <p>Confirm password<Required /></p>
                 <input name="confirm" value={form.confirm} onChange={onChange} type="password" placeholder="Confirm your password" className="border border-slate-300 outline-slate-400 w-full p-2 rounded" required minLength={6} />
 
                 <button className="bg-slate-800 text-white px-12 py-2 rounded mt-6 active:scale-95 hover:bg-slate-900 transition w-fit">

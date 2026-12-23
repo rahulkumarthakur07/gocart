@@ -3,6 +3,7 @@ import { useState } from "react"
 import toast from "react-hot-toast"
 import Drawer, { drawerField } from "@/components/dashboard/Drawer"
 import ProductPicker from "./ProductPicker"
+import Required from "@/components/Required"
 
 // Asks once more before the page goes live. `favorites` (lib/site.js) is set when the page shows
 // products the vendor has to pick. onPublish gets the note, and the picks if they changed.
@@ -24,7 +25,7 @@ const PublishDrawer = ({ text, store, favorites, onPublish, onClose }) => {
             {favorites && (
                 <div className="mt-5">
                     <p className="mb-2 font-medium text-slate-800">Which products are your favorites? They get the best place on your home page.</p>
-                    <ProductPicker label="Favorite products" store={store} value={ids} max={favorites.max} onChange={setIds} />
+                    <ProductPicker label={<>Favorite products{store.products.length > 0 && <Required />}</>} store={store} value={ids} max={favorites.max} onChange={setIds} />
                 </div>
             )}
             <label className="mt-5 block">Note (optional)

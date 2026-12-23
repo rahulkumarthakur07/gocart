@@ -8,6 +8,7 @@ import { api } from "@/lib/api"
 import { fetchCurrentUser, getStoredUser } from "@/lib/auth-client"
 import { notify } from "@/lib/notify"
 import { uploadImage } from "@/lib/upload"
+import Required from "@/components/Required"
 
 const field = "p-2 px-4 outline-none border border-slate-200 rounded w-full"
 
@@ -71,7 +72,7 @@ export default function Profile() {
                     </label>
                     {image && <button type="button" onClick={() => setPicture('')} className="text-red-500 hover:text-red-800 transition">Remove</button>}
                 </div>
-                <label className="flex flex-col gap-2">Name<input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className={field} required /></label>
+                <label className="flex flex-col gap-2"><span>Name<Required /></span><input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className={field} required /></label>
                 <label className="flex flex-col gap-2">Email<input type="email" value={user.email} className={`${field} bg-slate-50 text-slate-400`} disabled /></label>
                 {cropper}
                 <button disabled={saving} className="w-fit bg-slate-800 text-white px-8 py-2.5 rounded hover:bg-slate-900 active:scale-95 transition disabled:opacity-60">Save Changes</button>

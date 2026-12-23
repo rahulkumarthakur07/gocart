@@ -8,6 +8,7 @@ import { useNavigate } from '@/lib/navigation'
 import { useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import toast from 'react-hot-toast'
+import Required from '@/components/Required'
 
 function VerifyOtpContent() {
     const navigate = useNavigate()
@@ -64,7 +65,7 @@ function VerifyOtpContent() {
             panelText={isReset ? 'Confirm the code from your email, then choose a new password.' : 'Confirm the code from your email to activate your Yetiwize account.'}
         >
             <form onSubmit={(e) => toast.promise(onSubmit(e), { loading: 'Verifying OTP...' })} className="flex flex-col gap-4">
-                <p>One-time password</p>
+                <p>One-time password<Required /></p>
                 <OtpInput value={otp} onChange={setOtp} />
 
                 <button className="bg-slate-800 text-white px-12 py-2 rounded mt-4 active:scale-95 hover:bg-slate-900 transition w-fit">

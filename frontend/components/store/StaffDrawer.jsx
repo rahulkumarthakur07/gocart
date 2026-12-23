@@ -5,6 +5,7 @@ import Drawer, { drawerField as field } from "@/components/dashboard/Drawer"
 import { api } from "@/lib/api"
 import { notify } from "@/lib/notify"
 import { permissionNames, roleNames } from "@/lib/permissions"
+import Required from "@/components/Required"
 
 // Invites someone, or changes the access of the member passed in. A role ticks its usual
 // permissions, which can then be changed one by one; it can also be left out.
@@ -45,7 +46,7 @@ const StaffDrawer = ({ member, permissions, roles, onClose, onSaved }) => {
         >
             <p>Staff cannot see earnings, or change the subscription, offers, store settings or staff.</p>
             <div className="mt-5 space-y-5">
-                <label className="block">Email<input type="email" value={form.email} disabled={Boolean(member)} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="person@example.com" className={field} required /></label>
+                <label className="block">Email{!member && <Required />}<input type="email" value={form.email} disabled={Boolean(member)} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="person@example.com" className={field} required /></label>
                 <label className="block">Role (optional)
                     <select value={form.role} onChange={(e) => setRole(e.target.value)} className={field}>
                         <option value="">No preset</option>

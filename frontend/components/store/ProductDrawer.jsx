@@ -11,6 +11,7 @@ import { api } from "@/lib/api"
 import { priceStep } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { can } from "@/lib/permissions"
+import Required from "@/components/Required"
 
 const sections = ['Details', 'Images', 'Colors', 'Sizes', 'Inventory', 'Publishing']
 const blank = { name: '', description: '', category: '', mrp: '', price: '', sku: '', lowStockThreshold: 5 }
@@ -156,11 +157,11 @@ const ProductDrawer = ({ product, category: startIn = '', onClose, onSaved }) =>
 
             {section === 'Details' && (
                 <div className="space-y-5">
-                    <label className="block">Name<input type="text" name="name" maxLength={150} onChange={onInfo} value={info.name} placeholder="Enter product name" className={field} /></label>
-                    <label className="block">Description<textarea name="description" maxLength={5000} onChange={onInfo} value={info.description} placeholder="Enter product description" rows={5} className={`${field} resize-none`} /></label>
+                    <label className="block">Name<Required /><input type="text" aria-required name="name" maxLength={150} onChange={onInfo} value={info.name} placeholder="Enter product name" className={field} /></label>
+                    <label className="block">Description<Required /><textarea aria-required name="description" maxLength={5000} onChange={onInfo} value={info.description} placeholder="Enter product description" rows={5} className={`${field} resize-none`} /></label>
                     <div>
-                        <label className="block">Category
-                            <select name="category" onChange={onInfo} value={info.category} className={field}>
+                        <label className="block">Category<Required />
+                            <select name="category" aria-required onChange={onInfo} value={info.category} className={field}>
                                 <option value="">Select a category</option>
                                 {unlisted && <option value={info.category}>{info.category}</option>}
                                 {[['Your categories', own], ['More categories', shared]].map(([label, list]) => list.length > 0 && (
@@ -177,7 +178,8 @@ const ProductDrawer = ({ product, category: startIn = '', onClose, onSaved }) =>
                                 <input
                                     autoFocus
                                     aria-label="New category name"
-                                    placeholder="New category name"
+                                    placeholder="New category name *"
+                                    aria-required
                                     maxLength={60}
                                     value={newCategory}
                                     onChange={(e) => setNewCategory(e.target.value)}
@@ -191,8 +193,8 @@ const ProductDrawer = ({ product, category: startIn = '', onClose, onSaved }) =>
                         )}
                     </div>
                     <div className="grid gap-5 sm:grid-cols-2">
-                        <label className="block">MRP{unit}<input type="number" min={priceStep(currency)} step={priceStep(currency)} name="mrp" onChange={onInfo} value={info.mrp} placeholder="0" className={field} /></label>
-                        <label className="block">Price{unit}<input type="number" min={priceStep(currency)} step={priceStep(currency)} name="price" onChange={onInfo} value={info.price} placeholder="0" className={field} /></label>
+                        <label className="block">MRP{unit}<Required /><input aria-required type="number" min={priceStep(currency)} step={priceStep(currency)} name="mrp" onChange={onInfo} value={info.mrp} placeholder="0" className={field} /></label>
+                        <label className="block">Price{unit}<Required /><input aria-required type="number" min={priceStep(currency)} step={priceStep(currency)} name="price" onChange={onInfo} value={info.price} placeholder="0" className={field} /></label>
                     </div>
                     <div className="border-t border-slate-100 pt-5">
                         <p className="font-medium text-slate-800">Product details</p>
@@ -220,7 +222,7 @@ const ProductDrawer = ({ product, category: startIn = '', onClose, onSaved }) =>
                         <div key={color.key} className="rounded-xl border border-slate-100 p-4">
                             <div className="mb-4 flex items-center gap-3">
                                 <input type="color" aria-label="Color" value={color.hex} onChange={(e) => setColor(color.key, { hex: e.target.value })} className="h-9 w-10 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-1" />
-                                <input type="text" aria-label="Color name" maxLength={40} placeholder="Color name, such as Navy" value={color.name} onChange={(e) => setColor(color.key, { name: e.target.value })} className={`${field} mt-0`} />
+                                <input type="text" aria-label="Color name" aria-required maxLength={40} placeholder="Color name, such as Navy *" value={color.name} onChange={(e) => setColor(color.key, { name: e.target.value })} className={`${field} mt-0`} />
                                 <IconButton icon={Trash2Icon} label={`Remove ${color.name || 'color'}`} danger onClick={() => setColors(colors.filter((item) => item.key !== color.key))} />
                             </div>
                             <ImageSlots slots={color.images} onChange={(slots) => setColor(color.key, { images: slots })} label={`Image of ${color.name || 'color'}`} />
@@ -253,13 +255,13 @@ const ProductDrawer = ({ product, category: startIn = '', onClose, onSaved }) =>
                 <div className="space-y-6">
                     <label className="block">SKU (optional)<input type="text" name="sku" maxLength={60} onChange={onInfo} value={info.sku} placeholder="Your own product code" className={field} /></label>
                     <div>
-                        {hasOptions && <p className="mb-3 font-medium text-slate-800">Quantity in stock</p>}
+                        {hasOptions && <p className="mb-3 font-medium text-slate-800">Quantity in stock{!stockLocked && <Required />}</p>}
                         {hasOptions && product && !product.variants.length && product.quantity > 0 && (
                             <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-amber-600">You had {product.quantity} in stock. Share them out below: the old count is replaced.</p>
                         )}
                         <StockFields rows={rows} values={stock} onChange={setStock} disabled={stockLocked} />
                     </div>
-                    <label className="block">Low stock level<input type="number" min="0" step="1" name="lowStockThreshold" onChange={onInfo} value={info.lowStockThreshold} disabled={stockLocked} className={field} /></label>
+                    <label className="block">Low stock level{!stockLocked && <Required />}<input aria-required type="number" min="0" step="1" name="lowStockThreshold" onChange={onInfo} value={info.lowStockThreshold} disabled={stockLocked} className={field} /></label>
                     {stockLocked && <p className="text-slate-400">You do not have permission to change stock.</p>}
                 </div>
             )}

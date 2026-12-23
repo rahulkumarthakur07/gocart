@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import { useDispatch } from 'react-redux';
 import { api } from '@/lib/api';
 import { addRating } from '@/lib/features/rating/ratingSlice';
+import Required from '@/components/Required';
 
 const RatingModal = ({ ratingModal, setRatingModal }) => {
 
@@ -33,7 +34,7 @@ const RatingModal = ({ ratingModal, setRatingModal }) => {
                 <button onClick={() => setRatingModal(null)} className='absolute top-3 right-3 text-gray-500 hover:text-gray-700'>
                     <XIcon size={20} />
                 </button>
-                <h2 className='text-xl font-medium text-slate-600 mb-4'>Rate Product</h2>
+                <h2 className='text-xl font-medium text-slate-600 mb-4'>Rate Product<Required /></h2>
                 <div className='flex items-center justify-center mb-4'>
                     {Array.from({ length: 5 }, (_, i) => (
                         <Star
@@ -45,7 +46,8 @@ const RatingModal = ({ ratingModal, setRatingModal }) => {
                 </div>
                 <textarea
                     className='w-full p-2 border border-gray-300 rounded-md mb-4 focus:outline-none focus:ring-2 focus:ring-green-400'
-                    placeholder='Write your review'
+                    placeholder='Write your review *'
+                    aria-required
                     rows='4'
                     value={review}
                     onChange={(e) => setReview(e.target.value)}

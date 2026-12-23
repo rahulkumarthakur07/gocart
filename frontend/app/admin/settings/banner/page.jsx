@@ -5,6 +5,7 @@ import AdminTabs from "@/components/admin/AdminTabs"
 import Toggle from "@/components/dashboard/Toggle"
 import { api } from "@/lib/api"
 import { notify } from "@/lib/notify"
+import Required from "@/components/Required"
 
 const field = "mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
 const pages = [
@@ -45,7 +46,7 @@ export default function AdminBannerPage() {
                 </div>
 
                 <label className="mt-5 block">
-                    Offer text
+                    Offer text<Required />
                     <input name="text" value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} maxLength={120} className={field} required />
                 </label>
 
@@ -59,7 +60,7 @@ export default function AdminBannerPage() {
 
                 {!known && (
                     <label className="mt-5 block">
-                        Custom path
+                        Custom path<Required />
                         <input name="href" value={form.href} onChange={(e) => setForm({ ...form, href: e.target.value })} placeholder="/shop" className={field} required />
                     </label>
                 )}

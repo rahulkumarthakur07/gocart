@@ -7,6 +7,7 @@ import { useNavigate } from '@/lib/navigation'
 import { useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import toast from 'react-hot-toast'
+import Required from '@/components/Required'
 
 function ResetPasswordContent() {
     const navigate = useNavigate()
@@ -51,10 +52,10 @@ function ResetPasswordContent() {
             panelText="Set a new password, then continue shopping or managing your store."
         >
             <form onSubmit={(e) => toast.promise(onSubmit(e), { loading: 'Updating password...' })} className="flex flex-col gap-3">
-                <p>New password</p>
+                <p>New password<Required /></p>
                 <input name="password" value={form.password} onChange={onChange} type="password" placeholder="Enter a new password" className="border border-slate-300 outline-slate-400 w-full p-2 rounded" required minLength={6} />
 
-                <p>Confirm password</p>
+                <p>Confirm password<Required /></p>
                 <input name="confirm" value={form.confirm} onChange={onChange} type="password" placeholder="Confirm your new password" className="border border-slate-300 outline-slate-400 w-full p-2 rounded" required minLength={6} />
 
                 <button className="bg-slate-800 text-white px-12 py-2 rounded mt-6 active:scale-95 hover:bg-slate-900 transition w-fit">

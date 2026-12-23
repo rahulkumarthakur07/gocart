@@ -8,6 +8,7 @@ import { api } from "@/lib/api"
 import { thumbUrl } from "@/lib/images"
 import { notify } from "@/lib/notify"
 import { uploadImage } from "@/lib/upload"
+import Required from "@/components/Required"
 
 // Adds a category to the store, or edits the one passed in. onSaved gets the saved category.
 const CategoryDrawer = ({ category, onClose, onSaved }) => {
@@ -49,7 +50,7 @@ const CategoryDrawer = ({ category, onClose, onSaved }) => {
             saving={saving}
             dirty={name !== (category?.name || '') || image !== (category?.image || '')}
         >
-            <label className="block">Name<input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Such as Summer dresses" className={field} required /></label>
+            <label className="block">Name<Required /><input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Such as Summer dresses" className={field} required /></label>
             {category?.products > 0 && <p className="mt-2 text-xs text-slate-400">A new name also changes on the {category.products === 1 ? 'product' : `${category.products} products`} in it.</p>}
 
             <p className="mt-5">Image (optional)</p>

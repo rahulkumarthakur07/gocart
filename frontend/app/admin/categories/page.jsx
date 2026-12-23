@@ -47,7 +47,7 @@ export default function AdminCategories() {
                 <h2 className="text-base font-medium text-slate-800">Add Category</h2>
                 <p className="mt-1">Every vendor can pick these for a product. Vendors also add their own; add one of those here to offer it to everyone. Shoppers see a category once it has a live product.</p>
                 <div className="mt-4 flex max-w-xl gap-3">
-                    <input aria-label="Category name" placeholder="Category name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className={field} required />
+                    <input aria-label="Category name" placeholder="Category name *" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className={field} required />
                     <button disabled={saving} className="shrink-0 rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800 disabled:opacity-60">Add Category</button>
                 </div>
             </form>

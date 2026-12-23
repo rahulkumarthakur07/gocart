@@ -9,6 +9,7 @@ import { getToken } from '@/lib/auth-client';
 import { clearCart } from '@/lib/features/cart/cartSlice';
 import { productsChanged } from '@/lib/features/product/productSlice';
 import { formatMoney } from '@/lib/money';
+import Required from '@/components/Required';
 
 // The classes of the marketplace. A themed store passes its own, with `address` for the form.
 const marketplace = {
@@ -94,7 +95,7 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/
                 <label htmlFor="STRIPE" className='text-slate-400'>Stripe Payment (coming soon)</label>
             </div>
             <div className='my-4 py-4 border-y border-slate-200 text-slate-400'>
-                <p>Address</p>
+                <p>Address<Required /></p>
                 {
                     selectedAddress ? (
                         <div className='flex gap-2 items-center'>

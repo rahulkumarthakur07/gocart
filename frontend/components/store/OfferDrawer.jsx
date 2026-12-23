@@ -5,6 +5,7 @@ import Drawer, { drawerField as field } from "@/components/dashboard/Drawer"
 import { api } from "@/lib/api"
 import { priceStep } from "@/lib/money"
 import { notify } from "@/lib/notify"
+import Required from "@/components/Required"
 
 const day = (date) => format(date, 'yyyy-MM-dd')
 
@@ -45,7 +46,7 @@ const OfferDrawer = ({ offer, products, currency, onClose, onSaved }) => {
         <Drawer title={offer ? 'Edit Offer' : 'Add Offer'} onClose={onClose} onSubmit={save} submitLabel={offer ? 'Save Offer' : 'Add Offer'} saving={saving} dirty={dirty}>
             <p className="text-slate-400">Shoppers always get the single best offer for each product. Offers do not add up.</p>
             <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                <label className="sm:col-span-2">Offer name<input name="name" value={form.name} onChange={onChange} placeholder="Summer sale" className={field} required /></label>
+                <label className="sm:col-span-2">Offer name<Required /><input name="name" value={form.name} onChange={onChange} placeholder="Summer sale" className={field} required /></label>
                 <label className="sm:col-span-2">Applies to
                     <select name="productId" value={form.productId} onChange={onChange} className={field}>
                         <option value="">Whole store</option>
@@ -58,11 +59,11 @@ const OfferDrawer = ({ offer, products, currency, onClose, onSaved }) => {
                         <option value="FIXED">Amount off each item</option>
                     </select>
                 </label>
-                <label>{percent ? 'Discount (%)' : `Discount (${currency?.symbol || 'amount'})`}
+                <label>{percent ? 'Discount (%)' : `Discount (${currency?.symbol || 'amount'})`}<Required />
                     <input type="number" name="value" min={percent ? 0.01 : priceStep(currency)} max={percent ? 99 : undefined} step={percent ? 0.01 : priceStep(currency)} value={form.value} onChange={onChange} className={field} required />
                 </label>
-                <label>Starts<input type="date" name="startsAt" value={form.startsAt} onChange={onChange} className={field} required /></label>
-                <label>Ends<input type="date" name="endsAt" min={form.startsAt} value={form.endsAt} onChange={onChange} className={field} required /></label>
+                <label>Starts<Required /><input type="date" name="startsAt" value={form.startsAt} onChange={onChange} className={field} required /></label>
+                <label>Ends<Required /><input type="date" name="endsAt" min={form.startsAt} value={form.endsAt} onChange={onChange} className={field} required /></label>
                 <label className="sm:col-span-2">Max orders (optional)<input type="number" name="maxUses" min="1" value={form.maxUses} onChange={onChange} placeholder="No limit" className={field} /></label>
             </div>
         </Drawer>

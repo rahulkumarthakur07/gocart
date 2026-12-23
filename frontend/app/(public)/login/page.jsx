@@ -6,6 +6,7 @@ import Link from '@/components/Link'
 import { useNavigate } from '@/lib/navigation'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
+import Required from '@/components/Required'
 
 export default function LoginPage() {
     const navigate = useNavigate()
@@ -39,11 +40,11 @@ export default function LoginPage() {
             subtitle="Enter your email and password to continue shopping, selling, or managing the marketplace."
         >
             <form onSubmit={(e) => toast.promise(onSubmit(e), { loading: 'Signing in...' })} className="flex flex-col gap-3">
-                <p>Email</p>
+                <p>Email<Required /></p>
                 <input name="email" value={form.email} onChange={onChange} type="email" placeholder="Enter your email" className="border border-slate-300 outline-slate-400 w-full p-2 rounded" required />
 
                 <div className="flex items-center justify-between mt-2">
-                    <p>Password</p>
+                    <p>Password<Required /></p>
                     <Link href="/forgot-password" className="text-sm text-green-500">Forgot password?</Link>
                 </div>
                 <input name="password" value={form.password} onChange={onChange} type={showPassword ? 'text' : 'password'} placeholder="Enter your password" className="border border-slate-300 outline-slate-400 w-full p-2 rounded" required />
