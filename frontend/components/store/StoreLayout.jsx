@@ -1,5 +1,6 @@
 'use client'
 import { Fragment, useEffect, useState } from "react"
+import dynamic from "next/dynamic"
 import Loading from "../Loading"
 import Link from "@/components/Link"
 import { ArrowRightIcon, ChartNoAxesColumnIcon, CircleDollarSignIcon, CircleUserIcon, CreditCardIcon, HomeIcon, LayoutListIcon, LayoutTemplateIcon, PackageIcon, PlugIcon, ShapesIcon, SquarePenIcon, StarIcon, StoreIcon, TagIcon, TruckIcon, UserCogIcon, UsersIcon } from "lucide-react"
@@ -7,7 +8,10 @@ import DashboardShell, { isActive } from "../dashboard/DashboardShell"
 import { fetchCurrentUser, getStoredUser, getToken, loginPath } from "@/lib/auth-client"
 import { isStaff, permissionNames } from "@/lib/permissions"
 import { isOpen, onTrial, trialEnd, trialLeft } from "@/lib/store-status"
+import { useTour } from "@/lib/tour"
 import { usePathname, useRouter } from "next/navigation"
+
+const StoreTour = dynamic(() => import("./StoreTour"), { ssr: false })
 
 // `needs` lists the permissions that open a page to staff; any one is enough. Without it
 // the page is for the owner only.
@@ -47,6 +51,7 @@ const StoreLayout = ({ children }) => {
 
     const router = useRouter()
     const pathname = usePathname()
+    const tour = useTour()
     const [failed, setFailed] = useState(false)
     const [loading, setLoading] = useState(true)
     const [storeInfo, setStoreInfo] = useState(null)
@@ -101,6 +106,7 @@ const StoreLayout = ({ children }) => {
                 image: storeInfo?.logo,
             }}
         >
+            {tour && !staffUser && <StoreTour from={tour} />}
             {onTrial(storeInfo) && (
                 <p className="mb-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-600">
                     Trial: {trialLeft(storeInfo)} left. An admin has to approve your store by {trialEnd(storeInfo)}. After that it goes offline until it is approved.

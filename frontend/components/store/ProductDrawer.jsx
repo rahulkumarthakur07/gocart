@@ -11,6 +11,7 @@ import { api } from "@/lib/api"
 import { priceStep } from "@/lib/money"
 import { notify } from "@/lib/notify"
 import { can } from "@/lib/permissions"
+import { announceCreated } from "@/lib/tour"
 import Required from "@/components/Required"
 
 const sections = ['Details', 'Images', 'Colors', 'Sizes', 'Inventory', 'Publishing']
@@ -139,7 +140,9 @@ const ProductDrawer = ({ product, category: startIn = '', onClose, onSaved }) =>
         setSaving(true)
         const saved = await notify(send(), product ? 'Saving product...' : 'Adding Product...', product ? 'Product saved' : 'Product added')
         setSaving(false)
-        if (saved) onSaved(saved)
+        if (!saved) return
+        onSaved(saved)
+        if (!product) announceCreated('product', saved)
     }
 
     const tabs = (

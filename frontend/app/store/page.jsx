@@ -1,5 +1,5 @@
 'use client'
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Avatar from "@/components/Avatar"
 import OrdersAreaChart from "@/components/OrdersAreaChart"
 import Rating from "@/components/Rating"
@@ -14,6 +14,7 @@ import { can, isStaff } from "@/lib/permissions"
 import { useLoaded } from "@/lib/loaded"
 import { rangeQuery, useRange } from "@/lib/range"
 import { salesCards } from "@/lib/sales-cards"
+import { startTour, tourRuns, tourSeen } from "@/lib/tour"
 import Loading from "@/components/Loading"
 import { CircleDollarSignIcon, EyeIcon, PackageIcon, ShoppingBasketIcon, TagsIcon, UsersIcon } from "lucide-react"
 import Link from "@/components/Link"
@@ -21,8 +22,8 @@ import Link from "@/components/Link"
 const card = "rounded-xl border border-slate-100 p-5"
 const more = "shrink-0 font-medium text-green-700 hover:underline"
 
-const Panel = ({ title, link, children }) => (
-    <section className={`${card} min-w-0`}>
+const Panel = ({ title, link, children, ...props }) => (
+    <section {...props} className={`${card} min-w-0`}>
         <div className="flex items-center justify-between gap-3">
             <h2 className="font-medium text-slate-800">{title}</h2>
             {link}
@@ -45,6 +46,12 @@ export default function Dashboard() {
     const { data: orders, failed: ordersFailed } = useLoaded(can('orders.read', 'shipping.write') && '/api/vendor/orders?page=1&pageSize=5&sort=created&dir=desc')
     // The order in the sidebar, or null.
     const [open, setOpen] = useState(null)
+
+    // An owner without products gets the tour, once.
+    const isNew = dashboardData?.totalProducts === 0 && !isStaff(getStoredUser())
+    useEffect(() => {
+        if (isNew && !tourRuns() && !tourSeen(getStoredUser().store.id)) startTour()
+    }, [isNew])
 
     if (!dashboardData) return failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />
 
@@ -104,6 +111,15 @@ export default function Dashboard() {
 
     return (
         <div className="flex flex-col gap-6 text-sm text-slate-500">
+            {isNew && (
+                <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
+                    <div>
+                        <p className="font-medium text-slate-800">Your store has no products yet</p>
+                        <p className="mt-0.5">We can help you add your first category and product, step by step.</p>
+                    </div>
+                    <button type="button" onClick={() => startTour('to-categories')} className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800">Show me how</button>
+                </div>
+            )}
             {traffic && <RangePicker range={range} onChange={setRange} period={fresh ? traffic : null} />}
             {traffic && failed ? <p className="py-6 text-center text-slate-400">{failed}</p>
                 : cards.length ? <StatCards cards={cards} />
@@ -152,7 +168,7 @@ export default function Dashboard() {
                 )}
                 <div className={seesOrders ? 'flex min-w-0 flex-col gap-6' : 'contents'}>
                     {waiting.length > 0 && (
-                        <Panel title="To do">
+                        <Panel title="To do" data-tour="todo">
                             <ul className="mt-2 divide-y divide-slate-100">
                                 {waiting.map(({ label, count, href, note }) => (
                                     <li key={label}>

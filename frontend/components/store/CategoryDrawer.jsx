@@ -7,6 +7,7 @@ import { useImageCropper } from "@/components/ImageCropper"
 import { api } from "@/lib/api"
 import { thumbUrl } from "@/lib/images"
 import { notify } from "@/lib/notify"
+import { announceCreated } from "@/lib/tour"
 import { uploadImage } from "@/lib/upload"
 import Required from "@/components/Required"
 
@@ -38,7 +39,9 @@ const CategoryDrawer = ({ category, onClose, onSaved }) => {
         setSaving(true)
         const saved = await notify(send(), category ? 'Saving category...' : 'Adding category...', category ? 'Category saved' : 'Category added')
         setSaving(false)
-        if (saved) onSaved(saved)
+        if (!saved) return
+        onSaved(saved)
+        if (!category) announceCreated('category', saved)
     }
 
     return (

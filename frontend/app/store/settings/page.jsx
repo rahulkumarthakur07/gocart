@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useMemo, useState } from "react"
-import { CameraIcon, CopyIcon, ExternalLinkIcon, LayoutTemplateIcon } from "lucide-react"
+import { CameraIcon, CopyIcon, ExternalLinkIcon, LayoutTemplateIcon, RouteIcon } from "lucide-react"
 import toast from "react-hot-toast"
 import Image from "next/image"
 import Link from "@/components/Link"
@@ -13,6 +13,8 @@ import { fetchCurrentUser } from "@/lib/auth-client"
 import { productsChanged } from "@/lib/features/product/productSlice"
 import { thumbUrl } from "@/lib/images"
 import { notify } from "@/lib/notify"
+import { useNavigate } from "@/lib/navigation"
+import { startTour } from "@/lib/tour"
 import { uploadImage } from "@/lib/upload"
 import PhoneInput from "@/components/PhoneInput"
 import Required from "@/components/Required"
@@ -32,6 +34,7 @@ const Section = ({ title, text, children }) => (
 export default function StoreSettings() {
 
     const dispatch = useDispatch()
+    const navigate = useNavigate()
     const currencies = useSelector((state) => state.currency.list)
     // store is as saved, draft what the form shows.
     const [store, setStore] = useState(null)
@@ -145,6 +148,9 @@ export default function StoreSettings() {
                     </Section>
                     <Section title="Design" text="Choose how your store page looks.">
                         <Link href="/store/template" className={`${softButton} w-full`}><LayoutTemplateIcon size={16} /> Open templates</Link>
+                    </Section>
+                    <Section title="Tour" text="A walk through your dashboard.">
+                        <button type="button" onClick={() => { startTour(); navigate('/store') }} className={`${softButton} w-full`}><RouteIcon size={16} /> Take the tour</button>
                     </Section>
                 </div>
             </div>

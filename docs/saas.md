@@ -27,6 +27,12 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - While it is closed nobody can handle orders placed during the trial, except that shoppers can still cancel. An admin should decide before the trial ends.
 - Rejecting closes the store at once. Applying again does not start a new trial. Stores that were waiting before the `store_trial` migration have none either.
 
+## Dashboard tour
+
+- An owner without products gets a tour the first time they open `/store`. It shows the menu, then adds a first category and product with them. The steps are in `frontend/components/store/StoreTour.jsx`, drawn by driver.js, which loads only for the tour.
+- `gocart_tour_<store id>` in the browser says it was taken or closed. Until there is a product, the dashboard has a button for the second part. My Store starts all of it again.
+- A step waits for its `target` to appear, so a changed button or label there needs a look at the steps.
+
 ## Store templates
 
 - A template is a page made of sections, stored as JSON. `backend/src/lib/site-blocks.js` lists the section types and their fields, and rejects anything else. `frontend/components/site/StoreSite.jsx` draws them, so a new type needs both. Products, prices, offers and contact details are not part of the page: they are read when it is shown.

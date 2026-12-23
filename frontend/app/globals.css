@@ -33,3 +33,59 @@
 .no-scrollbar::-webkit-scrollbar {
     display: none;
 }
+
+/* The tour of the seller's dashboard (components/store/StoreTour.jsx), over driver.js. */
+.driver-popover.store-tour {
+    font-family: inherit;
+    max-width: min(20rem, calc(100vw - 2rem));
+    padding: 1.25rem;
+    border-radius: 0.75rem;
+    color: var(--color-slate-600);
+    box-shadow: 0 10px 30px rgb(15 23 42 / 0.18);
+}
+
+.store-tour .driver-popover-title {
+    padding-right: 1.25rem;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--color-slate-800);
+    overflow-wrap: anywhere;
+}
+
+.store-tour .driver-popover-description {
+    overflow-wrap: anywhere;
+}
+
+.store-tour .driver-popover-close-btn {
+    top: 0.5rem;
+    right: 0.5rem;
+    color: var(--color-slate-400);
+}
+
+.store-tour .driver-popover-footer-btn {
+    padding: 0.5rem 1rem;
+    border: 0;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--color-slate-600);
+    text-shadow: none;
+}
+
+.store-tour .driver-popover-footer-btn:is(:hover, :focus-visible) {
+    background: var(--color-slate-100);
+}
+
+.store-tour .driver-popover-next-btn {
+    background: #000;
+    font-weight: 500;
+    color: #fff;
+}
+
+.store-tour .driver-popover-next-btn:is(:hover, :focus-visible) {
+    background: var(--color-slate-800);
+}
+
+.store-tour .driver-popover-footer-btn:focus-visible {
+    outline: 2px solid var(--color-green-500);
+    outline-offset: 2px;
+}

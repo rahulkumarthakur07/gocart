@@ -69,7 +69,7 @@ const ProductsTable = ({ category }) => {
                 action={canEdit && (
                     <div className="flex flex-wrap gap-2">
                         {!category && <button onClick={() => setAddingCategory(true)} className="whitespace-nowrap rounded-lg bg-slate-100 px-4 py-2 text-sm text-slate-700 hover:bg-slate-200">Add Category</button>}
-                        <button onClick={() => setOpen('new')} className="whitespace-nowrap rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Add Product</button>
+                        <button data-tour="add-product" onClick={() => setOpen('new')} className="whitespace-nowrap rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Add Product</button>
                     </div>
                 )}
                 renderRow={(product) => (
