@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
@@ -163,7 +164,7 @@ model SmtpSettings {
   username    String   @default("")
   passwordEnc String   @default("")
   fromEmail   String   @default("")
-  fromName    String   @default("GoCart")
+  fromName    String   @default("Yetiwize")
   updatedAt   DateTime @updatedAt
 }
 

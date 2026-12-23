@@ -1,6 +1,6 @@
-# GoCart Frontend
+# Yetiwize Frontend
 
-Next.js storefront for the GoCart multi-vendor marketplace. Talks to the GoCart REST API via `NEXT_PUBLIC_API_URL`.
+Next.js storefront for the Yetiwize multi-vendor marketplace. Talks to the Yetiwize REST API via `NEXT_PUBLIC_API_URL`.
 
 ## Environment variables
 

@@ -35,7 +35,7 @@ export default function LoginPage() {
     return (
         <AuthShell
             eyebrow="WELCOME BACK"
-            heading={<>Login to <span className="text-slate-800 font-medium">GoCart</span></>}
+            heading={<>Login to <span className="text-slate-800 font-medium">Yetiwize</span></>}
             subtitle="Enter your email and password to continue shopping, selling, or managing the marketplace."
         >
             <form onSubmit={(e) => toast.promise(onSubmit(e), { loading: 'Signing in...' })} className="flex flex-col gap-3">
@@ -59,7 +59,7 @@ export default function LoginPage() {
             </form>
 
             <p className="mt-8 text-sm">
-                New to GoCart?{' '}
+                New to Yetiwize?{' '}
                 <Link href="/register" className="text-green-500">Create an account</Link>
             </p>
         </AuthShell>

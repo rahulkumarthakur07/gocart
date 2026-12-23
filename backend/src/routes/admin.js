@@ -17,7 +17,7 @@ function parseSmtpBody(body, existing) {
   const host = String(body.host ?? '').trim()
   const fromEmail = String(body.fromEmail ?? '').trim().toLowerCase()
   const username = String(body.username ?? '').trim()
-  const fromName = String(body.fromName ?? 'GoCart').trim() || 'GoCart'
+  const fromName = String(body.fromName ?? 'Yetiwize').trim() || 'Yetiwize'
   const password = body.password == null ? '' : String(body.password)
 
   if (enabled && (!host || !fromEmail)) {
@@ -242,9 +242,9 @@ router.post(
 
     await sendMail({
       to,
-      subject: 'GoCart SMTP test',
-      text: 'This is a test email from GoCart. SMTP is working.',
-      html: '<p>This is a test email from GoCart. SMTP is working.</p>',
+      subject: 'Yetiwize SMTP test',
+      text: 'This is a test email from Yetiwize. SMTP is working.',
+      html: '<p>This is a test email from Yetiwize. SMTP is working.</p>',
       settings: record,
     })
 

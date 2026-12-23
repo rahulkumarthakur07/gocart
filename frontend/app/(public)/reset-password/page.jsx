@@ -46,7 +46,7 @@ function ResetPasswordContent() {
         <AuthShell
             eyebrow="NEW PASSWORD"
             heading={<>Reset your <span className="text-slate-800 font-medium">Password</span></>}
-            subtitle={email ? `Choose a new password for ${email}.` : 'Choose a new password for your GoCart account.'}
+            subtitle={email ? `Choose a new password for ${email}.` : 'Choose a new password for your Yetiwize account.'}
             panelText="Set a new password, then continue shopping or managing your store."
         >
             <form onSubmit={(e) => toast.promise(onSubmit(e), { loading: 'Updating password...' })} className="flex flex-col gap-3">

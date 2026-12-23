@@ -26,16 +26,16 @@ const handle = app.getRequestHandler()
 
 function attachShutdown(server) {
   const shutdown = (signal) => {
-    console.log(`${signal} received, closing GoCart frontend`)
+    console.log(`${signal} received, closing Yetiwize frontend`)
     server.close((err) => {
       if (err) {
-        console.error('GoCart frontend close error:', err.message)
+        console.error('Yetiwize frontend close error:', err.message)
         process.exit(1)
       }
       process.exit(0)
     })
     setTimeout(() => {
-      console.error('GoCart frontend forced shutdown after timeout')
+      console.error('Yetiwize frontend forced shutdown after timeout')
       process.exit(1)
     }, 10000).unref()
   }
@@ -52,12 +52,12 @@ app
     })
 
     server.on('error', (err) => {
-      console.error('GoCart frontend listen failed:', err.code || err.message)
+      console.error('Yetiwize frontend listen failed:', err.code || err.message)
       process.exit(1)
     })
 
     const onListen = () => {
-      console.log(`GoCart frontend listening (node ${process.version})`)
+      console.log(`Yetiwize frontend listening (node ${process.version})`)
     }
 
     if (bindTarget === 'passenger') {
@@ -70,7 +70,7 @@ app
   })
   .catch((err) => {
     console.error(
-      'GoCart frontend failed to start:',
+      'Yetiwize frontend failed to start:',
       err && err.message ? err.message : err,
     )
     process.exit(1)

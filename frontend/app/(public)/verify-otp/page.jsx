@@ -60,7 +60,7 @@ function VerifyOtpContent() {
             eyebrow="OTP VERIFICATION"
             heading={isReset ? <>Verify reset <span className="text-slate-800 font-medium">Code</span></> : <>Verify your <span className="text-slate-800 font-medium">Email</span></>}
             subtitle={email ? `Enter the 6-digit code sent to ${email}.` : 'Enter the 6-digit code sent to your email.'}
-            panelText={isReset ? 'Confirm the code from your email, then choose a new password.' : 'Confirm the code from your email to activate your GoCart account.'}
+            panelText={isReset ? 'Confirm the code from your email, then choose a new password.' : 'Confirm the code from your email to activate your Yetiwize account.'}
         >
             <form onSubmit={(e) => toast.promise(onSubmit(e), { loading: 'Verifying OTP...' })} className="flex flex-col gap-4">
                 <p>One-time password</p>

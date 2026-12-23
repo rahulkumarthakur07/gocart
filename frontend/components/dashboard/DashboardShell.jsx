@@ -48,7 +48,7 @@ const DashboardShell = ({ badge, links, profile, children }) => {
         return links.filter((link) => link.name.toLowerCase().includes(term))
     }, [links, query])
 
-    const displayName = user?.name || profile?.name || 'GoCart'
+    const displayName = user?.name || profile?.name || 'Yetiwize'
     const displayEmail = user?.email || profile?.email || ''
     const displayImage = profile?.image || user?.image || null
 
@@ -61,7 +61,7 @@ const DashboardShell = ({ badge, links, profile, children }) => {
         <div className="flex h-full w-60 flex-col bg-[#F7F8FC]">
             <div className="flex items-center gap-2 px-4 py-4">
                 <Link href="/" className="relative text-2xl font-semibold text-slate-700">
-                    <span className="text-green-600">go</span>cart<span className="text-green-600 text-3xl leading-0">.</span>
+                    <span className="text-green-600">yeti</span>wize<span className="text-green-600 text-3xl leading-0">.</span>com
                 </Link>
                 <span className="rounded-full bg-green-500 px-2 py-0.5 text-[10px] font-semibold text-white">{badge}</span>
             </div>

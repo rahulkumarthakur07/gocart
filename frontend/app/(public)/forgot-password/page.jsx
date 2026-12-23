@@ -30,7 +30,7 @@ export default function ForgotPasswordPage() {
         <AuthShell
             eyebrow="ACCOUNT RECOVERY"
             heading={<>Forgot your <span className="text-slate-800 font-medium">Password</span></>}
-            subtitle="Enter the email on your GoCart account and we will send a one-time code to verify it is you."
+            subtitle="Enter the email on your Yetiwize account and we will send a one-time code to verify it is you."
             panelText="Recover access with a one-time code sent to the email on your account."
         >
             <form onSubmit={(e) => toast.promise(onSubmit(e), { loading: 'Sending OTP...' })} className="flex flex-col gap-3">

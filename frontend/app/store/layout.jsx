@@ -1,8 +1,8 @@
 import StoreLayout from "@/components/store/StoreLayout";
 
 export const metadata = {
-    title: "GoCart. - Store Dashboard",
-    description: "GoCart. - Store Dashboard",
+    title: "Yetiwize - Store Dashboard",
+    description: "Yetiwize - Store Dashboard",
 };
 
 export default function RootAdminLayout({ children }) {

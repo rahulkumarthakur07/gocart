@@ -1,5 +1,5 @@
 <div align="center">
-  <h1>GoCart</h1>
+  <h1>Yetiwize</h1>
   <p>
     An open-source multi-vendor e-commerce platform built with Next.js and Tailwind CSS.
   </p>

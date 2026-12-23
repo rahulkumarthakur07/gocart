@@ -34,7 +34,7 @@ export default function RegisterPage() {
 
     return (
         <AuthShell
-            eyebrow="JOIN GOCART"
+            eyebrow="JOIN YETIWIZE"
             heading={<>Create your <span className="text-slate-800 font-medium">Account</span></>}
             subtitle="Register to shop from multiple vendors, track orders, and apply to open your own store."
             panelText="Create an account to shop from multiple vendors and keep your orders in one place."

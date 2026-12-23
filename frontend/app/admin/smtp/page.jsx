@@ -13,7 +13,7 @@ const emptyForm = {
     username: '',
     password: '',
     fromEmail: '',
-    fromName: 'GoCart',
+    fromName: 'Yetiwize',
 }
 
 export default function AdminSmtpPage() {
@@ -38,7 +38,7 @@ export default function AdminSmtpPage() {
                 username: data.username || '',
                 password: '',
                 fromEmail: data.fromEmail || '',
-                fromName: data.fromName || 'GoCart',
+                fromName: data.fromName || 'Yetiwize',
             })
             setHasPassword(Boolean(data.hasPassword))
             setTestTo(getStoredUser()?.email || '')
@@ -135,7 +135,7 @@ export default function AdminSmtpPage() {
 
                 <label className="flex flex-col gap-2 mt-5">
                     From name
-                    <input name="fromName" value={form.fromName} onChange={onChange} type="text" placeholder="GoCart" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-violet-400" />
+                    <input name="fromName" value={form.fromName} onChange={onChange} type="text" placeholder="Yetiwize" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-violet-400" />
                 </label>
 
                 <button className="mt-6 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Save SMTP</button>

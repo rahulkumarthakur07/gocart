@@ -33,7 +33,7 @@ app.use(express.json())
 app.get('/', (_req, res) => {
   const { version } = getVersion()
   res.json({
-    name: 'GoCart API',
+    name: 'Yetiwize API',
     version,
     endpoints: {
       health: '/health',

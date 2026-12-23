@@ -19,7 +19,7 @@ async function main() {
 
   const admin = await prisma.user.create({
     data: {
-      name: 'GoCart Admin',
+      name: 'Yetiwize Admin',
       email: 'admin@gocart.local',
       password: await password('Admin123!'),
       role: 'ADMIN',
@@ -52,7 +52,7 @@ async function main() {
 
   const customer = await prisma.user.create({
     data: {
-      name: 'GoCart Customer',
+      name: 'Yetiwize Customer',
       email: 'customer@gocart.local',
       password: await password('Customer123!'),
       role: 'CUSTOMER',
@@ -185,7 +185,7 @@ async function main() {
   await prisma.address.create({
     data: {
       userId: customer.id,
-      name: 'GoCart Customer',
+      name: 'Yetiwize Customer',
       email: customer.email,
       street: '123 Main St',
       city: 'New York',
@@ -196,7 +196,7 @@ async function main() {
     },
   })
 
-  console.log('Seeded GoCart database')
+  console.log('Seeded Yetiwize database')
   console.log('Admin    admin@gocart.local / Admin123!')
   console.log('Vendor   happyshop@gocart.local / Vendor123!')
   console.log('Vendor   techbazaar@gocart.local / Vendor123!')
