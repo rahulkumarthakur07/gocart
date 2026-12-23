@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/Link"
 import Avatar from "./Avatar"
 
 // Avatar button that opens account actions such as Profile, Help, and Logout.

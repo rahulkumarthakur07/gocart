@@ -2,13 +2,13 @@
 import AuthShell from '@/components/auth/AuthShell'
 import { api } from '@/lib/api'
 import { nextQuery, redirectAfterAuth, saveSession } from '@/lib/auth-client'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import Link from '@/components/Link'
+import { useNavigate } from '@/lib/navigation'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 
 export default function LoginPage() {
-    const router = useRouter()
+    const navigate = useNavigate()
     const [form, setForm] = useState({ email: '', password: '' })
     const [showPassword, setShowPassword] = useState(false)
 
@@ -20,11 +20,11 @@ export default function LoginPage() {
             const data = await api('/api/auth/login', { method: 'POST', body: form })
             saveSession(data)
             toast.success('Welcome back')
-            redirectAfterAuth(data.user, router)
+            redirectAfterAuth(data.user, navigate)
         } catch (error) {
             if (error.data?.needsVerification) {
                 if (error.data.devOtp) toast.success(`Dev OTP: ${error.data.devOtp}`)
-                router.push(`/verify-otp?email=${encodeURIComponent(form.email)}&purpose=VERIFY_EMAIL${nextQuery()}`)
+                navigate(`/verify-otp?email=${encodeURIComponent(form.email)}&purpose=VERIFY_EMAIL${nextQuery()}`)
                 return
             }
             toast.error(error.message)

@@ -1,6 +1,6 @@
 'use client'
 import { ArrowRight, StarIcon } from "lucide-react"
-import Link from "next/link"
+import Link from "@/components/Link"
 import { useState } from "react"
 import Avatar from "./Avatar"
 

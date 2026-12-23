@@ -1,13 +1,13 @@
 'use client'
 import AuthShell from '@/components/auth/AuthShell'
 import { api } from '@/lib/api'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import Link from '@/components/Link'
+import { useNavigate } from '@/lib/navigation'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 
 export default function ForgotPasswordPage() {
-    const router = useRouter()
+    const navigate = useNavigate()
     const [email, setEmail] = useState('')
 
     const onSubmit = async (e) => {
@@ -19,7 +19,7 @@ export default function ForgotPasswordPage() {
             })
             if (data.devOtp) toast.success(`Dev OTP: ${data.devOtp}`)
             toast.success('If that email exists, an OTP has been sent')
-            router.push(`/verify-otp?email=${encodeURIComponent(email)}&purpose=RESET_PASSWORD`)
+            navigate(`/verify-otp?email=${encodeURIComponent(email)}&purpose=RESET_PASSWORD`)
         } catch (error) {
             toast.error(error.message)
             throw error

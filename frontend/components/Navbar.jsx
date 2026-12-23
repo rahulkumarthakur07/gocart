@@ -1,16 +1,16 @@
 'use client'
 import { CircleHelp, CircleUser, LogOut, Plug, Search, ShoppingBag, ShoppingCart } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/Link";
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import ProfileMenu from "@/components/ProfileMenu";
 import { clearSession, getStoredUser, homePathFor } from "@/lib/auth-client";
+import { useNavigate } from "@/lib/navigation";
 import { isStaff } from "@/lib/permissions";
 
 const Navbar = () => {
 
-    const router = useRouter();
+    const navigate = useNavigate();
 
     const [search, setSearch] = useState('')
     const [user, setUser] = useState(null)
@@ -18,7 +18,7 @@ const Navbar = () => {
 
     const handleSearch = (e) => {
         e.preventDefault()
-        router.push(`/shop?search=${encodeURIComponent(search)}`)
+        navigate(`/shop?search=${encodeURIComponent(search)}`)
     }
 
     useEffect(() => {
@@ -34,7 +34,7 @@ const Navbar = () => {
 
     const handleLogout = () => {
         clearSession()
-        router.push('/')
+        navigate('/', { replace: true })
     }
 
     const profileItems = user ? [

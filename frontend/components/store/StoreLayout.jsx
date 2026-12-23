@@ -1,10 +1,10 @@
 'use client'
 import { useEffect, useState } from "react"
 import Loading from "../Loading"
-import Link from "next/link"
+import Link from "@/components/Link"
 import { ArrowRightIcon, ChartNoAxesColumnIcon, CircleDollarSignIcon, CircleUserIcon, CreditCardIcon, HomeIcon, LayoutListIcon, LayoutTemplateIcon, PackageIcon, PlugIcon, SquarePenIcon, StarIcon, StoreIcon, TagIcon, TruckIcon, UserCogIcon, UsersIcon } from "lucide-react"
 import DashboardShell, { isActive } from "../dashboard/DashboardShell"
-import { fetchCurrentUser, getStoredUser } from "@/lib/auth-client"
+import { fetchCurrentUser, getStoredUser, loginPath } from "@/lib/auth-client"
 import { isStaff, permissionNames } from "@/lib/permissions"
 import { usePathname, useRouter } from "next/navigation"
 
@@ -54,7 +54,7 @@ const StoreLayout = ({ children }) => {
     const fetchIsSeller = async () => {
         try {
             const user = await fetchCurrentUser()
-            if (!user) return router.replace(`/login?next=${window.location.pathname}`)
+            if (!user) return router.replace(loginPath())
             setStoreInfo(isStaff(user) ? user.staff.store : user.store)
             setStaffUser(isStaff(user) ? user : null)
         } catch {

@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/Link"
 import { useParams } from "next/navigation"
 import { ArrowLeftIcon, BellIcon, PackageIcon, PencilIcon, PrinterIcon, ShoppingBagIcon, TriangleAlertIcon } from "lucide-react"
 import Loading from "@/components/Loading"

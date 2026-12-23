@@ -2,7 +2,7 @@
 import { assets } from '@/assets/assets'
 import { ArrowRightIcon, ChevronRightIcon } from 'lucide-react'
 import Image from 'next/image'
-import Link from 'next/link'
+import Link from '@/components/Link'
 import React from 'react'
 import CategoriesMarquee from './CategoriesMarquee'
 

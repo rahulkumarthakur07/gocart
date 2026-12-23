@@ -1,6 +1,6 @@
 'use client'
 import React from 'react'
-import { useRouter } from 'next/navigation'
+import { useNavigate } from '@/lib/navigation'
 import { api } from '@/lib/api'
 
 const fallback = {
@@ -10,7 +10,7 @@ const fallback = {
 }
 
 export default function Banner() {
-    const router = useRouter()
+    const navigate = useNavigate()
     const [isOpen, setIsOpen] = React.useState(true)
     const [banner, setBanner] = React.useState(fallback)
 
@@ -20,7 +20,7 @@ export default function Banner() {
 
     const visit = () => {
         setIsOpen(false)
-        router.push(banner.href || fallback.href)
+        navigate(banner.href || fallback.href)
     }
 
     return isOpen && banner.enabled && (

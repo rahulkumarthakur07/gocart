@@ -1,6 +1,6 @@
 'use client'
 import { ArrowRight } from 'lucide-react'
-import Link from 'next/link'
+import Link from '@/components/Link'
 import React from 'react'
 
 const Title = ({ title, description, visibleButton = true, href = '' }) => {

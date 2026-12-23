@@ -1,6 +1,6 @@
 'use client'
 import { ArrowRightIcon } from 'lucide-react'
-import Link from 'next/link'
+import Link from '@/components/Link'
 
 const PageTitle = ({ heading, text, path = "/", linkText }) => {
     return (

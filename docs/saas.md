@@ -42,6 +42,15 @@ The API reads limits from the `Plan` table. `backend/src/lib/plan-catalog.js` ho
 - Every route in `backend/src/routes/vendor.js` is guarded by `can(...)` or `ownerOnly`. A test lists them all, so a new route must be added there. Store settings (with the currency), offers, earnings, reports, subscription and staff are for the owner only.
 - Permissions are read on every request, so a change or removal works at once.
 
+## Links and the back button
+
+Every link uses `frontend/components/Link.jsx`, and code that opens a page uses `useNavigate()` from `frontend/lib/navigation.js`. Do not use `next/link` or `router.push` directly.
+
+- Another page is a step: "back" returns to the page before it.
+- A search, filter, sort or page number on the same page is not a step. "Back" leaves the page.
+- Sign-in pages are not kept once they are left, and neither is the cart once the order is placed (`replace: true`).
+- Opening a list or menu page (cart, shop, orders) that is already in the history of the tab goes back to it instead of adding it again: Cart → Product → Cart leaves one cart. A page of a single item is always a step (`item` in `navigation.js`), so "back" from a product returns to where it was opened. This needs the browser's Navigation API. In a browser without it the page is added as usual.
+
 ## Prices and offers
 
 `backend/src/lib/pricing.js` calculates every price, for both the cart and checkout.

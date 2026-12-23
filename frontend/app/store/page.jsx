@@ -12,13 +12,13 @@ import { salesCards } from "@/lib/sales-cards"
 import DashboardPagination, { paginate } from "@/components/dashboard/DashboardPagination"
 import Loading from "@/components/Loading"
 import { CircleDollarSignIcon, EyeIcon, PackageIcon, PercentIcon, ShoppingBasketIcon, StarIcon, TagsIcon, UsersIcon } from "lucide-react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
+import Link from "@/components/Link"
+import { useNavigate } from "@/lib/navigation"
 import { useState } from "react"
 
 export default function Dashboard() {
 
-    const router = useRouter()
+    const navigate = useNavigate()
 
     const [page, setPage] = useState(1)
     const [range, setRange] = useRange('week')
@@ -147,7 +147,7 @@ export default function Dashboard() {
                                         </div>
                                     </td>
                                     <td className="px-4 py-3">
-                                        <button onClick={() => router.push(`/product/${review.product.id}`)} className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-200">View Product</button>
+                                        <button onClick={() => navigate(`/product/${review.product.id}`)} className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-200">View Product</button>
                                     </td>
                                 </tr>
                             ))}

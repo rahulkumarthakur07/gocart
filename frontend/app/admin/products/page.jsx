@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/Link"
 import { toast } from "react-hot-toast"
 import Loading from "@/components/Loading"
 import ProductImage from "@/components/ProductImage"

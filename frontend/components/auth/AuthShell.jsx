@@ -1,6 +1,6 @@
 'use client'
 import { ChevronRightIcon } from 'lucide-react'
-import Link from 'next/link'
+import Link from '@/components/Link'
 
 const AuthShell = ({ eyebrow, heading, subtitle, panelText = 'Sign in to track orders, save your cart, and manage your store from one place.', children }) => {
     return (

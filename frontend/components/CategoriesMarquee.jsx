@@ -1,5 +1,5 @@
 'use client'
-import Link from "next/link"
+import Link from "@/components/Link"
 import { useSelector } from "react-redux"
 import { categoriesOf, categoryHref } from "@/lib/categories"
 

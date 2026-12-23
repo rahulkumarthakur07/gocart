@@ -3,13 +3,14 @@ import AuthShell from '@/components/auth/AuthShell'
 import OtpInput from '@/components/auth/OtpInput'
 import { api } from '@/lib/api'
 import { redirectAfterAuth, saveSession } from '@/lib/auth-client'
-import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import Link from '@/components/Link'
+import { useNavigate } from '@/lib/navigation'
+import { useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import toast from 'react-hot-toast'
 
 function VerifyOtpContent() {
-    const router = useRouter()
+    const navigate = useNavigate()
     const searchParams = useSearchParams()
     const email = searchParams.get('email') || ''
     const purpose = searchParams.get('purpose') || 'VERIFY_EMAIL'
@@ -30,12 +31,12 @@ function VerifyOtpContent() {
             if (purpose === 'RESET_PASSWORD') {
                 sessionStorage.setItem('gocart_reset_token', data.resetToken)
                 toast.success('OTP verified')
-                router.push(`/reset-password?email=${encodeURIComponent(email)}`)
+                navigate(`/reset-password?email=${encodeURIComponent(email)}`)
                 return
             }
             saveSession(data)
             toast.success('Email verified')
-            redirectAfterAuth(data.user, router)
+            redirectAfterAuth(data.user, navigate)
         } catch (error) {
             toast.error(error.message)
             throw error

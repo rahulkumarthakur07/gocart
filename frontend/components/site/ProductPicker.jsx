@@ -1,6 +1,6 @@
 'use client'
 import { useState } from "react"
-import Link from "next/link"
+import Link from "@/components/Link"
 import { CheckIcon } from "lucide-react"
 import { drawerField } from "@/components/dashboard/Drawer"
 import ProductImage from "@/components/ProductImage"

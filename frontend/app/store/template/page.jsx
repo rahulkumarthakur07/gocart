@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from "react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
+import Link from "@/components/Link"
+import { useNavigate } from "@/lib/navigation"
 import { EyeIcon, LockIcon, Undo2Icon } from "lucide-react"
 import Loading from "@/components/Loading"
 import IconButton from "@/components/dashboard/IconButton"
@@ -31,7 +31,7 @@ const warning = "rounded-lg bg-amber-50 px-3 py-2 text-amber-600"
 
 export default function StoreTemplate() {
 
-    const router = useRouter()
+    const navigate = useNavigate()
     const [site, setSite] = useState(null)
     const [store, setStore] = useState(null)
     const [failed, setFailed] = useState('')
@@ -57,7 +57,7 @@ export default function StoreTemplate() {
     }
     // The editor opens on the questions the store does not answer yet.
     const choose = async (template) => {
-        if (await change('/template', 'PUT', { templateId: template.id }, 'Choosing template...', `${template.name} is ready to edit`)) router.push('/store/template/edit')
+        if (await change('/template', 'PUT', { templateId: template.id }, 'Choosing template...', `${template.name} is ready to edit`)) navigate('/store/template/edit')
     }
     const open = draft ? openQuestions(site.blocks, mergePage(draft.page, draft.content), store).length : 0
     const update = () => {

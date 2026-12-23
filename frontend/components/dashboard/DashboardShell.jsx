@@ -1,10 +1,11 @@
 'use client'
 import { clearSession, getStoredUser } from "@/lib/auth-client"
 import { Bell, CircleHelp, CircleUser, LogOut, Menu, Plug, Search, X } from "lucide-react"
-import Link from "next/link"
+import Link from "@/components/Link"
 import Avatar from "../Avatar"
 import ProfileMenu from "../ProfileMenu"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
+import { useNavigate } from "@/lib/navigation"
 import { Fragment, useEffect, useMemo, useState } from "react"
 
 // A link stays active on its own page and on pages that start with one of its `paths`.
@@ -12,7 +13,7 @@ export const isActive = (link, pathname) => link.href === pathname || Boolean(li
 
 const DashboardShell = ({ badge, links, profile, children }) => {
     const pathname = usePathname()
-    const router = useRouter()
+    const navigate = useNavigate()
     const [query, setQuery] = useState('')
     const [mobileOpen, setMobileOpen] = useState(false)
     const [user, setUser] = useState(null)
@@ -34,7 +35,7 @@ const DashboardShell = ({ badge, links, profile, children }) => {
 
     const handleLogout = () => {
         clearSession()
-        router.push('/')
+        navigate('/', { replace: true })
     }
 
     const sidebar = (

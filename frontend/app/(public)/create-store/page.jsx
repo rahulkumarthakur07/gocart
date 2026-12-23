@@ -3,7 +3,7 @@ import { assets } from "@/assets/assets"
 import { useEffect, useState } from "react"
 import Image from "next/image"
 import toast from "react-hot-toast"
-import { useRouter } from "next/navigation"
+import { useNavigate } from "@/lib/navigation"
 import { api } from "@/lib/api"
 import { getToken } from "@/lib/auth-client"
 import { thumbUrl } from "@/lib/images"
@@ -13,7 +13,7 @@ import Loading from "@/components/Loading"
 
 export default function CreateStore() {
 
-    const router = useRouter()
+    const navigate = useNavigate()
 
     const [alreadySubmitted, setAlreadySubmitted] = useState(false)
     const [status, setStatus] = useState("")
@@ -45,7 +45,7 @@ export default function CreateStore() {
 
     const fetchSellerStatus = async () => {
         if (!getToken()) {
-            router.replace('/login?next=/create-store')
+            navigate('/login?next=/create-store', { replace: true })
             return
         }
         try {
@@ -86,9 +86,9 @@ export default function CreateStore() {
 
     useEffect(() => {
         if (status !== 'approved') return
-        const timer = setTimeout(() => router.push('/store'), 5000)
+        const timer = setTimeout(() => navigate('/store', { replace: true }), 5000)
         return () => clearTimeout(timer)
-    }, [status, router])
+    }, [status, navigate])
 
     return !loading ? (
         <>

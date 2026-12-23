@@ -1,5 +1,5 @@
 'use client'
-import Link from "next/link"
+import Link from "@/components/Link"
 
 // An icon action in a table row. The label is its tooltip and what screen readers say. Rows
 // may open on click, so a click here stops at the button.

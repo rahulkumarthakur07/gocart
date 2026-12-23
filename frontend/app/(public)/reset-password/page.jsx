@@ -2,13 +2,14 @@
 import AuthShell from '@/components/auth/AuthShell'
 import { api } from '@/lib/api'
 import { redirectAfterAuth, saveSession } from '@/lib/auth-client'
-import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import Link from '@/components/Link'
+import { useNavigate } from '@/lib/navigation'
+import { useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import toast from 'react-hot-toast'
 
 function ResetPasswordContent() {
-    const router = useRouter()
+    const navigate = useNavigate()
     const searchParams = useSearchParams()
     const email = searchParams.get('email') || ''
     const [form, setForm] = useState({ password: '', confirm: '' })
@@ -24,7 +25,7 @@ function ResetPasswordContent() {
         const resetToken = sessionStorage.getItem('gocart_reset_token')
         if (!resetToken) {
             toast.error('Verify the OTP first')
-            router.push('/forgot-password')
+            navigate('/forgot-password')
             return
         }
         try {
@@ -35,7 +36,7 @@ function ResetPasswordContent() {
             sessionStorage.removeItem('gocart_reset_token')
             saveSession(data)
             toast.success('Password updated')
-            redirectAfterAuth(data.user, router)
+            redirectAfterAuth(data.user, navigate)
         } catch (error) {
             toast.error(error.message)
             throw error

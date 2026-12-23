@@ -1,13 +1,14 @@
 'use client'
 import { startTransition, useContext, useOptimistic, useState } from "react"
 import Image from "next/image"
-import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import Link from "@/components/Link"
+import { useSearchParams } from "next/navigation"
 import { ArrowRightIcon, ImagePlusIcon, MenuIcon, PlusIcon, SearchIcon, ShoppingBagIcon, XIcon } from "lucide-react"
 import { useSelector } from "react-redux"
 import { api } from "@/lib/api"
 import { imageUrl } from "@/lib/images"
 import { formatMoney } from "@/lib/money"
+import { useNavigate } from "@/lib/navigation"
 import { pickedProducts, searchProducts, storeCategories, storeValue, topProducts } from "@/lib/site"
 import { CartPage, OffersPage, ProductPage, ProductsPage, ReviewsPage } from "./PlayfulPages"
 import PlayfulSkeleton from "./PlayfulSkeleton"
@@ -416,7 +417,7 @@ export default function PlayfulSite({ store, page, live, view: opened, isOwner }
     const edit = useContext(EditContext)
     const cartCount = useSelector((state) => state.cart.total)
     const query = useSearchParams()
-    const router = useRouter()
+    const navigate = useNavigate()
     // The page that is loading. It is null again as soon as that page shows.
     const [opening, setOpening] = useOptimistic(null)
     const [local, setLocal] = useState({ name: 'home', params: {} })
@@ -428,12 +429,11 @@ export default function PlayfulSite({ store, page, live, view: opened, isOwner }
         if (path === window.location.pathname + window.location.search) return window.scrollTo(0, 0)
         startTransition(() => {
             setOpening(name)
-            router.push(path)
+            navigate(path)
         })
     }
-    // With `step`, "back" returns to what was shown before.
-    const setParams = (params, step = false) => {
-        if (live) window.history[step ? 'pushState' : 'replaceState'](null, '', pathOf(store, { ...opened, params: { ...params, sort: params.sort === 'top' ? '' : params.sort } }))
+    const setParams = (params) => {
+        if (live) window.history.replaceState(null, '', pathOf(store, { ...opened, params: { ...params, sort: params.sort === 'top' ? '' : params.sort } }))
         else setLocal({ ...local, params })
     }
 

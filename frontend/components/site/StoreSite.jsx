@@ -1,7 +1,7 @@
 'use client'
 import { useContext, useEffect, useState } from "react"
 import Image from "next/image"
-import Link from "next/link"
+import Link from "@/components/Link"
 import { ImagePlusIcon, MailIcon, MapPinIcon, PhoneIcon, ShoppingCartIcon, StarIcon, TagIcon } from "lucide-react"
 import { useSelector } from "react-redux"
 import Avatar from "@/components/Avatar"

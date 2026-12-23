@@ -7,7 +7,7 @@ import { useDefaultCurrency } from "@/lib/features/currency/currencySlice"
 import { formatMoney } from "@/lib/money"
 import { planFeatures } from "@/lib/plans"
 import { CheckIcon } from "lucide-react"
-import Link from "next/link"
+import Link from "@/components/Link"
 import { useEffect, useState } from "react"
 
 export default function PricingPage() {

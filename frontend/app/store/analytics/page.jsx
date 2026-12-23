@@ -1,5 +1,5 @@
 'use client'
-import Link from "next/link"
+import Link from "@/components/Link"
 import { EyeIcon, PercentIcon, TagsIcon, UsersIcon } from "lucide-react"
 import Loading from "@/components/Loading"
 import ProductImage from "@/components/ProductImage"

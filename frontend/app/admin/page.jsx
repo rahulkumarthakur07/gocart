@@ -9,7 +9,7 @@ import { formatMoney } from "@/lib/money"
 import { rangeQuery, useLoaded, useRange } from "@/lib/range"
 import { salesCards } from "@/lib/sales-cards"
 import { CircleDollarSignIcon, ShoppingBasketIcon, StoreIcon, TagsIcon } from "lucide-react"
-import Link from "next/link"
+import Link from "@/components/Link"
 
 export default function AdminDashboard() {
 

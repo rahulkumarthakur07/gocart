@@ -3,7 +3,7 @@ import React, { useState } from 'react'
 import AddressModal from './AddressModal';
 import { useDispatch, useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from '@/lib/navigation';
 import { api } from '@/lib/api';
 import { getToken } from '@/lib/auth-client';
 import { clearCart } from '@/lib/features/cart/cartSlice';
@@ -23,7 +23,7 @@ const marketplace = {
 // cartPath is where a shopper comes back to after signing in.
 const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/cart', look = marketplace }) => {
 
-    const router = useRouter();
+    const navigate = useNavigate();
     const dispatch = useDispatch();
 
     const addressList = useSelector(state => state.address.list);
@@ -46,12 +46,12 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/
     }
 
     const openAddressModal = () => {
-        if (!getToken()) return router.push(`/login?next=${cartPath}`);
+        if (!getToken()) return navigate(`/login?next=${cartPath}`);
         setShowAddressModal(true);
     }
 
     const handlePlaceOrder = async () => {
-        if (!getToken()) return router.push(`/login?next=${cartPath}`);
+        if (!getToken()) return navigate(`/login?next=${cartPath}`);
         if (!selectedAddress) return toast.error('Select a delivery address');
         if (!quote.canCheckout) return toast.error('Some items are not available. Update your cart first.');
 
@@ -70,10 +70,11 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/
             toast.success(storeCount > 1 ? `Order placed with ${storeCount} stores` : 'Order placed', { id: pending });
             dispatch(clearCart());
             dispatch(fetchProducts());
-            router.push('/orders');
+            // The cart is empty now: "back" skips it.
+            navigate('/orders', { replace: true });
         } catch (error) {
             toast.error(error.message, { id: pending });
-            if (error.status === 401) router.push(`/login?next=${cartPath}`);
+            if (error.status === 401) navigate(`/login?next=${cartPath}`);
             // Stock or a price changed: show the shopper the current cart.
             else refresh().catch(() => {});
             setPlacing(false);

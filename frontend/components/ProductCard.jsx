@@ -1,6 +1,6 @@
 'use client'
 import { StarIcon } from 'lucide-react'
-import Link from 'next/link'
+import Link from '@/components/Link'
 import React from 'react'
 import { formatMoney, offerLabel } from '@/lib/money'
 import ProductImage from './ProductImage'

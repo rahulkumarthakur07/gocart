@@ -1,11 +1,11 @@
 'use client'
 
 import Loading from "@/components/Loading"
-import { useRouter } from "next/navigation"
+import { useNavigate } from "@/lib/navigation"
 import { useEffect } from "react"
 
 export default function LoadingPage() {
-    const router = useRouter()
+    const navigate = useNavigate()
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search)
@@ -13,10 +13,10 @@ export default function LoadingPage() {
 
         if (url) {
             setTimeout(() => {
-                router.push(url)
+                navigate(url)
             }, 8000)
         }
-    }, [router])
+    }, [navigate])
 
     return <Loading />
 }

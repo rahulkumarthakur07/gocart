@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/Link"
 import { useParams, useRouter } from "next/navigation"
 import { ArrowLeftIcon } from "lucide-react"
 import toast from "react-hot-toast"

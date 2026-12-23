@@ -50,27 +50,31 @@ export function homePathFor(user) {
     return '/orders'
 }
 
+// The sign-in page that returns to the current one, with its filters.
+export const loginPath = () => `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`
+
 // Carries ?next= along to the next sign-in step, e.g. from register to the code page.
 export function nextQuery() {
     const next = new URLSearchParams(window.location.search).get('next')
     return next ? `&next=${encodeURIComponent(next)}` : ''
 }
 
-export function redirectAfterAuth(user, router) {
+// Where to go once signed in. `navigate` is from useNavigate().
+export function redirectAfterAuth(user, navigate) {
     // ?next=/cart returns the shopper to where they were. Only paths on this site are followed.
     const next = new URLSearchParams(window.location.search).get('next')
     if (next && /^\/(?![\/\\])/.test(next)) {
-        router.push(next)
+        navigate(next)
         return
     }
     if (user?.role === 'ADMIN') {
-        router.push('/admin')
+        navigate('/admin')
         return
     }
     const store = user?.role === 'VENDOR' ? user.store : user?.staff?.store
     if (store?.status === 'approved' && store.isActive) {
-        router.push('/store')
+        navigate('/store')
         return
     }
-    router.push('/')
+    navigate('/')
 }

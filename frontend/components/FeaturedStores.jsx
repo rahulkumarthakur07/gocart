@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/Link"
 import Avatar from "@/components/Avatar"
 import Title from "@/components/Title"
 import { api } from "@/lib/api"

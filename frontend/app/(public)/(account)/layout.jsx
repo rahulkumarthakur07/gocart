@@ -3,7 +3,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import AccountNav from "@/components/AccountNav"
 import Loading from "@/components/Loading"
-import { fetchCurrentUser } from "@/lib/auth-client"
+import { fetchCurrentUser, loginPath } from "@/lib/auth-client"
 
 // Account pages need a signed-in shopper. They keep the storefront header and footer.
 export default function AccountLayout({ children }) {
@@ -15,7 +15,7 @@ export default function AccountLayout({ children }) {
         fetchCurrentUser()
             .then((user) => {
                 if (user) setStatus('ready')
-                else router.replace(`/login?next=${window.location.pathname}`)
+                else router.replace(loginPath())
             })
             .catch(() => setStatus('failed'))
     }, [router])

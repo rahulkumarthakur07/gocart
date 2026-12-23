@@ -2,7 +2,7 @@
 
 import { addToCart } from "@/lib/features/cart/cartSlice";
 import { StarIcon, TagIcon, EarthIcon, CreditCardIcon, UserIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useNavigate } from "@/lib/navigation";
 import Counter from "./Counter";
 import ProductImage from "./ProductImage";
 import { formatMoney, offerLabel } from "@/lib/money";
@@ -13,7 +13,7 @@ const ProductDetails = ({ product }) => {
 
     const dispatch = useDispatch();
 
-    const router = useRouter()
+    const navigate = useNavigate()
 
     const { colors, sizes, hasOptions, stockOf, colorId, color, pickColor, size, setSize, images, mainImage, setMainImage, needsSize, key, inCart, available, inStock } = useProductOptions(product);
 
@@ -92,7 +92,7 @@ const ProductDetails = ({ product }) => {
                             </div>
                         )
                     }
-                    <button disabled={!inCart && (!inStock || needsSize)} onClick={() => !inCart ? addToCartHandler() : router.push('/cart')} className="bg-slate-800 text-white px-10 py-3 text-sm font-medium rounded hover:bg-slate-900 active:scale-95 transition disabled:bg-slate-300 disabled:cursor-not-allowed disabled:active:scale-100">
+                    <button disabled={!inCart && (!inStock || needsSize)} onClick={() => !inCart ? addToCartHandler() : navigate('/cart')} className="bg-slate-800 text-white px-10 py-3 text-sm font-medium rounded hover:bg-slate-900 active:scale-95 transition disabled:bg-slate-300 disabled:cursor-not-allowed disabled:active:scale-100">
                         {inCart ? 'View Cart' : !inStock ? 'Out of Stock' : needsSize ? 'Choose a Size' : 'Add to Cart'}
                     </button>
                 </div>

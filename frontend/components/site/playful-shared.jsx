@@ -124,7 +124,7 @@ export const Paged = ({ items, size, label, param = 'page', params, children }) 
     const query = params || view.params
     const { page, pageCount, items: shown } = paginate(items, parseInt(query[param]) || 1, size)
     const turn = (number) => {
-        setParams({ ...query, [param]: number > 1 ? String(number) : '' }, true)
+        setParams({ ...query, [param]: number > 1 ? String(number) : '' })
         top.current.scrollIntoView()
     }
     const round = `${display.className} ${press} flex size-9 items-center justify-center rounded-full font-semibold sm:size-11 disabled:opacity-40`

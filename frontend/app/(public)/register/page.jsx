@@ -2,13 +2,13 @@
 import AuthShell from '@/components/auth/AuthShell'
 import { api } from '@/lib/api'
 import { nextQuery } from '@/lib/auth-client'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import Link from '@/components/Link'
+import { useNavigate } from '@/lib/navigation'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 
 export default function RegisterPage() {
-    const router = useRouter()
+    const navigate = useNavigate()
     const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' })
 
     const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
@@ -26,7 +26,7 @@ export default function RegisterPage() {
             })
             if (data.devOtp) toast.success(`Dev OTP: ${data.devOtp}`)
             toast.success('Check your email for the OTP')
-            router.push(`/verify-otp?email=${encodeURIComponent(data.email)}&purpose=VERIFY_EMAIL${nextQuery()}`)
+            navigate(`/verify-otp?email=${encodeURIComponent(data.email)}&purpose=VERIFY_EMAIL${nextQuery()}`)
         } catch (error) {
             toast.error(error.message)
             throw error

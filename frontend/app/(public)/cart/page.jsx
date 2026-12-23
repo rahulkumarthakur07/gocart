@@ -2,6 +2,7 @@
 import Counter from "@/components/Counter";
 import OrderSummary from "@/components/OrderSummary";
 import PageTitle from "@/components/PageTitle";
+import Link from "@/components/Link";
 import Loading from "@/components/Loading";
 import ProductImage from "@/components/ProductImage";
 import { issueText, useCartQuote } from "@/lib/cart-quote";
@@ -53,11 +54,11 @@ export default function Cart() {
                                 cartArray.map((item) => (
                                     <tr key={item.key} className="space-x-2">
                                         <td className="flex gap-3 my-4">
-                                            <div className="flex gap-3 items-center justify-center bg-slate-100 size-18 rounded-md">
+                                            <Link href={`/product/${item.id}`} className="flex gap-3 items-center justify-center bg-slate-100 size-18 rounded-md">
                                                 <ProductImage src={item.variant?.image || item.images[0]} className="h-14 w-auto" width={45} height={45} />
-                                            </div>
+                                            </Link>
                                             <div>
-                                                <p className="max-sm:text-sm">{item.name}</p>
+                                                <Link href={`/product/${item.id}`} className="block max-sm:text-sm">{item.name}</Link>
                                                 <p className="text-xs text-slate-500">{optionText(item.variant) || item.category}</p>
                                                 <p>{formatMoney(item.price, item.currency)}{item.offer && <span className="ml-2 text-xs text-slate-400 line-through">{formatMoney(item.basePrice, item.currency)}</span>}</p>
                                                 {item.issue && <p className="text-xs text-red-500">{issueText[item.issue](item)}</p>}

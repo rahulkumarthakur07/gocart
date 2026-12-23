@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/Link"
 import { HistoryIcon, PencilIcon } from "lucide-react"
 import { toast } from "react-hot-toast"
 import Loading from "@/components/Loading"

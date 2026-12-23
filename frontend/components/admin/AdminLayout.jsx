@@ -1,10 +1,10 @@
 'use client'
 import { useEffect, useState } from "react"
 import Loading from "../Loading"
-import Link from "next/link"
+import Link from "@/components/Link"
 import { ArrowRightIcon, CreditCardIcon, HomeIcon, LayoutListIcon, LayoutTemplateIcon, PlugIcon, SettingsIcon, ShoppingBasketIcon, StarIcon, StoreIcon, TagsIcon, TicketPercentIcon, UsersIcon } from "lucide-react"
 import DashboardShell from "../dashboard/DashboardShell"
-import { fetchCurrentUser } from "@/lib/auth-client"
+import { fetchCurrentUser, loginPath } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
 
 const adminLinks = [
@@ -31,7 +31,7 @@ const AdminLayout = ({ children }) => {
     const fetchIsAdmin = async () => {
         try {
             const current = await fetchCurrentUser()
-            if (!current) return router.replace(`/login?next=${window.location.pathname}`)
+            if (!current) return router.replace(loginPath())
             setUser(current)
         } catch (error) {
             console.error('Could not check your account:', error.message)

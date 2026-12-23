@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from "react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
+import Link from "@/components/Link"
+import { useNavigate } from "@/lib/navigation"
 import { ArrowLeftIcon } from "lucide-react"
 import Loading from "@/components/Loading"
 import PublishDrawer from "@/components/site/PublishDrawer"
@@ -16,7 +16,7 @@ const gray = "rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-20
 
 export default function EditTemplate() {
 
-    const router = useRouter()
+    const navigate = useNavigate()
     const images = useSiteImages()
     const [site, setSite] = useState(null)
     const [store, setStore] = useState(null)
@@ -36,7 +36,7 @@ export default function EditTemplate() {
         const slug = getStoredUser().store.username
         Promise.all([api('/api/vendor/site'), api(`/api/stores/${slug}`)])
             .then(([loaded, shown]) => {
-                if (!loaded.draft) return router.replace('/store/template')
+                if (!loaded.draft) return navigate('/store/template', { replace: true })
                 setStore(shown)
                 show(loaded)
             })

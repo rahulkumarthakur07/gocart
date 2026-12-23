@@ -1,9 +1,10 @@
 'use client'
 import { Suspense } from "react"
 import ProductCard from "@/components/ProductCard"
-import Link from "next/link"
+import Link from "@/components/Link"
 import { MoveLeftIcon } from "lucide-react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useNavigate } from "@/lib/navigation"
+import { useSearchParams } from "next/navigation"
 import { useSelector } from "react-redux"
 import Loading from "@/components/Loading"
 import { categoriesOf } from "@/lib/categories"
@@ -14,7 +15,7 @@ import { categoriesOf } from "@/lib/categories"
     const searchParams = useSearchParams()
     const search = searchParams.get('search')
     const category = searchParams.get('category')
-    const router = useRouter()
+    const navigate = useNavigate()
 
     const { list: products, status } = useSelector(state => state.product)
 
@@ -35,7 +36,7 @@ import { categoriesOf } from "@/lib/categories"
     return (
         <div className="min-h-[70vh] mx-6">
             <div className=" max-w-7xl mx-auto">
-                <h1 onClick={() => router.push('/shop')} className="text-2xl text-slate-500 my-6 flex items-center gap-2 cursor-pointer"> {(search || category) && <MoveLeftIcon size={20} />}  All <span className="text-slate-700 font-medium">Products</span></h1>
+                <h1 onClick={() => navigate('/shop')} className="text-2xl text-slate-500 my-6 flex items-center gap-2 cursor-pointer"> {(search || category) && <MoveLeftIcon size={20} />}  All <span className="text-slate-700 font-medium">Products</span></h1>
                 {categories.length > 0 && (
                     <nav aria-label="Categories" className="flex flex-wrap gap-2 sm:gap-3 mb-8">
                         {[null, ...categories].map((name) => (
