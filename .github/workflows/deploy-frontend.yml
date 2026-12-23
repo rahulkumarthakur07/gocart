@@ -79,7 +79,7 @@ jobs:
           CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
           CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
-          DEPLOY_PATH: /home/yetiwize/GoCart
+          DEPLOY_PATH: /home/yetiwize/yeti-frontend
         run: |
           set -e
           echo "::group::Rsync frontend/ to cPanel"
@@ -123,13 +123,13 @@ jobs:
             "${CPANEL_USER}@${CPANEL_HOST}" 'bash -s' << 'REMOTE'
           set -Eeuo pipefail
 
-          DEPLOY_PATH="/home/yetiwize/GoCart"
+          DEPLOY_PATH="/home/yetiwize/yeti-frontend"
           ACTIVATE=""
           for candidate in \
+            /home/yetiwize/nodevenv/yeti-frontend/24/bin/activate \
             /home/yetiwize/nodevenv/GoCart/24/bin/activate \
             /home/yetiwize/nodevenv/gocart/24/bin/activate \
-            /home/yetiwize/nodevenv/frontend/24/bin/activate \
-            /home/yetiwize/nodevenv/yeti-frontend/24/bin/activate
+            /home/yetiwize/nodevenv/frontend/24/bin/activate
           do
             if [ -f "${candidate}" ]; then
               ACTIVATE="${candidate}"
@@ -141,7 +141,7 @@ jobs:
           mkdir -p "${DEPLOY_PATH}"
           if [ -z "${ACTIVATE}" ]; then
             echo "::error::No Node.js activate script found for the frontend app."
-            echo "Create Setup Node.js App with Application root GoCart, Node 24, startup server.js"
+            echo "Create Setup Node.js App with Application root yeti-frontend, Node 24, startup server.js"
             echo "nodevenv apps:"
             ls -1 /home/yetiwize/nodevenv 2>/dev/null || true
             exit 1

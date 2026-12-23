@@ -3,7 +3,7 @@
 | Item | Value |
 |------|--------|
 | GitHub repo (production deploy) | `rahulkumarthakur07/gocart-frontend` |
-| Application root | `GoCart` (`/home/yetiwize/GoCart`) — this folder already exists on the server |
+| Application root | `yeti-frontend` (`/home/yetiwize/yeti-frontend`) — sibling of `yeti-backend` |
 | Application URL | `https://yetiwize.com` |
 | **Application startup file** | **`server.js`** (CommonJS, always `listen`) |
 | Node.js | **24** (same major as backend) |
@@ -15,7 +15,7 @@ Do **not** set the startup file to `next start`, `npm start`, or `.next/standalo
 ## cPanel Node.js app
 
 1. **Setup Node.js App** → Create Application.
-2. Root: `GoCart` (not `yeti-frontend`). URL: `yetiwize.com`. Startup: `server.js`. Node 24. Production.
+2. Root: `yeti-frontend` (home root, same level as `yeti-backend`). URL: `yetiwize.com`. Startup: `server.js`. Node 24. Production.
 3. Environment variables (optional at runtime; `NEXT_PUBLIC_*` must already be in the GitHub-built `.next`):
    - `NODE_ENV=production`
 4. Save. Do not run `npm run build` on cPanel (shared hosts often OOM). GitHub Actions builds, then rsyncs `.next`.
