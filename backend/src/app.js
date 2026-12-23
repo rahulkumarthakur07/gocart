@@ -14,6 +14,8 @@ import ratingsRouter from './routes/ratings.js'
 import couponsRouter from './routes/coupons.js'
 import vendorRouter from './routes/vendor.js'
 import adminRouter from './routes/admin.js'
+import plansRouter from './routes/plans.js'
+import uploadsRouter, { uploadDir } from './routes/uploads.js'
 import { errorHandler, notFound } from './middleware/error.js'
 
 if (!process.env.JWT_SECRET) {
@@ -48,6 +50,8 @@ app.get('/', (_req, res) => {
       orders: '/api/orders',
       ratings: '/api/ratings',
       coupons: '/api/coupons',
+      plans: '/api/plans',
+      uploads: '/api/uploads',
       vendor: '/api/vendor',
       admin: '/api/admin',
       smtp: '/api/admin/smtp',
@@ -67,8 +71,19 @@ app.use('/api/addresses', addressesRouter)
 app.use('/api/orders', ordersRouter)
 app.use('/api/ratings', ratingsRouter)
 app.use('/api/coupons', couponsRouter)
+app.use('/api/plans', plansRouter)
+app.use('/api/uploads', uploadsRouter)
 app.use('/api/vendor', vendorRouter)
 app.use('/api/admin', adminRouter)
+
+app.use(
+  '/uploads',
+  express.static(uploadDir, {
+    index: false,
+    maxAge: '30d',
+    setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
+  }),
+)
 
 app.use(notFound)
 app.use(errorHandler)
