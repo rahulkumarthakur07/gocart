@@ -26,16 +26,16 @@ const ProductDetails = ({ product }) => {
     const averageRating = product.rating.length ? product.rating.reduce((acc, item) => acc + item.rating, 0) / product.rating.length : 0;
     
     return (
-        <div className="flex max-lg:flex-col gap-12">
-            <div className="flex max-sm:flex-col-reverse gap-3">
-                <div className="flex sm:flex-col gap-3">
+        <div className="product-layout flex max-lg:flex-col gap-12">
+            <div className="product-pictures flex max-sm:flex-col-reverse gap-3">
+                <div className="product-thumbs flex sm:flex-col gap-3">
                     {images.map((image, index) => (
-                        <div key={index} onClick={() => setMainImage(image)} className="bg-slate-100 flex items-center justify-center size-26 rounded-lg group cursor-pointer">
+                        <div key={index} onClick={() => setMainImage(image)} className="product-thumb bg-slate-100 flex items-center justify-center size-26 rounded-lg group cursor-pointer">
                             <ProductImage full src={image} className="group-hover:scale-103 group-active:scale-95 transition" width={45} height={45} />
                         </div>
                     ))}
                 </div>
-                <div className="flex justify-center items-center h-100 sm:size-113 bg-slate-100 rounded-lg ">
+                <div className="product-image flex justify-center items-center h-100 sm:size-113 bg-slate-100 rounded-lg ">
                     <ProductImage full src={mainImage} width={250} height={250} />
                 </div>
             </div>

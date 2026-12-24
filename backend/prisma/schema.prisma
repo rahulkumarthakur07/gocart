@@ -110,6 +110,7 @@ model User {
   store       Store?
   staff       StaffMember?
   buyerOrders Order[]   @relation("BuyerRelation")
+  uploads     Upload[]
 }
 
 model OtpCode {
@@ -526,6 +527,9 @@ model Store {
   siteDrafts    StoreSiteDraft[]
   siteVersions  StoreSiteVersion[]
   sitePublishAsk StoreSitePublishAsk?
+  siteControl   StoreSiteControl?
+  siteEvents    StoreSiteEvent[]
+  uploads       Upload[]
   subscribers   StoreSubscriber[]
   template      Template?     @relation(fields: [templateId], references: [id], onDelete: SetNull)
   user          User          @relation(fields: [userId], references: [id])
@@ -909,6 +913,62 @@ model StoreSiteVersion {
   template Template? @relation(fields: [templateId], references: [id], onDelete: SetNull)
 
   @@unique([storeId, number])
+}
+
+/// What every store may do with its page. One row, or none for the defaults in
+/// lib/site-control.js. Only admins write it.
+model SiteSettings {
+  id              String   @id @default("default")
+  customization   Boolean  @default(true)
+  customCss       Boolean  @default(true)
+  maxSections     Int      @default(20)
+  maxCssBytes     Int      @default(20000)
+  blockedSections String[] @default([])
+  updatedAt       DateTime @updatedAt
+}
+
+/// What an admin decided about the page of one store. No row: nothing is restricted.
+model StoreSiteControl {
+  storeId       String   @id
+  customization Boolean  @default(true)
+  customCss     Boolean  @default(true)
+  // Shoppers see the standard page. The versions stay.
+  suspended     Boolean  @default(false)
+  reason        String   @default("")
+  updatedAt     DateTime @updatedAt
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+}
+
+/// What happened to a store page: published, reverted, unpublished, changed, control, and
+/// refused for a change that tried something forbidden.
+model StoreSiteEvent {
+  id        Int      @id @default(autoincrement())
+  storeId   String
+  kind      String
+  actor     String
+  detail    String   @default("")
+  createdAt DateTime @default(now())
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, kind, id])
+  @@index([kind, createdAt])
+}
+
+/// Whose an uploaded picture is. Pictures from before this table have no row.
+model Upload {
+  url       String   @id
+  userId    String?
+  storeId   String?
+  bytes     Int
+  createdAt DateTime @default(now())
+
+  user  User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  store Store? @relation(fields: [storeId], references: [id], onDelete: SetNull)
+
+  @@index([storeId])
+  @@index([userId])
 }
 
 /// Someone who left their email address on a store's page.

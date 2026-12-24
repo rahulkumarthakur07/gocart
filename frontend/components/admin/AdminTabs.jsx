@@ -16,6 +16,10 @@ const groups = {
         { name: 'Store access', href: '/admin/integrations/requests' },
         { name: 'AI assistant', href: '/admin/integrations/ai' },
     ],
+    Templates: [
+        { name: 'Templates', href: '/admin/templates' },
+        { name: 'Store pages', href: '/admin/templates/stores' },
+    ],
     Settings: [
         { name: 'Email', href: '/admin/settings' },
         { name: 'Currencies', href: '/admin/settings/currencies' },

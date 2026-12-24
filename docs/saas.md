@@ -4,9 +4,9 @@
 
 | Plan | Price / month | Products | Active offers | Tracked links | Staff | Extras | Templates |
 |---|---|---|---|---|---|---|---|
-| Starter | Free | 20 | 1 | 5 | 1 | Store page | None |
-| Growth | $19 | 200 | 20 | 50 | 5 | Low stock alerts, sales reports | Playful, Loom |
-| Business | $49 | Unlimited | Unlimited | Unlimited | 25 | Growth extras, advanced reports, priority listing | Playful, Loom |
+| Starter | Free | 20 | 1 | 5 | 1 | Store page | Studio |
+| Growth | $19 | 200 | 20 | 50 | 5 | Low stock alerts, sales reports | Playful, Loom, Studio |
+| Business | $49 | Unlimited | Unlimited | Unlimited | 25 | Growth extras, advanced reports, priority listing | Playful, Loom, Studio |
 
 These are the values a new database starts with (`backend/src/lib/plan-catalog.js` for the seed, and the migrations). The API reads the `Plan` table, and admins change it at `/admin/plans`: names, prices, limits, features, integrations and templates.
 
@@ -75,7 +75,7 @@ These are the values a new database starts with (`backend/src/lib/plan-catalog.j
 
 - A template is a page made of sections, stored as JSON. `backend/src/lib/site-blocks.js` lists the section types and their fields, and rejects anything else. `frontend/components/site/StoreSite.jsx` draws them, so a new type needs both. Products, prices, offers and contact details are not part of the page: they are read when it is shown.
 - Admins build templates at `/admin/templates` and choose which plans include them (`PlanTemplate`). Saving changes the draft. Vendors get a change once it is published.
-- Owners choose a template at `/store/template`. They can edit its texts and images, not its sections. Staff have no access.
+- Owners choose a template at `/store/template`. They can edit its texts, images, sections, design and CSS (see [Storefront design](#storefront-design)). Staff have no access.
 - `StoreSiteDraft` holds a store's own copy of the template (`page`) and what the store wrote over it (`content`), one per template. A newer template is offered to the vendor and never applied by itself.
 - Publishing writes a full copy of the page to `StoreSiteVersion`. The highest number is live at `/b/[slug]`. Reverting publishes the old copy under a new number, so the log is never rewritten. A store without a version shows the standard page (`StorePage`).
 - A store that loses a template, by a plan change or because it was unpublished, keeps its live page and its draft. It cannot publish that template again. A template with store drafts cannot be deleted, only unpublished.
@@ -87,7 +87,74 @@ These are the values a new database starts with (`backend/src/lib/plan-catalog.j
 - **Loom** has its own sections (`loom-*`): square cuts, strong color and one typeface that also has Devanagari. `frontend/components/site/LoomSite.jsx` draws it, `LoomPages.jsx` its other pages. `frontend/lib/weave.js` makes the pattern from the store's name, so it needs no image and changes when the store is renamed. The vendor picks one of four colors in the menu section.
 - What the themes share (addresses, the product list, page numbers, the newsletter form) is in `frontend/components/site/theme.jsx`. A new theme needs its name in `THEMES` and its sections in `site-blocks.js`, a component in `themes` of `StoreSite.jsx`, and a sketch in `TemplateThumb.jsx`.
 - The newsletter form saves addresses in `StoreSubscriber`. Owners download the list at `/store/template`. Nothing is sent from here, and there is no unsubscribe link or rate limit yet.
-- The `playful_template` migration adds Playful to Growth and Business. The `loom_template` migration does the same for Loom. The `remove_basic_templates` migration removes Classic, Showcase and Catalog, which came first. One that a store has a draft of is unpublished instead. Starter has no template since then, so its stores show the standard page until an admin gives the plan one at `/admin/templates`.
+- The `playful_template` migration adds Playful to Growth and Business. The `loom_template` migration does the same for Loom. The `remove_basic_templates` migration removes Classic, Showcase and Catalog, which came first. One that a store has a draft of is unpublished instead. The `storefront_design` migration adds Studio to Starter, Growth and Business. An admin can take it off a plan at `/admin/templates`.
+
+## Storefront design
+
+What owners can change at `/store/template/edit`, and what keeps one store's changes away from everything else. The rules are in the API; the editor only shows them.
+
+**What is stored.** One JSON page per draft: `{ theme?, look?, design?, css?, sections: [{ id, type, props, style? }] }`. It is copied whole into `StoreSiteVersion`, so publishing, the log and going back to a version cover the design and the CSS too.
+
+- `design`: colors, fonts, buttons, layout, header, cards and product page. `backend/src/lib/site-design.js` lists the fields and their options, and the presets. Fonts are a fixed list (`frontend/components/site/fonts.js`). Playful and Loom use only the fields marked `themes`: background, main color and fonts. Text that can hardly be read against its background is refused, and weak contrast gives a warning.
+- `sections`: standard pages can add, move, copy, remove and hide sections. A theme only accepts its own.
+- `css`: custom CSS for the home page only, compiled by `backend/src/lib/site-css.js`. It is an allowlist: a property, function or at-rule that is not listed is refused with its line number. No `url()`, `@import`, `@font-face`, `position: fixed` or `!important`.
+
+**Free sections.** A section of type `free` has no fixed look. It is a tree of elements (`nodes`) the vendor arranges: containers, texts, pictures, lists of products, search, filters. Its header and footer also show on product pages. A page can have ready-made and free sections side by side, and an older page stays as it is until somebody adds one. Themes (Playful, Loom) do not accept them.
+
+- An element is `{ id, type, props?, style?, tablet?, mobile?, hover?, itemHover?, children? }`. `backend/src/lib/site-nodes.js` lists the elements and styles and checks them. `frontend/lib/site-nodes.js` makes CSS from the styles, and has the tree functions of the editor. `frontend/components/site/FreeSection.jsx` draws the elements. A new element needs all three.
+- `tokens` are colors with a name (`$sand`). `components` are elements made once and used in several places, with other texts and pictures in each.
+- Smaller screens get fewer columns, smaller headings and less space by themselves (`adapt`). What the vendor sets for a tablet or phone comes on top.
+- `backend/src/lib/site-starters.js` has the ready pages and `BUILDER`, the lists the editor works with. `GET /api/vendor/site` and `GET /api/admin/templates` send it as `builder`. There is no other change to the API: a free page is saved, checked, published and rolled back by the routes that were there.
+
+**What an element may do** is in `frontend/components/site/shop.jsx`, and elements use nothing else of the shop:
+
+| Element | Gets | Does |
+| --- | --- | --- |
+| Products | The products `GET /api/stores/:slug` sent, as recommended, new, best sellers, on offer, one category, picked, or everything | Opens the product |
+| Search, category filter, only on offer, sort, page numbers | The one "everything" list of the page. What is chosen is in the address | Changes the address |
+| Add to cart | Whether it is in stock, has options, or is in the cart already | Adds to the site's cart, or opens the product or the cart |
+| Price, offer label | The price and offer of the shop. No field to type one | Nothing |
+| Categories, reviews, offers, store details, cart link, newsletter | The same data as the ready-made sections | The same as there |
+
+Each list of products must hold the name and the price. A price that is hidden, faded, shrunk or moved away is refused, and so is a typed price, discount or stock level inside a list. Outside of one it gives a warning.
+
+**How the CSS stays inside.** Every selector is rewritten to start at the store's own box (`data-canvas`) and to skip anything marked `data-protected`, such as prices. The box is contained and clipped, so nothing in it covers the bar on top or "Powered by". The CSS is compiled again on every read, so a stricter rule counts for pages that are already published. Shoppers never get the source. Product pages, the cart and the checkout get no custom CSS.
+
+**Whose store it is.** The store always comes from the signed-in owner, never from the request. An uploaded picture has an owner in `Upload`, and a page cannot use one of another store. Uploads from before that table have no row and are let through.
+
+**Saving.** The editor sends the time of the draft it opened, and gets 409 if the draft changed since. AI apps (MCP) change the same draft through the same checks, and cannot publish: the owner approves that.
+
+**Limits.** Free sections: 300 elements, 10 deep, 12 lists, 20 components and 12 colors on a page, 4,000 elements as drawn, 75 KB for the page. An AI app can send 20 KB at a time, so it sends a large page one section after the other. Otherwise 20 sections and 20,000 bytes of CSS by default (admins change both), 200 saves in 10 minutes, 40 publishes an hour, 400 CSS checks in 10 minutes and 300 uploads an hour.
+
+**Admins** use `/admin/templates/stores`:
+
+- Limits for all stores: design on or off, custom CSS on or off, sizes, and which sections are allowed. A section or CSS that is turned off is gone from published pages at once.
+- For one store: take the page down, stop design changes or CSS, give a reason the owner reads, see and preview versions, and go back to one.
+- The log (`StoreSiteEvent`) has changes, publishes, admin actions and refused attempts.
+
+**Not built: a store's own HTML or JavaScript.** On this site it could read the shopper's session, which is in `localStorage`. It would need a separate domain (not a subdomain of yetiwize.com), a sandboxed frame without `allow-same-origin`, its own Content-Security-Policy, and messages limited to a short list. Do not add it to the main site.
+
+**What is still open**
+
+- Free sections take only uploaded pictures, and link only to the social sites in `LINK_SITES`. The older image fields do not have that rule:
+- Image fields accept `https` links to other sites. The shopper's browser then contacts that site.
+- The storefront's Content-Security-Policy has no `script-src`: Next.js and tawk.to use inline and outside scripts.
+- Uploads are re-encoded, not scanned for malware, and share one folder with random names.
+- An element of a free section can be laid over a product card on the home page, with a negative margin or a free position. The checks look at the price and what it is in, not at what is on top.
+- The middle of the product page is arranged with the options under Design, not from elements. The cart and checkout have no design at all.
+- Custom CSS cannot change a price or a stock label, but it can hide the whole card around it on the home page. The product page, cart and checkout always show them.
+- Nothing checks what a vendor writes. Misleading text has to be taken down by an admin.
+- Updating a draft to a newer template replaces its sections.
+
+**Putting it live**
+
+1. Back up the database and run `npm run db:migrate:deploy` in `backend/`. `20261226100000_storefront_design` only adds tables and the Studio template.
+2. Copy `backend/` to `gocart-backend`, push, wait for a green run, and restart `yeti-backend` in cPanel.
+3. Do the same with `frontend/`, `gocart-frontend` and `yeti-frontend`. The API goes first: the editor needs its new routes.
+   A frontend from before free sections does not draw them, so do not go back to one while stores have published some. Block "Free design" under Limits first.
+4. Open a published store, its product page and the cart, then `/store/template/edit` and `/admin/templates/stores`.
+
+To turn it off without a deploy, switch off the design and custom CSS under Limits.
 
 ## Staff
 

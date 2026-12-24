@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation"
 import StoreChat from "@/components/site/StoreChat"
 import StoreSite from "@/components/site/StoreSite"
 import { api } from "@/lib/api"
+import { isDesigned } from "@/lib/site-design"
 
 // Loaded on the server so a store that is not live returns a real 404.
 export const getStore = cache(async (slug) => {
@@ -14,8 +15,8 @@ export const getStore = cache(async (slug) => {
     }
 })
 
-// The pages a store with a theme has besides its home page. Other stores use the marketplace's:
-// `fallback` says which.
+// The pages a store with a theme has besides its home page. A designed page has product pages only.
+// Other stores use the marketplace's: `fallback` says which.
 export function themedPage(name, title, fallback) {
     const load = async (params) => {
         const { slug, productId } = await params
@@ -31,7 +32,8 @@ export function themedPage(name, title, fallback) {
         Page: async ({ params }) => {
             const { store, productId, product } = await load(params)
             if (!store) notFound()
-            if (!store.site?.page.theme) redirect(fallback(store, productId))
+            const page = store.site?.page
+            if (!page?.theme && !(name === 'product' && isDesigned(page))) redirect(fallback(store, productId))
             if (name === 'product' && !product) notFound()
             return (
                 <>

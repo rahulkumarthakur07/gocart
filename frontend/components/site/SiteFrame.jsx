@@ -2,11 +2,12 @@
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
-const widths = { desktop: 1280, mobile: 390 }
+const widths = { desktop: 1280, tablet: 820, mobile: 390 }
 
-// Shows a page at the width of a computer or a phone, scaled down to fit. It is drawn inside a
+// Shows a page at the width of a computer, a tablet or a phone, scaled down to fit. It is drawn inside a
 // frame because the layout follows the width of its window. Links do not leave the frame.
-const SiteFrame = ({ device, className = '', children }) => {
+// onKey gets the keys pressed in the page, which the window around it does not see.
+const SiteFrame = ({ device, className = '', onKey, children }) => {
     const box = useRef(null)
     const [body, setBody] = useState(null)
     const [size, setSize] = useState({ width: 0, height: 0 })
@@ -16,6 +17,13 @@ const SiteFrame = ({ device, className = '', children }) => {
         observer.observe(box.current)
         return () => observer.disconnect()
     }, [])
+
+    useEffect(() => {
+        if (!body || !onKey) return
+        const page = body.ownerDocument
+        page.addEventListener('keydown', onKey)
+        return () => page.removeEventListener('keydown', onKey)
+    }, [body, onKey])
 
     const onLoad = (event) => {
         const page = event.currentTarget.contentDocument

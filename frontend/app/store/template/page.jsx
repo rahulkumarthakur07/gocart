@@ -54,7 +54,7 @@ export default function StoreTemplate() {
     if (failed) return <p className="py-20 text-center text-slate-400">{failed}</p>
     if (!site) return <Loading />
 
-    const { draft, live, templates, versions, plan, publishAsk } = site
+    const { draft, live, templates, versions, plan, publishAsk, control } = site
     const nextVersion = (versions[0]?.number ?? 0) + 1
 
     const change = async (path, method, body, loading, success) => {
@@ -69,7 +69,7 @@ export default function StoreTemplate() {
     }
     const open = draft ? openQuestions(site.blocks, mergePage(draft.page, draft.content), store).length : 0
     const update = () => {
-        if (confirm('Move your draft to the newest version of this template? Your own text and images stay. Shoppers see it once you publish.')) change('/draft/update', 'POST', {}, 'Updating draft...', 'Draft updated')
+        if (confirm('Move your draft to the newest version of this template? Your own texts, images, colors and CSS stay. Its sections replace yours, so sections you added or moved are lost from the draft. Shoppers see it once you publish.')) change('/draft/update', 'POST', {}, 'Updating draft...', 'Draft updated')
     }
     const favorites = draft && favoritesOf(site.blocks, mergePage(draft.page, draft.content), store)
     const publish = async (note, picked) => {
@@ -114,7 +114,7 @@ export default function StoreTemplate() {
                     </div>
                     {draft && (
                         <div className="flex flex-wrap gap-3">
-                            <button type="button" onClick={() => setPreview({ title: `${draft.templateName} draft`, page: mergePage(draft.page, draft.content) })} className={gray}>Preview draft</button>
+                            <button type="button" onClick={() => setPreview({ title: `${draft.templateName} draft`, page: { ...mergePage(draft.page, draft.content), styles: draft.styles } })} className={gray}>Preview draft</button>
                             <Link href="/store/template/edit" className={gray}>Edit</Link>
                             <button type="button" disabled={!draft.changed || !draft.allowed} onClick={() => setPublishing(true)} className={`${black} disabled:bg-slate-100 disabled:text-slate-400`}>Publish</button>
                             {live && <button type="button" onClick={unpublish} className={gray}>Unpublish</button>}
@@ -123,6 +123,7 @@ export default function StoreTemplate() {
                     {!draft && live && <button type="button" onClick={unpublish} className={gray}>Unpublish</button>}
                 </div>
                 <div className="mt-4 space-y-2 empty:hidden">
+                    {control.suspended && <p className={warning}>An admin has taken your store page down{control.reason ? `: ${control.reason}` : ''}. Shoppers see the standard page.</p>}
                     {publishAsk && (
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-green-50 px-3 py-2 text-green-700">
                             <p>{publishAsk.askedBy} asked to publish{publishAsk.note ? `: ${publishAsk.note}` : ''}. Shoppers still see the current page until you press Yes.</p>

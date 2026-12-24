@@ -2,6 +2,7 @@
 import Link from "@/components/Link"
 import { EyeOffIcon, SquarePenIcon, Trash2Icon, UploadIcon } from "lucide-react"
 import Loading from "@/components/Loading"
+import AdminTabs from "@/components/admin/AdminTabs"
 import IconButton from "@/components/dashboard/IconButton"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
@@ -38,44 +39,47 @@ export default function AdminTemplates() {
     }
 
     return (
-        <TableCard
-            items={data.templates}
-            noun={data.templates.length === 1 ? 'template' : 'templates'}
-            columns={columns}
-            filters={filters}
-            empty="No templates yet"
-            searchText={(template) => `${template.name} ${template.description}`}
-            action={<Link href="/admin/templates/new" className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Create template</Link>}
-            renderRow={(template) => {
-                const plans = data.plans.filter((plan) => template.planIds.includes(plan.id))
-                return (
-                    <tr key={template.id} className="border-t border-slate-100 hover:bg-slate-50/70">
-                        <td className="px-4 py-3">
-                            <div className="flex items-center gap-4">
-                                <TemplateThumb template={template} page={template.draft} className="h-20 w-28 shrink-0" />
-                                <div>
-                                    <p className="font-medium text-slate-800">{template.name}</p>
-                                    <p className="mt-0.5 max-w-xs text-xs text-slate-400">{template.description}</p>
+        <>
+            <AdminTabs group="Templates" />
+            <TableCard
+                items={data.templates}
+                noun={data.templates.length === 1 ? 'template' : 'templates'}
+                columns={columns}
+                filters={filters}
+                empty="No templates yet"
+                searchText={(template) => `${template.name} ${template.description}`}
+                action={<Link href="/admin/templates/new" className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Create template</Link>}
+                renderRow={(template) => {
+                    const plans = data.plans.filter((plan) => template.planIds.includes(plan.id))
+                    return (
+                        <tr key={template.id} className="border-t border-slate-100 hover:bg-slate-50/70">
+                            <td className="px-4 py-3">
+                                <div className="flex items-center gap-4">
+                                    <TemplateThumb template={template} page={template.draft} className="h-20 w-28 shrink-0" />
+                                    <div>
+                                        <p className="font-medium text-slate-800">{template.name}</p>
+                                        <p className="mt-0.5 max-w-xs text-xs text-slate-400">{template.description}</p>
+                                    </div>
                                 </div>
-                            </div>
-                        </td>
-                        <td className="hidden px-4 py-3 text-slate-600 md:table-cell">{plans.map((plan) => plan.name).join(', ') || 'None'}</td>
-                        <td className="px-4 py-3">
-                            <StatusPill value={template.isPublished ? 'Published' : 'Draft'} tone={template.isPublished ? 'active' : 'inactive'} />
-                            {template.isPublished && template.changed && <p className="mt-1 text-xs text-amber-600">Has unpublished changes</p>}
-                        </td>
-                        <td className="hidden px-4 py-3 text-slate-600 lg:table-cell">{template.stores}</td>
-                        <td className="px-4 py-3">
-                            <div className="flex">
-                                <IconButton icon={SquarePenIcon} label={`Edit ${template.name}`} href={`/admin/templates/${template.id}`} />
-                                {(!template.isPublished || template.changed) && <IconButton icon={UploadIcon} label={`Publish ${template.name}`} onClick={() => publish(template)} />}
-                                {template.isPublished && <IconButton icon={EyeOffIcon} label={`Unpublish ${template.name}`} onClick={() => unpublish(template)} />}
-                                {template.stores === 0 && <IconButton icon={Trash2Icon} label={`Delete ${template.name}`} danger onClick={() => remove(template)} />}
-                            </div>
-                        </td>
-                    </tr>
-                )
-            }}
-        />
+                            </td>
+                            <td className="hidden px-4 py-3 text-slate-600 md:table-cell">{plans.map((plan) => plan.name).join(', ') || 'None'}</td>
+                            <td className="px-4 py-3">
+                                <StatusPill value={template.isPublished ? 'Published' : 'Draft'} tone={template.isPublished ? 'active' : 'inactive'} />
+                                {template.isPublished && template.changed && <p className="mt-1 text-xs text-amber-600">Has unpublished changes</p>}
+                            </td>
+                            <td className="hidden px-4 py-3 text-slate-600 lg:table-cell">{template.stores}</td>
+                            <td className="px-4 py-3">
+                                <div className="flex">
+                                    <IconButton icon={SquarePenIcon} label={`Edit ${template.name}`} href={`/admin/templates/${template.id}`} />
+                                    {(!template.isPublished || template.changed) && <IconButton icon={UploadIcon} label={`Publish ${template.name}`} onClick={() => publish(template)} />}
+                                    {template.isPublished && <IconButton icon={EyeOffIcon} label={`Unpublish ${template.name}`} onClick={() => unpublish(template)} />}
+                                    {template.stores === 0 && <IconButton icon={Trash2Icon} label={`Delete ${template.name}`} danger onClick={() => remove(template)} />}
+                                </div>
+                            </td>
+                        </tr>
+                    )
+                }}
+            />
+        </>
     )
 }

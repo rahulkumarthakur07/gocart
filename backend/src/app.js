@@ -125,7 +125,11 @@ app.use(
   express.static(uploadDir, {
     index: false,
     maxAge: '30d',
-    setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
+    setHeaders: (res) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff')
+      // Only pictures are ever stored. If a file were something else, it could not run.
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox")
+    },
   }),
 )
 

@@ -9,12 +9,15 @@ import { drawerField as control } from "@/components/dashboard/Drawer"
 import SiteEditor, { ImageInput } from "@/components/site/SiteEditor"
 import { api } from "@/lib/api"
 import { useDefaultCurrency } from "@/lib/features/currency/currencySlice"
+import { useHistory } from "@/lib/history"
 import { notify } from "@/lib/notify"
 import { useSiteImages, useUnsavedWarning } from "@/lib/site"
 import Required from "@/components/Required"
 
 const gray = "rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200 disabled:opacity-60"
 const startWith = ['header', 'hero', 'products', 'contact', 'footer']
+// Whoever uses the editor for a style or a new kind of section wants the designed look.
+const designed = (blocks, page) => !page.theme && !page.design && page.sections.some(({ type, style }) => style || blocks[type].designed) ? { ...page, design: {} } : page
 
 // A page to start from, with every field empty and the first of each choice. A theme starts with
 // all of its sections.
@@ -45,7 +48,10 @@ export default function EditTemplate() {
     const [failed, setFailed] = useState('')
     const [saving, setSaving] = useState(false)
 
+    const history = useHistory(form, setForm)
+
     const show = (template) => {
+        history.skip()
         const next = editable(template)
         setSaved(template)
         setForm(next)
@@ -84,7 +90,7 @@ export default function EditTemplate() {
         products: [], offers: [], rating: { count: 0, average: 0 }, currency,
     }
     const set = (change) => setForm((current) => ({ ...current, ...change }))
-    const setSections = (sections) => set({ page: { ...form.page, sections } })
+    const setSections = (sections, more) => set({ page: designed(data.blocks, { ...form.page, sections, ...more }) })
     const setTheme = (theme) => {
         if (JSON.stringify(form.page) !== JSON.stringify(newPage(data.blocks, form.page.theme)) && !confirm('Start over with this look? The sections you have now are removed.')) return
         set({ page: newPage(data.blocks, theme) })
@@ -181,6 +187,9 @@ export default function EditTemplate() {
                 addImage={images.add}
                 onField={setField}
                 onSections={setSections}
+                builder={data.builder}
+                history={history}
+                design={{ groups: data.design, presets: data.presets, sectionStyle: data.sectionStyle, onChange: (design) => set({ page: { ...form.page, design } }) }}
                 details={details}
                 tab={tab}
                 onTab={setTab}

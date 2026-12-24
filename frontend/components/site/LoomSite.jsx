@@ -12,6 +12,7 @@ import { clothStyle } from "@/lib/weave"
 import { CartPage, OffersPage, ProductPage, ProductsPage, ReviewsPage } from "./LoomPages"
 import LoomSkeleton from "./LoomSkeleton"
 import { Card, Empty, Pictured, Review, Stars, accent, cloth, clothButton, count, day, font, gridClass, h2, mainButton, press, stitch, textLink, thread, title, wide, wrap } from "./loom-shared"
+import Canvas from "./Canvas"
 import { EditContext, useSelect } from "./parts"
 import { Field, Go, Site, menu, networks, storeReviews, useField, useSignUp, useSite, useThemedSite } from "./theme"
 
@@ -314,6 +315,8 @@ const blocks = {
 }
 const pages = { products: ProductsPage, product: ProductPage, offers: OffersPage, reviews: ReviewsPage, cart: CartPage }
 
+const plain = { theme: 'loom' }
+
 export default function LoomSite({ store, page, live, view, isOwner }) {
 
     const edit = useContext(EditContext)
@@ -328,7 +331,7 @@ export default function LoomSite({ store, page, live, view, isOwner }) {
         const Block = blocks[section.type]
         if (!Block) return null
         return (
-            <section key={section.id} id={section.id} onClick={edit ? () => edit.onSelect(section.id) : undefined} className={`${section.type === 'loom-nav' ? 'contents' : 'scroll-mt-24'} ${edit?.selected === section.id ? 'outline-2 -outline-offset-2 outline-green-500' : ''}`}>
+            <section key={section.id} id={section.id} data-hide={section.style?.hide} onClick={edit ? () => edit.onSelect(section.id) : undefined} className={`${section.type === 'loom-nav' ? 'contents' : 'scroll-mt-24'} ${edit?.selected === section.id ? 'outline-2 -outline-offset-2 outline-green-500' : ''}`}>
                 <Block section={section} />
             </section>
         )
@@ -337,12 +340,13 @@ export default function LoomSite({ store, page, live, view, isOwner }) {
     return (
         <Site.Provider value={site}>
             <div data-store-site id="top" style={{ ...style, ...(page.look && { backgroundColor: page.look.background, color: page.look.text }) }} className={`${font.className} flex min-h-screen flex-col bg-loom-paper selection:bg-loom-thread selection:text-loom-cloth [&_:is(a,button):focus-visible]:outline-3 [&_:is(a,button):focus-visible]:outline-offset-2 [&_:is(a,button):focus-visible]:outline-loom-thread`}>
-                <div className="flex-1">
+                {/* The cart ends in the checkout, so nothing of a store's design reaches it. */}
+                <Canvas store={store} page={site.view.name === 'cart' ? plain : page} css={site.view.name === 'home'} className="flex-1">
                     {/* Every page has the menu above it and the footer below. */}
                     {Page ? <>{[find('loom-nav')].filter(Boolean).map(draw)}<Page /></> : page.sections.map(draw)}
-                </div>
+                </Canvas>
                 {opening && <LoomSkeleton name={opening} />}
-                {Page && [find('loom-footer')].filter(Boolean).map(draw)}
+                {Page && <Canvas store={store} page={site.view.name === 'cart' ? plain : page} css={false}>{[find('loom-footer')].filter(Boolean).map(draw)}</Canvas>}
                 {/* Not a section, so no template can leave the platform's name or the cart out. */}
                 <div className="bg-loom-cloth text-white/85">
                     <div className={`${wrap} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-6 [&_a:hover]:text-white`}>

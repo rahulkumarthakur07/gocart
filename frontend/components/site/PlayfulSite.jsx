@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/money"
 import { pickedProducts, searchProducts, storeCategories, topProducts } from "@/lib/site"
 import { CartPage, OffersPage, ProductPage, ProductsPage, ReviewsPage } from "./PlayfulPages"
 import PlayfulSkeleton from "./PlayfulSkeleton"
+import Canvas from "./Canvas"
 import { EditContext, useSelect } from "./parts"
 import { Arrow, CardGrid, Empty, Face, Review, Stars, body, darkButton, display, h2, pastel, press, tab, tiles, title, violet, wrap } from "./playful-shared"
 import { Field, Go, Product, Site, colored, menu, networks, storeReviews, useField, useSignUp, useSite, useThemedSite } from "./theme"
@@ -388,6 +389,8 @@ const blocks = {
 }
 const pages = { products: ProductsPage, product: ProductPage, offers: OffersPage, reviews: ReviewsPage, cart: CartPage }
 
+const plain = { theme: 'playful' }
+
 export default function PlayfulSite({ store, page, live, view, isOwner }) {
 
     const edit = useContext(EditContext)
@@ -402,7 +405,7 @@ export default function PlayfulSite({ store, page, live, view, isOwner }) {
         const Block = blocks[section.type]
         if (!Block) return null
         return (
-            <section key={section.id} id={section.id} onClick={edit ? () => edit.onSelect(section.id) : undefined} className={`${section.type === 'play-nav' ? 'contents' : 'scroll-mt-28'} ${edit?.selected === section.id ? 'outline-2 -outline-offset-2 outline-green-500' : ''}`}>
+            <section key={section.id} id={section.id} data-hide={section.style?.hide} onClick={edit ? () => edit.onSelect(section.id) : undefined} className={`${section.type === 'play-nav' ? 'contents' : 'scroll-mt-28'} ${edit?.selected === section.id ? 'outline-2 -outline-offset-2 outline-green-500' : ''}`}>
                 <Block section={section} />
             </section>
         )
@@ -411,11 +414,12 @@ export default function PlayfulSite({ store, page, live, view, isOwner }) {
     return (
         <Site.Provider value={site}>
             <div data-store-site id="top" className={`${body.className} flex min-h-screen flex-col bg-play-cream`} style={page.look && { backgroundColor: page.look.background, color: page.look.text }}>
-                <div className="flex-1">
+                {/* The cart ends in the checkout, so nothing of a store's design reaches it. */}
+                <Canvas store={store} page={site.view.name === 'cart' ? plain : page} css={site.view.name === 'home'} className="flex-1">
                     {Page ? <>{around(['play-bar', 'play-nav']).map(draw)}<Page /></> : page.sections.map(draw)}
-                </div>
+                </Canvas>
                 {opening && <PlayfulSkeleton name={opening} />}
-                {Page && around(['play-footer']).map(draw)}
+                {Page && <Canvas store={store} page={site.view.name === 'cart' ? plain : page} css={false}>{around(['play-footer']).map(draw)}</Canvas>}
                 {/* Not a section, so no template can leave the platform's name or the cart out. */}
                 <div className="bg-play-ink text-sm text-white/60">
                     <div className={`${wrap} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-white/10 py-7`}>

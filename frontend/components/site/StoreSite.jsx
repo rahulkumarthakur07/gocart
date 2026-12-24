@@ -11,14 +11,16 @@ import { getStoredUser } from "@/lib/auth-client"
 import { imageUrl } from "@/lib/images"
 import { offerLabel } from "@/lib/money"
 import { topProducts } from "@/lib/site"
+import { isDesigned } from "@/lib/site-design"
 import { recordVisit } from "@/lib/visits"
 import { EditContext, Hidden, Picture, Text, inner, useSelect } from "./parts"
+import DesignSite from "./DesignSite"
 import LoomSite from "./LoomSite"
 import PlayfulSite from "./PlayfulSite"
 
 // Draws a store page from its sections. backend/src/lib/site-blocks.js lists the types and
 // their fields. In the editor, `edit` is { selected, onSelect(sectionId, field) }. A page with
-// a theme is drawn by that theme.
+// a theme is drawn by that theme, and one with a design by DesignSite.
 const themes = { playful: PlayfulSite, loom: LoomSite }
 const pageLook = (look) => look && { backgroundColor: look.background, color: look.text }
 
@@ -195,7 +197,8 @@ const Wordmark = ({ className }) => <span className={`font-semibold text-slate-7
 
 // `live` is the public page; without it nothing is counted as a visit. The bar on top and the
 // line at the bottom are not sections, so no template can leave the platform's name out.
-// `view` is the page of a themed store: { name, id }. Without a theme there is only the home page.
+// `view` is the page of a themed store: { name, id }. A designed page also has product pages, and
+// without either there is only the home page.
 export default function StoreSite({ store, page, edit = null, live = false, view = { name: 'home' } }) {
 
     const cartCount = useSelector((state) => state.cart.total)
@@ -217,7 +220,7 @@ export default function StoreSite({ store, page, edit = null, live = false, view
 
     return (
         <EditContext.Provider value={edit}>
-            <div data-store-site className="flex min-h-screen flex-col bg-white" style={pageLook(page.look)}>
+            <div data-store-site className="flex min-h-screen flex-col bg-white" style={isDesigned(page) ? undefined : pageLook(page.look)}>
                 <div className="bg-slate-50 text-xs text-slate-500">
                     <div className={`${inner} flex items-center justify-between gap-4 py-2`}>
                         <Link href="/" aria-label="Yetiwize marketplace"><Wordmark className="text-base" /></Link>
@@ -227,17 +230,19 @@ export default function StoreSite({ store, page, edit = null, live = false, view
                         </div>
                     </div>
                 </div>
-                <div className="flex-1">
-                    {page.sections.map((section) => {
-                        const Block = blocks[section.type]
-                        if (!Block) return null
-                        return (
-                            <section key={section.id} id={section.id} onClick={edit ? () => edit.onSelect(section.id) : undefined} className={edit?.selected === section.id ? 'outline-2 -outline-offset-2 outline-green-500' : undefined}>
-                                <Block section={section} store={store} page={page} category={category} setCategory={setCategory} />
-                            </section>
-                        )
-                    })}
-                </div>
+                {isDesigned(page) ? <DesignSite store={store} page={page} live={live} view={view} /> : (
+                    <div className="flex-1">
+                        {page.sections.map((section) => {
+                            const Block = blocks[section.type]
+                            if (!Block) return null
+                            return (
+                                <section key={section.id} id={section.id} onClick={edit ? () => edit.onSelect(section.id) : undefined} className={edit?.selected === section.id ? 'outline-2 -outline-offset-2 outline-green-500' : undefined}>
+                                    <Block section={section} store={store} page={page} category={category} setCategory={setCategory} />
+                                </section>
+                            )
+                        })}
+                    </div>
+                )}
                 <p className="border-t border-slate-200 py-4 text-center text-xs text-slate-500">
                     Powered by <Link href="/" className="hover:underline"><Wordmark className="text-sm" /></Link>
                 </p>

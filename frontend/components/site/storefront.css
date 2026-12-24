@@ -1,0 +1,1148 @@
+/* The store pages vendors design (DesignSite.jsx). lib/site-design.js sets the --st- variables and
+   the data attributes. The classes are what vendors write their own CSS for, so keep their names. */
+
+/* With CSS of its own a page is a closed box: what sticks out is cut off, "fixed" stays inside,
+   and no z-index gets above the rest of the site. */
+[data-canvas][data-styled] {
+    position: relative;
+    isolation: isolate;
+    contain: layout paint;
+}
+
+[data-canvas] [data-protected] {
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+/* A font that was chosen also beats the ones Playful and Loom set themselves. */
+[data-canvas][data-font] * {
+    font-family: var(--st-font);
+}
+
+[data-canvas][data-heading-font] :is(h1, h2, h3, .st-heading) {
+    font-family: var(--st-heading-font);
+}
+
+[data-hide='mobile'] {
+    @media (max-width: 767px) {
+        display: none !important;
+    }
+}
+
+[data-hide='desktop'] {
+    @media (min-width: 768px) {
+        display: none !important;
+    }
+}
+
+/* Page and sections */
+.st-page {
+    font-size: var(--st-size);
+    line-height: 1.6;
+    overflow-wrap: break-word;
+}
+
+.st-section {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: calc(var(--st-space-mobile, var(--st-space) * 0.6) / 2);
+    scroll-margin-top: 5rem;
+}
+
+.st-section[data-band] {
+    padding-block: var(--st-space-mobile, calc(var(--st-space) * 0.6));
+}
+
+.st-section[data-flush]:not([data-band]) {
+    padding-block: 0;
+}
+
+.st-section[data-align='left'] {
+    text-align: left;
+}
+
+.st-section[data-align='center'] {
+    text-align: center;
+}
+
+.st-section[data-align='right'] {
+    text-align: right;
+}
+
+.st-section[data-align='center'] :is(.st-row, .st-actions) {
+    justify-content: center;
+}
+
+.st-section[data-align='right'] :is(.st-row, .st-actions) {
+    justify-content: flex-end;
+}
+
+.st-section[data-align='center'] :is(.st-text, .st-narrow) {
+    margin-inline: auto;
+}
+
+.st-section[data-align='right'] :is(.st-text, .st-narrow) {
+    margin-left: auto;
+}
+
+.st-inner {
+    width: 100%;
+    max-width: var(--st-width);
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+}
+
+.st-heading {
+    font-size: calc(clamp(1.35rem, 1.1rem + 1vw, 1.75rem) * var(--st-heading));
+    font-weight: var(--st-heading-weight);
+    line-height: 1.2;
+    color: var(--st-text);
+}
+
+.st-title {
+    font-size: calc(clamp(1.9rem, 1.3rem + 2.8vw, 3.25rem) * var(--st-heading));
+    line-height: 1.12;
+}
+
+[data-heading-case='uppercase'] .st-heading {
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.st-text {
+    margin-top: 0.6rem;
+    max-width: 44rem;
+    white-space: pre-line;
+    color: var(--st-muted);
+}
+
+.st-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.st-actions {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 1.5rem;
+}
+
+.st-panel {
+    border-radius: var(--st-radius);
+    background: var(--st-surface);
+    padding: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+.st-picture {
+    width: 100%;
+    border-radius: var(--st-radius);
+    object-fit: cover;
+}
+
+.st-split {
+    display: grid;
+    align-items: center;
+    gap: 2.5rem;
+}
+
+.st-label {
+    display: inline-block;
+    margin-bottom: 0.75rem;
+    border-radius: var(--st-button-radius);
+    background: var(--st-primary);
+    padding: 0.2rem 0.8rem;
+    font-size: 0.8em;
+    color: var(--st-on-primary);
+}
+
+/* Buttons */
+.st-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--st-primary);
+    border-radius: var(--st-button-radius);
+    background: var(--st-primary);
+    padding: 0.7em 1.8em;
+    font-size: 0.95em;
+    font-weight: 500;
+    color: var(--st-on-primary);
+    transition: transform var(--st-speed), opacity var(--st-speed), background-color var(--st-speed), color var(--st-speed);
+}
+
+.st-button:hover {
+    opacity: 0.88;
+}
+
+.st-button:active {
+    transform: scale(0.96);
+}
+
+.st-button:disabled {
+    opacity: 0.5;
+}
+
+[data-button='outline'] .st-button {
+    background: transparent;
+    color: inherit;
+}
+
+[data-button='outline'] .st-button:hover {
+    background: var(--st-primary);
+    color: var(--st-on-primary);
+    opacity: 1;
+}
+
+[data-button='soft'] .st-button {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--st-primary) 16%, var(--st-bg));
+    color: var(--st-text);
+}
+
+[data-button-size='small'] .st-button {
+    padding: 0.45em 1.2em;
+    font-size: 0.85em;
+}
+
+[data-button-size='large'] .st-button {
+    padding: 0.95em 2.6em;
+    font-size: 1.05em;
+}
+
+/* Header */
+.st-header {
+    border-bottom: 1px solid color-mix(in srgb, var(--st-on-header) 14%, transparent);
+    background: var(--st-header);
+    color: var(--st-on-header);
+}
+
+.st-header .st-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    padding-block: 1.25rem;
+}
+
+.st-header[data-size='compact'] .st-inner {
+    padding-block: 0.6rem;
+}
+
+.st-header :is(.st-heading, .st-text) {
+    color: inherit;
+}
+
+.st-header .st-text {
+    margin-top: 0;
+    opacity: 0.75;
+}
+
+.st-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+}
+
+.st-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.5rem;
+    font-size: 0.95em;
+}
+
+.st-nav a:hover {
+    opacity: 0.7;
+}
+
+[data-menu='underline'] .st-nav a {
+    border-bottom: 2px solid var(--st-primary);
+}
+
+[data-menu='pill'] .st-nav {
+    gap: 0.4rem;
+}
+
+[data-menu='pill'] .st-nav a {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--st-on-header) 9%, transparent);
+    padding: 0.35rem 1rem;
+}
+
+[data-header='center'] .st-header .st-inner {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+}
+
+[data-header='center'] .st-brand {
+    flex-direction: column;
+}
+
+[data-header='center'] .st-nav {
+    justify-content: center;
+}
+
+.st-search {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-radius: var(--st-button-radius);
+    padding: 0.45rem 0.9rem;
+    font-size: 0.95em;
+}
+
+.st-search input {
+    width: 100%;
+    background: transparent;
+    outline: none;
+}
+
+.st-search:focus-within {
+    border-color: var(--st-primary);
+}
+
+.st-search[data-wide] {
+    order: 3;
+    width: 100%;
+}
+
+/* Lists of products */
+.st-grid {
+    display: grid;
+    margin-top: 1.75rem;
+    gap: var(--st-gap);
+    grid-template-columns: repeat(var(--st-cols-mobile), minmax(0, 1fr));
+}
+
+.st-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--st-radius);
+    transition: transform var(--st-speed), box-shadow var(--st-speed);
+}
+
+.st-card-image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: var(--st-ratio);
+    border-radius: var(--st-radius);
+    background: var(--st-surface);
+}
+
+.st-card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 12%;
+    transition: transform var(--st-speed), opacity var(--st-speed);
+}
+
+[data-fit='cover'] .st-card-image img {
+    object-fit: cover;
+    padding: 0;
+}
+
+.st-card-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.75rem 0.15rem;
+    font-size: 0.95em;
+}
+
+.st-card-name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.35;
+    color: var(--st-text);
+}
+
+.st-price {
+    margin-top: auto;
+    padding-top: 0.2rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--st-text);
+}
+
+.st-price s {
+    margin-left: 0.4rem;
+    font-size: 0.85em;
+    font-weight: 400;
+    color: var(--st-muted);
+}
+
+.st-badge {
+    position: absolute;
+    top: 0.6rem;
+    left: 0.6rem;
+    border-radius: var(--st-button-radius);
+    background: var(--st-primary);
+    padding: 0.1rem 0.65rem;
+    font-size: 0.75rem;
+    color: var(--st-on-primary);
+}
+
+[data-card='bordered'] .st-card {
+    border: 1px solid var(--st-line);
+}
+
+[data-card='raised'] .st-card {
+    background: var(--st-surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 6px 18px rgb(0 0 0 / 0.08);
+}
+
+[data-card='filled'] .st-card {
+    background: var(--st-surface);
+}
+
+:is([data-card='bordered'], [data-card='raised'], [data-card='filled']) .st-card-image {
+    border-radius: 0;
+}
+
+:is([data-card='bordered'], [data-card='raised'], [data-card='filled']) .st-card-body {
+    padding: 0.8rem 0.9rem 1rem;
+}
+
+[data-card-align='center'] .st-card-body {
+    align-items: center;
+    text-align: center;
+}
+
+@media (hover: hover) {
+    .st-card:hover .st-card-image img {
+        transform: scale(1.08);
+    }
+
+    :is([data-hover='none'], [data-hover='lift'], [data-hover='fade']) .st-card:hover .st-card-image img {
+        transform: none;
+    }
+
+    [data-hover='fade'] .st-card:hover .st-card-image img {
+        opacity: 0.7;
+    }
+
+    [data-hover='lift'] .st-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 24px rgb(0 0 0 / 0.14);
+    }
+}
+
+[data-list='list'] .st-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+}
+
+[data-list='list'] .st-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 1rem;
+}
+
+[data-list='list'] .st-card-image {
+    width: clamp(6rem, 22vw, 11rem);
+    flex-shrink: 0;
+}
+
+[data-list='list'] .st-card-body {
+    justify-content: center;
+    align-items: flex-start;
+    text-align: left;
+}
+
+[data-list='list'] .st-price {
+    margin-top: 0;
+}
+
+[data-shadow='soft'] :is(.st-panel, .st-picture) {
+    box-shadow: 0 4px 20px rgb(0 0 0 / 0.07);
+}
+
+[data-shadow='strong'] :is(.st-panel, .st-picture) {
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.22);
+}
+
+/* Categories */
+.st-chip {
+    border-radius: var(--st-button-radius);
+    background: var(--st-surface);
+    padding: 0.5rem 1.2rem;
+    font-size: 0.92em;
+    color: var(--st-muted);
+    transition: background-color var(--st-speed), color var(--st-speed);
+}
+
+.st-chip:is(:hover, [aria-pressed='true']) {
+    background: var(--st-primary);
+    color: var(--st-on-primary);
+}
+
+.st-category {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    text-align: center;
+}
+
+.st-category-image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    aspect-ratio: 1;
+    border-radius: var(--st-radius);
+    background: var(--st-surface);
+}
+
+.st-category[data-round] .st-category-image {
+    border-radius: 50%;
+}
+
+.st-category-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 16%;
+}
+
+.st-category-image[data-cover] img {
+    object-fit: cover;
+    padding: 0;
+}
+
+.st-category[aria-pressed='true'] .st-category-image {
+    outline: 2px solid var(--st-primary);
+    outline-offset: 3px;
+}
+
+/* Hero, banner, gallery */
+.st-cover {
+    display: flex;
+    align-items: center;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: inherit;
+    padding-block: 4rem;
+    background: var(--st-surface);
+}
+
+.st-hero .st-cover {
+    min-height: 24rem;
+}
+
+.st-cover > img {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.st-cover[data-image] {
+    --st-text: #ffffff;
+    --st-muted: #ffffff;
+    color: #ffffff;
+}
+
+.st-cover[data-image]::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: rgb(15 23 42 / 0.52);
+    content: '';
+}
+
+.st-gallery {
+    display: grid;
+    margin-top: 1.5rem;
+    gap: calc(var(--st-gap) / 1.5);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.st-gallery > * {
+    aspect-ratio: 1;
+    height: 100%;
+}
+
+.st-gallery[data-layout='row'] {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+}
+
+.st-gallery[data-layout='row'] > * {
+    width: min(70vw, 20rem);
+    height: auto;
+    flex-shrink: 0;
+    scroll-snap-align: start;
+}
+
+/* Footer */
+.st-footer {
+    border-top: 1px solid color-mix(in srgb, var(--st-on-footer) 14%, transparent);
+    background: var(--st-footer);
+    padding-block: 2.5rem;
+    font-size: 0.92em;
+    color: var(--st-on-footer);
+}
+
+.st-footer .st-text {
+    color: inherit;
+    opacity: 0.75;
+}
+
+.st-footer-columns {
+    display: grid;
+    gap: 2rem;
+}
+
+[data-footer='center'] .st-footer {
+    text-align: center;
+}
+
+[data-footer='center'] .st-footer .st-text {
+    margin-inline: auto;
+}
+
+/* The product page is drawn by the site's own ProductDetails. These only move its parts. Its dark
+   buttons would vanish on a dark page. */
+.st-product :is(.bg-slate-800, .bg-slate-900) {
+    background-color: var(--st-primary);
+    color: var(--st-on-primary);
+}
+
+.st-product :is(.bg-slate-800, .bg-slate-900):hover {
+    background-color: var(--st-primary);
+    opacity: 0.88;
+}
+
+.st-product button.bg-slate-800 {
+    border-radius: var(--st-button-radius);
+}
+
+.st-product :is(.product-thumb, .product-image) {
+    border-radius: var(--st-radius-small);
+}
+
+.st-product h1 {
+    font-size: calc(1.875rem * var(--st-heading));
+    font-weight: var(--st-heading-weight);
+    line-height: 1.2;
+}
+
+[data-gallery='below'] .st-product .product-pictures {
+    flex-direction: column-reverse;
+}
+
+[data-gallery='below'] .st-product .product-thumbs {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+[data-gallery='hidden'] .st-product .product-thumbs {
+    display: none;
+}
+
+/* Sections that appear while scrolling, without JavaScript. Where the browser does not know how,
+   they are simply there. */
+@keyframes st-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes st-slide {
+    from {
+        opacity: 0;
+        transform: translateY(40px);
+    }
+}
+
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        :is([data-motion='fade'], [data-motion='slide']) .st-section:not([data-sticky]) > * {
+            animation: st-fade linear both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 45%;
+        }
+
+        [data-motion='slide'] .st-section:not([data-sticky]) > * {
+            animation-name: st-slide;
+        }
+    }
+}
+
+@media (min-width: 640px) {
+    .st-grid {
+        grid-template-columns: repeat(var(--st-cols-tablet), minmax(0, 1fr));
+    }
+
+    .st-search:not([data-wide]) {
+        width: 15rem;
+    }
+
+    .st-gallery {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .st-gallery[data-layout='mosaic'] {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .st-gallery[data-layout='mosaic'] > :first-child {
+        grid-area: span 2 / span 2;
+    }
+}
+
+@media (min-width: 768px) {
+    /* On a phone the menu would take too much of the screen. */
+    .st-section[data-sticky] {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+    }
+
+    .st-section {
+        padding-block: calc(var(--st-space) / 2);
+    }
+
+    .st-section[data-band] {
+        padding-block: var(--st-space);
+    }
+
+    .st-split,
+    .st-footer-columns {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .st-footer-columns {
+        grid-template-columns: 1.4fr 1fr 1fr;
+    }
+}
+
+@media (min-width: 1024px) {
+    .st-grid {
+        grid-template-columns: repeat(var(--st-cols), minmax(0, 1fr));
+    }
+
+    [data-header='split'] .st-header .st-inner {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+    }
+
+    [data-header='split'] .st-header .st-nav {
+        order: -1;
+    }
+
+    [data-header='split'] .st-header .st-search:not([data-wide]) {
+        justify-self: end;
+    }
+
+    [data-header='split'] .st-header .st-search[data-wide] {
+        grid-column: 1 / -1;
+    }
+
+    [data-product='right'] .st-product .product-layout {
+        flex-direction: row-reverse;
+    }
+
+    [data-product='stacked'] .st-product .product-layout {
+        flex-direction: column;
+    }
+}
+
+/* Whatever a vendor animates, somebody who asked for less motion does not get it. */
+@media (prefers-reduced-motion: reduce) {
+    [data-canvas] :is(*, *::before, *::after) {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* Free sections (FreeSection.jsx). How each element looks comes from nodesCss in lib/site-nodes.js;
+   this is what they have before anybody changes them. */
+:where(.st-node) {
+    position: relative;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    border: 0 solid var(--st-line);
+    transition: color 300ms, background-color 300ms, border-color 300ms, box-shadow 300ms, opacity 300ms, rotate 300ms, scale 300ms, translate 300ms, border-radius 300ms;
+}
+
+.st-accent {
+    color: var(--n-accent, var(--st-primary));
+}
+
+[data-canvas][data-font] .st-accent {
+    font-family: inherit;
+}
+
+.st-n-heading {
+    font-size: calc(1.75rem * var(--st-heading));
+    font-weight: var(--st-heading-weight);
+    line-height: 1.15;
+}
+
+[data-heading-case='uppercase'] .st-n-heading {
+    text-transform: uppercase;
+}
+
+.st-n-text,
+.st-n-store {
+    white-space: pre-line;
+}
+
+.st-node > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale 400ms, rotate 400ms, translate 400ms, opacity 400ms;
+}
+
+:is(.st-n-image, .st-n-product-image, .st-n-category-image) {
+    display: block;
+    overflow: hidden;
+}
+
+:is(.st-n-product-image, .st-n-category-image) {
+    aspect-ratio: 1;
+}
+
+.st-n-category-image:not([data-cover]) > img {
+    object-fit: contain;
+}
+
+.st-n-image > img {
+    height: auto;
+}
+
+.st-n-product-image[data-sold] > img {
+    opacity: 0.5;
+}
+
+.st-node > .st-n-second {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+}
+
+.st-item:hover .st-n-second {
+    opacity: 1;
+}
+
+.st-node > .st-n-back {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+}
+
+.st-n-over {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+}
+
+.st-n-divider {
+    width: 100%;
+    border-top-width: 1px;
+}
+
+.st-n-logo {
+    display: inline-block;
+    width: auto;
+    height: 48px;
+}
+
+.st-n-logo > img {
+    width: auto;
+    object-fit: contain;
+    border-radius: inherit;
+}
+
+:is(.st-n-link, .st-n-cart, .st-n-icon, .st-n-product-rating) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+}
+
+.st-n-link:hover {
+    text-decoration-line: underline;
+    text-underline-offset: 0.25em;
+}
+
+.st-n-link[aria-pressed='true'] {
+    font-weight: 700;
+}
+
+.st-node.st-button {
+    gap: 0.5em;
+}
+
+.st-node.st-n-button-outline {
+    background: transparent;
+    border-color: currentColor;
+    color: inherit;
+}
+
+.st-node.st-n-button-soft {
+    border-color: transparent;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    color: inherit;
+}
+
+/* Lists */
+.st-item {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    min-width: 0;
+}
+
+.st-item[data-link] {
+    cursor: pointer;
+}
+
+[data-flow='carousel'] {
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+}
+
+[data-flow='carousel'] > .st-item {
+    flex: 0 0 auto;
+    max-width: 85%;
+    scroll-snap-align: start;
+}
+
+.st-n-product-price s {
+    margin-left: 0.4em;
+    font-size: 0.8em;
+    font-weight: 400;
+    opacity: 0.7;
+}
+
+.st-n-product-price small {
+    display: block;
+    font-size: 0.8em;
+    font-weight: 500;
+}
+
+.st-n-product-badge {
+    display: inline-block;
+    border-radius: var(--st-button-radius);
+    background: var(--st-primary);
+    padding: 0.15em 0.7em;
+    font-size: 0.8rem;
+    color: var(--st-on-primary);
+}
+
+.st-n-product-image:focus-visible {
+    outline: 2px solid var(--st-primary);
+}
+
+/* Finding products, and the newsletter */
+.st-n-search {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-radius: var(--st-button-radius);
+    padding: 0.3em 0.4em 0.3em 0.9em;
+}
+
+.st-n-search input,
+.st-n-field input {
+    min-width: 0;
+    flex: 1;
+    background: transparent;
+    padding: 0.45em 0;
+    outline: none;
+}
+
+:is(.st-n-search, .st-n-field):focus-within {
+    border-color: var(--st-primary);
+}
+
+.st-n-newsletter {
+    border-radius: var(--st-button-radius);
+}
+
+.st-n-field {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-radius: var(--st-button-radius);
+    padding: 0.3em 0.35em 0.3em 1.1em;
+}
+
+:is(.st-n-filter, .st-n-pages nav) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.st-n-filter[data-look='list'] {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.st-n-pages nav {
+    justify-content: center;
+    margin-block: 1rem;
+}
+
+.st-n-pages .st-chip:disabled {
+    opacity: 0.4;
+}
+
+:is(.st-n-sort, .st-n-filter) select {
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-radius: min(var(--st-button-radius), 12px);
+    background: var(--st-bg);
+    padding: 0.5em 0.9em;
+    color: var(--st-text);
+}
+
+.st-n-sale {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    accent-color: var(--st-primary);
+}
+
+/* Movement. What comes in while scrolling does so without JavaScript, like the sections above. */
+@keyframes st-zoom {
+    from {
+        opacity: 0;
+        transform: scale(0.85);
+    }
+}
+
+@keyframes st-left {
+    from {
+        opacity: 0;
+        transform: translateX(-60px);
+    }
+}
+
+@keyframes st-right {
+    from {
+        opacity: 0;
+        transform: translateX(60px);
+    }
+}
+
+@keyframes st-float {
+    50% {
+        transform: translateY(-14px);
+    }
+}
+
+@keyframes st-pulse {
+    50% {
+        transform: scale(1.05);
+    }
+}
+
+@keyframes st-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-anim='fade'] {
+        animation: st-fade var(--n-time, 1s) both;
+    }
+
+    [data-anim='up'] {
+        animation: st-slide var(--n-time, 1s) both;
+    }
+
+    [data-anim='left'] {
+        animation: st-left var(--n-time, 1s) both;
+    }
+
+    [data-anim='right'] {
+        animation: st-right var(--n-time, 1s) both;
+    }
+
+    [data-anim='zoom'] {
+        animation: st-zoom var(--n-time, 1s) both;
+    }
+
+    [data-anim='float'] {
+        animation: st-float var(--n-time, 6s) ease-in-out infinite;
+    }
+
+    [data-anim='pulse'] {
+        animation: st-pulse var(--n-time, 3s) ease-in-out infinite;
+    }
+
+    [data-anim='spin'] {
+        animation: st-spin var(--n-time, 20s) linear infinite;
+    }
+
+    @supports (animation-timeline: view()) {
+        :is([data-anim='fade'], [data-anim='up'], [data-anim='left'], [data-anim='right'], [data-anim='zoom']) {
+            animation-duration: auto;
+            animation-timing-function: linear;
+            animation-timeline: view();
+            animation-range: entry 0% entry 60%;
+        }
+    }
+}
+
+/* The editor */
+[data-edit] {
+    cursor: pointer;
+}
+
+[data-edit]:hover:not(:has([data-edit]:hover)) {
+    outline: 1px dashed #4ade80;
+    outline-offset: -1px;
+}
+
+[data-edit][data-picked] {
+    outline: 2px solid #22c55e;
+    outline-offset: -2px;
+}
+
+[data-edit][data-over='inside'] {
+    outline: 3px solid #22c55e;
+    outline-offset: -3px;
+}
+
+[data-edit][data-over='before'] {
+    box-shadow: 0 -4px 0 #22c55e;
+}
+
+[data-edit][data-over='after'] {
+    box-shadow: 0 4px 0 #22c55e;
+}
+
+[data-edit][data-empty] {
+    min-height: 3.5rem;
+    background-color: color-mix(in srgb, currentColor 6%, transparent);
+}

@@ -38,7 +38,7 @@ export const pickedProducts = (store, ids = []) => ids.flatMap((id) => store.pro
 export function favoritesOf(blocks, page, store) {
     for (const { id, type, props } of page.sections) {
         for (const [key, field] of Object.entries(blocks[type].fields)) {
-            if (field.kind === 'products') return { id, key, max: field.max, ids: pickedProducts(store, props[key]).map((product) => product.id) }
+            if (field.kind === 'products' && !field.optional) return { id, key, max: field.max, ids: pickedProducts(store, props[key]).map((product) => product.id) }
         }
     }
     return null
@@ -75,6 +75,7 @@ export function openQuestions(blocks, page, store) {
     const categories = storeCategories(store).length
     return page.sections.flatMap(({ id, type, props }) => {
         const empty = Object.entries(blocks[type].fields)
+            .filter(([, field]) => !field.optional)
             .filter(([key, field]) => field.kind === 'products'
                 ? store.products.length > 0 && !pickedProducts(store, props[key]).length
                 : field.kind !== 'choice' && !props[key] && !storeValue(store, type, key))
