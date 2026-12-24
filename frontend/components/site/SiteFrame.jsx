@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
+const styles = 'style, link[rel=stylesheet]'
+
 const widths = { desktop: 1280, tablet: 820, mobile: 390 }
 
 // Shows a page at the width of a computer, a tablet or a phone, scaled down to fit. It is drawn inside a
@@ -9,6 +11,7 @@ const widths = { desktop: 1280, tablet: 820, mobile: 390 }
 // onKey gets the keys pressed in the page, which the window around it does not see.
 const SiteFrame = ({ device, className = '', onKey, children }) => {
     const box = useRef(null)
+    const later = useRef(null)
     const [body, setBody] = useState(null)
     const [size, setSize] = useState({ width: 0, height: 0 })
 
@@ -25,10 +28,24 @@ const SiteFrame = ({ device, className = '', onKey, children }) => {
         return () => page.removeEventListener('keydown', onKey)
     }, [body, onKey])
 
+    useEffect(() => () => later.current?.disconnect(), [])
+
     const onLoad = (event) => {
         const page = event.currentTarget.contentDocument
         page.documentElement.lang = 'en'
-        for (const style of document.querySelectorAll('style, link[rel=stylesheet]')) page.head.append(style.cloneNode(true))
+        // At its end the page stops, and does not scroll what is around the frame.
+        page.documentElement.style.overscrollBehavior = 'contain'
+        for (const style of document.querySelectorAll(styles)) page.head.append(style.cloneNode(true))
+        // A theme that is loaded later adds its CSS then.
+        later.current?.disconnect()
+        later.current = new MutationObserver((changes) => {
+            for (const { addedNodes } of changes) for (const node of addedNodes) {
+                if (node.nodeType !== Node.ELEMENT_NODE) continue
+                for (const style of node.matches(styles) ? [node] : node.querySelectorAll(styles)) page.head.append(style.cloneNode(true))
+            }
+        })
+        // Next puts some of them in the body.
+        later.current.observe(document.documentElement, { childList: true, subtree: true })
         page.body.className = document.body.className
         setBody(page.body)
     }

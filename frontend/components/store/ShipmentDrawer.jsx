@@ -1,7 +1,7 @@
 'use client'
 import { useState } from "react"
 import Drawer from "@/components/dashboard/Drawer"
-import StatusPill from "@/components/dashboard/StatusPill"
+import OrderSteps from "@/components/store/OrderSteps"
 import TrackingFields, { trackingChanged, trackingOf } from "@/components/store/TrackingFields"
 import { formatMoney } from "@/lib/money"
 import { optionText } from "@/lib/options"
@@ -33,14 +33,12 @@ const ShipmentDrawer = ({ order, step, saving, onMove, onTrack, onClose }) => {
                 ? { onSubmit: () => onTrack(tracking), submitLabel: 'Save tracking' }
                 : step && { onSubmit: () => onMove(tracking), submitLabel: step.label })}
         >
-            <div className="flex items-center justify-between gap-3">
-                <p className="truncate text-xs text-slate-400">{order.id}</p>
-                <StatusPill value={order.status} />
-            </div>
+            <p className="truncate text-xs text-slate-400">{order.id}</p>
+            <OrderSteps status={order.status} />
 
             {(shipped || step?.status === 'SHIPPED') && <TrackingFields value={tracking} onChange={setTracking} disabled={saving} />}
 
-            <section className="mt-5">
+            <section className="mt-6 border-t border-slate-100 pt-5">
                 <h3 className="font-medium text-slate-800">Ship to</h3>
                 <address className="mt-2 not-italic text-slate-600">
                     <p>{address.name}</p>

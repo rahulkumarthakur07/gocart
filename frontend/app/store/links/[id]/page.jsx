@@ -7,6 +7,7 @@ import Loading from "@/components/Loading"
 import DailyAreaChart from "@/components/dashboard/DailyAreaChart"
 import { Fact } from "@/components/dashboard/Drawer"
 import OtherCurrencyNote from "@/components/dashboard/OtherCurrencyNote"
+import PageAction from "@/components/dashboard/PageAction"
 import PlanNote from "@/components/dashboard/PlanNote"
 import RangePicker from "@/components/dashboard/RangePicker"
 import StatCards from "@/components/dashboard/StatCards"
@@ -23,7 +24,7 @@ import { isStaff } from "@/lib/permissions"
 import { rangeQuery, useRange } from "@/lib/range"
 import { copyLink } from "@/lib/share-links"
 
-const card = "rounded-xl border border-slate-100 p-5"
+const card = "rounded-xl bg-white border border-slate-100 p-5"
 const softButton = "inline-flex items-center justify-center gap-2 rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200"
 
 export default function StoreLink() {
@@ -38,8 +39,19 @@ export default function StoreLink() {
     const { data: link, fresh, failed } = useLoaded(range && !deleted ? `${path}?${rangeQuery(range)}` : null)
     const owner = !isStaff(getStoredUser())
 
-    if (failed) return <p className="py-20 text-center text-slate-400">{failed}</p>
-    if (!link || deleted) return <Loading />
+    if (!range) return <Loading />
+    if (failed) return (
+        <div className="flex flex-col gap-6 text-sm text-slate-500">
+            <PageAction><RangePicker compact range={range} onChange={setRange} /></PageAction>
+            <p className="py-20 text-center text-slate-400">{failed}</p>
+        </div>
+    )
+    if (!link || deleted) return (
+        <>
+            <PageAction><RangePicker compact range={range} onChange={setRange} /></PageAction>
+            <Loading />
+        </>
+    )
 
     const { features, currency, series } = link
     const toggleActive = () => notify(
@@ -70,7 +82,7 @@ export default function StoreLink() {
                         {link.note && <p className="mt-1">{link.note}</p>}
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <button type="button" onClick={() => copyLink(link.url)} className="inline-flex items-center gap-2 rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800"><CopyIcon size={16} /> Copy link</button>
+                        <button type="button" onClick={() => copyLink(link.url)} className="inline-flex items-center gap-2 rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800"><CopyIcon size={16} /> Copy link</button>
                         {link.destination && <Link href={link.destination} target="_blank" className={softButton}><ExternalLinkIcon size={16} /> Open destination</Link>}
                         {owner && (
                             <>
@@ -89,7 +101,7 @@ export default function StoreLink() {
                 </dl>
             </div>
 
-            <RangePicker range={range} onChange={setRange} period={fresh ? link.period : null} />
+            <PageAction><RangePicker compact range={range} onChange={setRange} period={fresh ? link.period : null} /></PageAction>
 
             <div className={`flex flex-col gap-6 transition-opacity ${fresh ? '' : 'opacity-50'}`}>
                 <StatCards cards={[

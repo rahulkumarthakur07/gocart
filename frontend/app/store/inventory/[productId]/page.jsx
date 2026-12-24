@@ -97,7 +97,7 @@ export default function StoreInventoryProduct() {
                 </p>
             )}
 
-            <div className="flex flex-col gap-5 rounded-xl border border-slate-100 p-5 text-sm sm:flex-row">
+            <div className="flex flex-col gap-5 rounded-xl bg-white border border-slate-100 p-5 text-sm sm:flex-row">
                 <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-lg bg-slate-100">
                     <ProductImage width={112} height={112} className="h-28 w-28 rounded-lg object-contain" src={product.images[0]} alt={product.name} />
                 </div>

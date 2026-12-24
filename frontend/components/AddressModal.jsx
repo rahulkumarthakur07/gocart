@@ -8,7 +8,7 @@ import { api } from "@/lib/api"
 import { addAddress } from "@/lib/features/address/addressSlice"
 
 // The classes of the marketplace. A themed store passes its own.
-const marketplace = {
+export const dialogLook = {
     overlay: 'bg-white/60 h-screen items-center',
     box: 'max-w-sm mx-6 gap-5 text-slate-700',
     heading: 'text-3xl',
@@ -18,7 +18,7 @@ const marketplace = {
     button: 'bg-slate-800 text-sm font-medium py-2.5 rounded-md hover:bg-slate-900 uppercase',
 }
 
-const AddressModal = ({ setShowAddressModal, onAdded, look = marketplace }) => {
+const AddressModal = ({ setShowAddressModal, onAdded, look = dialogLook }) => {
 
     const dispatch = useDispatch()
 

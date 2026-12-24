@@ -1,5 +1,6 @@
 'use client'
 import { useContext, useEffect, useState } from "react"
+import dynamic from "next/dynamic"
 import Image from "next/image"
 import ViewLocation from "@/components/ViewLocation"
 import Link from "@/components/Link"
@@ -21,7 +22,17 @@ import PlayfulSite from "./PlayfulSite"
 // Draws a store page from its sections. backend/src/lib/site-blocks.js lists the types and
 // their fields. In the editor, `edit` is { selected, onSelect(sectionId, field) }. A page with
 // a theme is drawn by that theme, and one with a design by DesignSite.
-const themes = { playful: PlayfulSite, loom: LoomSite }
+// Those in shops/ bring their own fonts and CSS, so a browser only gets the one it shows.
+const themes = {
+    playful: PlayfulSite,
+    loom: LoomSite,
+    stride: dynamic(() => import('./shops/Stride')),
+    blocks: dynamic(() => import('./shops/Blocks')),
+    notch: dynamic(() => import('./shops/Notch')),
+    bloom: dynamic(() => import('./shops/Bloom')),
+    market: dynamic(() => import('./shops/Market')),
+    drop: dynamic(() => import('./shops/Drop')),
+}
 const pageLook = (look) => look && { backgroundColor: look.background, color: look.text }
 
 const Heading = (props) => <Text as="h2" name="heading" placeholder="Heading" {...props} className={`text-2xl font-semibold text-slate-800 ${props.className || ''}`} />

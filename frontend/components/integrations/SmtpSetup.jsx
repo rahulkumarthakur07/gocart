@@ -108,16 +108,16 @@ const SmtpSetup = ({ loadPath, savePath, testPath, defaultFromName = 'Yetiwize',
                     From name
                     <input name="fromName" value={form.fromName} onChange={onChange} type="text" placeholder={defaultFromName} className={field} />
                 </label>
-                <button className="mt-6 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Save SMTP</button>
+                <button className="mt-6 rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800">Save SMTP</button>
             </form>
 
-            <div className="rounded-xl border border-slate-100 p-4">
+            <div className="rounded-xl bg-white border border-slate-100 p-4">
                 <h3 className="text-base font-medium text-slate-800">Send test email</h3>
                 <label className="mt-4 flex flex-col gap-2">
                     <span>Recipient<Required /></span>
                     <input aria-required={true} value={testTo} onChange={(e) => setTestTo(e.target.value)} type="email" placeholder="Enter your email" className={field} />
                 </label>
-                <button type="button" onClick={sendTest} className="mt-4 rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-900">
+                <button type="button" onClick={sendTest} className="mt-4 rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800">
                     Send test
                 </button>
             </div>

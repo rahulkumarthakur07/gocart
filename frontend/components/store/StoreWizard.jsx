@@ -18,7 +18,7 @@ const steps = [
     { name: 'Name and link', title: 'What is your store called?', text: 'Shoppers see this name on your products and your store page.', fields: { name: 'store name', username: 'store link' } },
     { name: 'Look', title: 'Show what you are about', text: 'A logo and a few words help shoppers recognize and trust you.', fields: { description: 'description' } },
     { name: 'Contact', title: 'How can shoppers reach you?', text: 'These details are on your store page.', fields: { email: 'email', contact: 'phone number', address: 'address' } },
-    { name: 'Review', title: 'Does everything look right?', text: 'You can change all of this later under My Store, except your store link.', fields: {} },
+    { name: 'Review', title: 'Does everything look right?', text: 'You can change all of this later under Storefront, except your store link.', fields: {} },
 ]
 const last = steps.length - 1
 
@@ -240,7 +240,7 @@ const StoreWizard = ({ initial, rejected, draftKey, onSubmit }) => {
 
                     <div className="mt-10 flex items-center justify-between gap-4 lg:mt-auto lg:pt-10">
                         {step > 0 && !reviewing ? <button type="button" disabled={busy} onClick={back} className="flex items-center gap-2 rounded-lg px-3 py-3 text-slate-600 hover:bg-slate-50"><ArrowLeftIcon size={16} /> Back</button> : <span />}
-                        <button disabled={busy} className="rounded-lg bg-slate-800 px-8 py-3 font-medium text-white transition hover:bg-slate-900 active:scale-95 disabled:opacity-60">
+                        <button disabled={busy} className="rounded-lg bg-green-700 px-8 py-3 font-medium text-white transition hover:bg-green-800 active:scale-95 disabled:opacity-60">
                             {step === last ? (busy ? 'Sending...' : rejected ? 'Send application' : 'Open my store') : reviewing ? 'Save and review' : 'Continue'}
                         </button>
                     </div>

@@ -108,7 +108,7 @@ const ReturnDrawer = ({ entry, onSaved, onClose }) => {
                     <Avatar src={customer.image} name={customer.name} size={36} />
                     <div className="min-w-0">
                         <p className="truncate text-slate-800">{customer.name}</p>
-                        <a href={`mailto:${customer.email}`} className="block truncate text-green-700 hover:underline">{customer.email}</a>
+                        {customer.email && <a href={`mailto:${customer.email}`} className="block truncate text-green-700 hover:underline">{customer.email}</a>}
                         <a href={`tel:${customer.phone}`} className="text-green-700 hover:underline">{customer.phone}</a>
                     </div>
                 </div>

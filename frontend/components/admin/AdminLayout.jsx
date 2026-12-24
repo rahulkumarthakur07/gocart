@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"
 import Loading from "../Loading"
 import Link from "@/components/Link"
-import { ArrowRightIcon, CreditCardIcon, HomeIcon, LayersIcon, LayoutListIcon, LayoutTemplateIcon, PlugIcon, SettingsIcon, ShoppingBasketIcon, StarIcon, StoreIcon, TagsIcon, TicketPercentIcon, UsersIcon } from "lucide-react"
+import { ArrowRightIcon, CreditCardIcon, HistoryIcon, HomeIcon, LayersIcon, LayoutListIcon, LayoutTemplateIcon, MailIcon, PlugIcon, SettingsIcon, ShieldCheckIcon, ShoppingBasketIcon, StarIcon, StoreIcon, TicketPercentIcon, Undo2Icon, UsersIcon } from "lucide-react"
 import DashboardShell from "../dashboard/DashboardShell"
 import { fetchCurrentUser, getStoredUser, getToken, loginPath } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
@@ -11,16 +11,20 @@ const adminLinks = [
     { name: 'Dashboard', href: '/admin', icon: HomeIcon },
     { name: 'Vendors', href: '/admin/stores', paths: ['/admin/approve'], icon: StoreIcon, group: 'Marketplace' },
     { name: 'Customers', href: '/admin/customers', icon: UsersIcon, group: 'Marketplace' },
-    { name: 'Products', href: '/admin/products', paths: ['/admin/offers'], icon: ShoppingBasketIcon, group: 'Catalog' },
-    { name: 'Categories', href: '/admin/categories', icon: TagsIcon, group: 'Catalog' },
-    { name: 'Orders', href: '/admin/orders', icon: LayoutListIcon, group: 'Operations' },
-    { name: 'Reviews', href: '/admin/reviews', icon: StarIcon, group: 'Operations' },
-    { name: 'Coupons', href: '/admin/coupons', icon: TicketPercentIcon, group: 'Operations' },
+    { name: 'Users & roles', href: '/admin/users', icon: ShieldCheckIcon, group: 'Marketplace' },
+    // The page of the shared categories has no item of its own, but keeps working.
+    { name: 'Products', href: '/admin/products', paths: ['/admin/offers', '/admin/categories'], icon: ShoppingBasketIcon, group: 'Catalog' },
+    { name: 'Reviews', href: '/admin/reviews', icon: StarIcon, group: 'Catalog' },
+    { name: 'Orders', href: '/admin/orders', icon: LayoutListIcon, group: 'Sales' },
+    { name: 'Returns', href: '/admin/returns', icon: Undo2Icon, group: 'Sales' },
+    { name: 'Coupons', href: '/admin/coupons', icon: TicketPercentIcon, group: 'Marketing' },
+    { name: 'Newsletter', href: '/admin/newsletter', icon: MailIcon, group: 'Marketing' },
+    { name: 'Templates', href: '/admin/templates', paths: ['/admin/templates/'], icon: LayoutTemplateIcon, group: 'Storefronts' },
     { name: 'Plans & pricing', href: '/admin/plans', icon: LayersIcon, group: 'Plans' },
     { name: 'Subscriptions', href: '/admin/subscriptions', icon: CreditCardIcon, group: 'Plans' },
     { name: 'Integrations', href: '/admin/integrations', paths: ['/admin/integrations/'], icon: PlugIcon, group: 'Plans' },
-    { name: 'Templates', href: '/admin/templates', paths: ['/admin/templates/'], icon: LayoutTemplateIcon, group: 'Plans' },
     { name: 'Settings', href: '/admin/settings', paths: ['/admin/settings/'], icon: SettingsIcon, group: 'Platform' },
+    { name: 'Activity', href: '/admin/activity', icon: HistoryIcon, group: 'Platform' },
 ]
 
 const AdminLayout = ({ children }) => {

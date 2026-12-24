@@ -56,7 +56,7 @@ const ChatSetup = ({ item, onSaved }) => {
                     <span className="mt-1 block text-xs text-slate-400">In tawk.to, open Administration, then Chat Widget, and copy one of the two. You answer chats in the tawk.to app. <a href="https://www.tawk.to" target="_blank" rel="noopener noreferrer" className="text-green-700 hover:underline">Create a free account</a></span>
                 </label>
             )}
-            <button disabled={saving} className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800 disabled:opacity-60">Save</button>
+            <button disabled={saving} className="rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:opacity-60">Save</button>
         </form>
     )
 }

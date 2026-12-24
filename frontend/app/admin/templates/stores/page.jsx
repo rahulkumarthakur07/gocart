@@ -28,7 +28,7 @@ const filters = [{ label: 'Any state', options: [
 ] }]
 const kinds = { published: 'Published', reverted: 'Went back', unpublished: 'Unpublished', changed: 'Changed', refused: 'Refused', control: 'Admin' }
 const when = (date) => new Date(date).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-const looks = { null: 'Standard', playful: 'Playful', loom: 'Loom' }
+const looks = { null: 'Standard', playful: 'Playful', loom: 'Loom', stride: 'Stride', blocks: 'Blocks', notch: 'Notch', bloom: 'Bloom', market: 'Market', drop: 'Drop' }
 
 const Row = ({ title, text, ...toggle }) => (
     <div className="flex items-start justify-between gap-4">
@@ -164,7 +164,7 @@ export default function StorePages() {
                 filters={filters}
                 empty="No store has made a page yet"
                 searchText={(store) => `${store.name} ${store.slug}`}
-                action={<button type="button" onClick={() => setLimits(true)} className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Limits</button>}
+                action={<button type="button" onClick={() => setLimits(true)} className="rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800">Limits</button>}
                 renderRow={(store) => {
                     const [label, tone] = state(store)
                     return (

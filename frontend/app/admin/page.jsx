@@ -24,6 +24,9 @@ export default function AdminDashboard() {
 
     return (
         <div className="text-slate-500">
+            {dashboardData.emailReady === false && (
+                <p className="mb-6 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-700">Email is not set up, so shoppers cannot confirm their address and nobody can place an order. <Link href="/admin/settings" className="font-medium underline">Set up email</Link></p>
+            )}
             <StatCards cards={[
                 { title: 'Total Products', value: dashboardData.products, icon: ShoppingBasketIcon },
                 { title: currency ? `Total Revenue (${currency.code})` : 'Total Revenue', value: formatMoney(dashboardData.revenue, currency), icon: CircleDollarSignIcon },
@@ -33,7 +36,7 @@ export default function AdminDashboard() {
             <OtherCurrencyNote count={dashboardData.otherCurrencyOrders} currency={currency} />
 
             {pendingStores + planRequests > 0 && (
-                <div className="mt-6 flex flex-wrap gap-x-8 gap-y-2 rounded-xl border border-slate-100 p-5 text-sm">
+                <div className="mt-6 flex flex-wrap gap-x-8 gap-y-2 rounded-xl bg-white border border-slate-100 p-5 text-sm">
                     <p className="font-medium text-slate-800">Waiting for you</p>
                     {pendingStores > 0 && <Link href="/admin/approve" className="text-green-700">{pendingStores} store {pendingStores === 1 ? 'application' : 'applications'}</Link>}
                     {planRequests > 0 && <Link href="/admin/subscriptions" className="text-green-700">{planRequests} plan {planRequests === 1 ? 'request' : 'requests'}</Link>}
@@ -44,7 +47,7 @@ export default function AdminDashboard() {
                 <RangePicker range={range} onChange={setRange} period={fresh ? period : null} />
                 {failed ? <p className="py-6 text-center text-slate-400">{failed}</p> : <StatCards cards={salesCards(period, range, currency, fresh)} />}
                 {fresh && <OtherCurrencyNote count={period.otherCurrencyOrders} currency={currency} />}
-                <div className="min-h-80 rounded-xl border border-slate-100 p-5">
+                <div className="min-h-80 rounded-xl bg-white border border-slate-100 p-5">
                     {fresh ? <OrdersAreaChart series={dashboardData.series} /> : <p className="py-32 text-center text-sm text-slate-400">{failed ? '' : 'Loading...'}</p>}
                 </div>
             </div>

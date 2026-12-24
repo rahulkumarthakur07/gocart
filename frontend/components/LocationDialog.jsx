@@ -99,7 +99,7 @@ const LocationDialog = ({ title, text, location, onPick, onClose }) => {
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 {picking ? <>
                     <button type="button" disabled={finding} onClick={findMe} className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200 disabled:opacity-60"><LocateFixedIcon size={16} /> {finding ? 'Finding you...' : 'Use my location'}</button>
-                    <button type="button" disabled={!picked} onClick={() => onPick(picked)} className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800 disabled:opacity-40">Save location</button>
+                    <button type="button" disabled={!picked} onClick={() => onPick(picked)} className="rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:opacity-40">Save location</button>
                 </> : (
                     <a href={`https://www.openstreetmap.org/?mlat=${location.lat}&mlon=${location.lng}#map=17/${location.lat}/${location.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200"><ExternalLinkIcon size={16} /> Open in OpenStreetMap</a>
                 )}

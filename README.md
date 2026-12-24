@@ -111,7 +111,7 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 | `/pricing`, `/create-store` | Seller plans and store application |
 | `/staff-invite` | Accept or decline an invite to a store's team |
 | `/store` | Seller dashboard: my store, products, inventory, orders, customers, shipping, offers, reviews, earnings, subscription, staff |
-| `/admin` | Admin dashboard: vendors and approvals, customers, products and offers, categories, orders, subscriptions, coupons, reviews, settings (SMTP) |
+| `/admin` | Admin dashboard: vendors and approvals, customers, users and roles, products and offers, orders, returns, coupons, newsletter, templates, plans, reviews, settings (SMTP), activity |
 
 Plan rules, pricing rules, where Stripe would plug in and the production steps are in [docs/saas.md](./docs/saas.md).
 

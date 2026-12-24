@@ -35,7 +35,7 @@ export default function StoreCategories() {
                 filters={filters}
                 empty="No categories yet"
                 searchText={(category) => category.name}
-                action={canEdit && <button data-tour="add-category" onClick={() => setOpen('new')} className="whitespace-nowrap rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Add Category</button>}
+                action={canEdit && <button data-tour="add-category" onClick={() => setOpen('new')} className="whitespace-nowrap rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800">Add Category</button>}
                 renderRow={(category) => (
                     <tr key={category.name} onClick={() => navigate(storeCategoryHref(category.name))} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50/70">
                         <td className="px-4 py-3">

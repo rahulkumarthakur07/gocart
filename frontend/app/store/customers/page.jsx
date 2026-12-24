@@ -15,10 +15,11 @@ const columns = [
 const filters = [{
     name: 'show',
     label: 'All customers',
+    pills: 'All',
     options: [
-        { value: 'recent', label: 'Ordered in the last 30 days' },
-        { value: 'repeat', label: 'Repeat customers' },
-        { value: 'high', label: 'High spend (above average)' },
+        { value: 'recent', label: 'Last 30 days' },
+        { value: 'repeat', label: 'Repeat' },
+        { value: 'high', label: 'Above average spend' },
     ],
 }]
 
@@ -30,6 +31,7 @@ export default function StoreCustomers() {
     return (
         <>
             <TableCard
+                fill
                 list={list}
                 noun="customers"
                 columns={columns}
@@ -39,10 +41,10 @@ export default function StoreCustomers() {
                     <tr key={customer.id} onClick={() => setOpen(customer)} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50/70">
                         <td className="px-4 py-3">
                             <div className="flex items-center gap-3">
-                                <Avatar src={customer.image} name={customer.name} size={28} />
+                                <Avatar src={customer.image} name={customer.name} size={32} />
                                 <div>
                                     <button className="font-medium text-slate-800 hover:text-green-700">{customer.name}</button>
-                                    <p className="text-xs text-slate-400">{customer.email}</p>
+                                    {customer.email && <p className="text-xs text-slate-400">{customer.email}</p>}
                                 </div>
                             </div>
                         </td>

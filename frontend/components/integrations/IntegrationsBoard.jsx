@@ -76,7 +76,7 @@ const IntegrationsBoard = () => {
                             key={item.key}
                             type="button"
                             onClick={() => (item.key === 'mcp' && item.allowed ? navigate('/store/integrations/ai') : setOpen(item.key))}
-                            className="rounded-xl border border-slate-100 p-5 text-left text-slate-500 hover:border-green-200 hover:bg-slate-50/70"
+                            className="rounded-xl bg-white border border-slate-100 p-5 text-left text-slate-500 hover:border-green-200 hover:bg-slate-50/70"
                         >
                             <div className="flex items-start justify-between gap-3">
                                 <Icon size={18} className="h-10 w-10 rounded-lg bg-green-50 p-2.5 text-green-600" />
@@ -114,7 +114,7 @@ const IntegrationsBoard = () => {
                                     {selected.requestStatus === 'pending' ? (
                                         <p className="mt-5 font-medium text-amber-600">Request sent. Waiting for review.</p>
                                     ) : (
-                                        <button type="button" onClick={() => request(selected.key)} className="mt-5 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
+                                        <button type="button" onClick={() => request(selected.key)} className="mt-5 rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800">
                                             Request {selected.name}
                                         </button>
                                     )}

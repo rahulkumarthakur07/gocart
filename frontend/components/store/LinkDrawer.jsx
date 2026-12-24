@@ -47,7 +47,7 @@ const LinkDrawer = ({ link, start, onClose }) => {
         <Drawer key="created" title="Link created" onClose={onClose} footer={(
             <>
                 <button type="button" onClick={onClose} className="rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200">Done</button>
-                <button type="button" onClick={() => copyLink(created.url)} className="inline-flex items-center gap-2 rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800"><CopyIcon size={16} /> Copy link</button>
+                <button type="button" onClick={() => copyLink(created.url)} className="inline-flex items-center gap-2 rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800"><CopyIcon size={16} /> Copy link</button>
             </>
         )}>
             <p>Share this link. You will see who opened it and which orders came from it.</p>

@@ -1,4 +1,10 @@
-import ProductImage from "@/components/ProductImage"
+'use client'
+import { useEffect, useState } from "react"
+import Image from "next/image"
+import loom from "@/assets/templates/loom.webp"
+import playful from "@/assets/templates/playful.webp"
+import studio from "@/assets/templates/studio.webp"
+import { thumbUrl } from "@/lib/images"
 import { clothStyle } from "@/lib/weave"
 
 const bar = "rounded-sm bg-slate-200"
@@ -43,18 +49,65 @@ const shapes = {
     'play-footer': () => <div className="-mx-2 -mb-2 mt-auto h-5 bg-play-ink" />,
 }
 
-// The template's own picture, or a sketch of its sections.
-const TemplateThumb = ({ template, page, className = '' }) => (
-    <div className={`overflow-hidden rounded-lg border border-slate-100 bg-white ${className}`}>
-        {template.thumbnail ? <ProductImage src={template.thumbnail} width={400} height={300} className="h-full w-full object-cover object-top" /> : (
-            <div aria-hidden="true" style={page?.theme === 'loom' ? clothStyle(template.name) : undefined} className={`flex flex-col gap-1.5 p-2 ${{ playful: 'bg-play-cream', loom: 'bg-loom-paper' }[page?.theme] || ''}`}>
-                {(page?.sections || []).map(({ id, type, props }) => {
-                    const Shape = shapes[type]
-                    return Shape && <Shape key={id} {...props} />
-                })}
-            </div>
-        )}
-    </div>
-)
+// Stride, Blocks, Notch, Bloom, Market and Drop: a hero of their own, and the rest in their colors.
+const looks = {
+    stride: { ink: 'bg-[#1d1d1f]', tones: ['bg-[#ececee]'], foot: 'bg-[#1d1d1f]' },
+    blocks: { ink: 'bg-[#17171a]', tones: ['bg-[#cdf56a]', 'bg-[#92c9bf]', 'bg-[#ffe13b]', 'bg-[#ffb7cf]'], foot: 'bg-[#4f56cc]' },
+    notch: { ink: 'bg-[#161618]', tones: ['bg-[#ececef]'], round: 'rounded-md', foot: 'rounded-md bg-[#ececef]' },
+    bloom: { ink: 'bg-[#1a1c1a]', tones: ['bg-[#eff1ed]'], round: 'rounded-md', foot: 'bg-[#dcebd3]' },
+    market: { ink: 'bg-[#14171c]', tones: ['border border-slate-200 bg-white'], round: 'rounded-xs', foot: 'bg-slate-100' },
+    drop: { ink: 'bg-[#101114]', tones: ['bg-[#ececef]'], round: 'rounded-sm', foot: 'bg-[#101114]' },
+}
+const heroes = {
+    stride: () => <><div className="h-4 w-11/12 bg-[#1d1d1f]" /><div className="grid h-10 grid-cols-3 gap-1"><div className="mt-2 bg-[#ececee]" /><div className="bg-[#ffb98f]" /><div className="mb-2 bg-[#ececee]" /></div></>,
+    blocks: () => <div className="grid h-14 grid-cols-[1.3fr_.7fr_.7fr] grid-rows-2 gap-1"><div className="row-span-2 flex flex-col justify-center gap-1"><div className="h-2 w-10/12 bg-[#17171a]" /><div className="h-1.5 w-6 bg-[#ffe13b]" /></div><div className="bg-[#92c9bf]" /><div /><div className="col-span-2 bg-[#ffb7cf]" /></div>,
+    notch: () => <><div className="h-2 w-1/2 rounded-sm bg-[#161618]" /><div className="grid h-11 grid-cols-[1.3fr_.7fr_1fr] gap-1"><div className="overflow-hidden rounded-md bg-[#dfe8da]"><div className="h-2 w-5 rounded-br-md bg-white" /></div><div className="rounded-md bg-[#f3d9b8]" /><div className="flex items-end justify-end overflow-hidden rounded-md bg-[#f2d3dc]"><div className="h-2 w-5 rounded-tl-md bg-white" /></div></div></>,
+    bloom: () => <div className="flex h-13 items-center justify-between rounded-lg bg-[#dcebd3] px-2"><div className="flex flex-col gap-1"><div className="h-2 w-12 rounded-sm bg-[#1a1c1a]" /><div className="h-1.5 w-6 rounded-sm bg-[#1a1c1a]" /></div><div className="size-9 rounded-full bg-white" /></div>,
+    market: () => <div className="grid h-13 grid-cols-[2.2fr_1fr] grid-rows-2 gap-1"><div className="row-span-2 rounded-sm bg-[#dbe4f0] p-1.5"><div className="h-1.5 w-9 bg-[#14171c]" /></div><div className="rounded-sm bg-[#ffe9d2]" /><div className="rounded-sm bg-[#dbe6ff]" /></div>,
+    drop: () => <div className="-mx-2 flex h-15 items-center justify-between bg-[#24252b]"><div className="flex flex-col gap-1 pl-2"><div className="h-2 w-14 bg-white" /><div className="h-1.5 w-6 rounded-xs bg-[#1b2bff]" /></div><div className="h-full w-2/5 bg-[#e0e3ea] [clip-path:polygon(18%_0,100%_0,100%_100%,0_100%)]" /></div>,
+}
+const parts = {
+    nav: ({ ink }) => <div className="flex items-center justify-between"><div className={`h-1.5 w-7 rounded-xs ${ink}`} /><div className={`${bar} h-1 w-12`} /><div className={`h-1.5 w-3 rounded-xs ${ink}`} /></div>,
+    tape: () => <div className="-mx-2 h-1.5 -rotate-1 bg-[#ff6a1f]" />,
+    products: ({ tones, round = '' }) => <div className="grid grid-cols-4 gap-1">{[0, 1, 2, 3].map((index) => <div key={index} className={`h-7 ${tones[index % tones.length]} ${round}`} />)}</div>,
+    feature: ({ tones, foot }) => <div className="-mx-2 grid h-7 grid-cols-2"><div className={tones[0]} /><div className={foot} /></div>,
+    categories: ({ tones, round = '' }) => <div className="grid grid-cols-5 gap-1">{[0, 1, 2, 3, 4].map((index) => <div key={index} className={`h-3.5 ${tones[(index + 1) % tones.length]} ${round}`} />)}</div>,
+    wall: () => <div className="grid h-8 grid-cols-[2fr_1fr_1fr] gap-1"><div className="rounded-md bg-[#dfe7f1]" /><div className="rounded-md bg-[#161618]" /><div className="rounded-md bg-[#f4e4cf]" /></div>,
+    promo: () => <div className="grid h-6 grid-cols-2 gap-1"><div className="rounded-md bg-[#f3ead9]" /><div className="rounded-md bg-[#e3eedd]" /></div>,
+    looks: () => <div className="grid h-8 grid-cols-3 gap-1"><div className="rounded-sm bg-[#dfe3ec]" /><div className="rounded-sm bg-[#f0dcc4]" /><div className="rounded-sm bg-[#d7e3dc]" /></div>,
+    footer: ({ foot }) => <div className={`-mx-2 -mb-2 mt-auto h-5 ${foot}`} />,
+}
+for (const [theme, look] of Object.entries(looks)) {
+    shapes[`${theme}-hero`] = heroes[theme]
+    for (const [name, Part] of Object.entries(parts)) shapes[`${theme}-${name}`] = () => <Part {...look} />
+}
+
+// Pictures of templates every installation starts with (backend/src/lib/template-catalog.js),
+// by their id. 800 x 600, like every other thumbnail.
+const builtIn = { loom, playful, studio }
+
+export const hasPicture = (template) => Boolean(template.thumbnail || builtIn[template.id])
+
+// The picture an admin chose, else the one that comes with the template, else a sketch of its
+// sections. One that does not load makes room for the next. Always 4 to 3; className sets the width.
+const TemplateThumb = ({ template, page, className = '' }) => {
+    const sources = [thumbUrl(template.thumbnail), builtIn[template.id]].filter(Boolean)
+    const [failed, setFailed] = useState(0)
+    useEffect(() => setFailed(0), [template.thumbnail, template.id])
+    const src = sources[failed]
+
+    return (
+        <div className={`aspect-[4/3] overflow-hidden rounded-lg border border-slate-200 bg-white ${className}`}>
+            {src ? <Image key={failed} src={src} alt={template.name ? `Preview of ${template.name}` : 'Preview'} width={400} height={300} onError={() => setFailed(failed + 1)} className="h-full w-full object-cover object-top" /> : (
+                <div aria-hidden="true" style={page?.theme === 'loom' ? clothStyle(template.name || '') : undefined} className={`flex h-full flex-col gap-1.5 p-2 *:shrink-0 ${{ playful: 'bg-play-cream', loom: 'bg-loom-paper' }[page?.theme] || ''}`}>
+                    {(page?.sections || []).map(({ id, type, props }) => {
+                        const Shape = shapes[type]
+                        return Shape && <Shape key={id} {...props} />
+                    })}
+                </div>
+            )}
+        </div>
+    )
+}
 
 export default TemplateThumb

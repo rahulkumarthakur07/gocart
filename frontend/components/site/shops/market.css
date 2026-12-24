@@ -1,0 +1,787 @@
+/* Market.jsx */
+
+@layer components {
+    .shop.t-market {
+        --bg: #fff;
+        --ink: #14171c;
+        --accent: #1257e6;
+        --btn: #14171c;
+        --on-btn: #fff;
+        --card: #f4f6f8;
+        --line: #14171c1f;
+        --warn: #c02617;
+        --star: #f2a516;
+        --display: Geist, system-ui, sans-serif;
+        --dw: 600;
+        --ls: -.03em;
+        --text: Geist, system-ui, sans-serif;
+        --r: 14px;
+        --rb: 10px;
+        --rs: 8px;
+        --deal: #ffe9d2;
+    }
+
+    .shop.t-market h1 {
+        font-size: clamp(30px, 3.400vw, 42px);
+    }
+
+    .shop.t-market h2 {
+        font-size: clamp(23px, 2.400vw, 30px);
+    }
+
+    .shop.t-market .mk-top {
+        border-bottom: 1.5px solid var(--line);
+        position: sticky;
+        top: 0;
+        background: #fff;
+        z-index: 10;
+    }
+
+    .shop.t-market .row1 {
+        display: grid;
+        grid-template-columns: auto minmax(0, 560px) auto;
+        justify-content: space-between;
+        gap: 10px 32px;
+        align-items: center;
+        padding: 14px 0 8px;
+    }
+
+    .shop.t-market .mk-top .logo {
+        font: 700 24px/1 var(--display);
+        letter-spacing: -.045em;
+    }
+
+    .shop.t-market .mk-top nav {
+        display: flex;
+        gap: 22px;
+    }
+
+    .shop.t-market .mk-top nav a {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 44px;
+    }
+
+    .shop.t-market .mk-top nav b {
+        background: var(--accent);
+        color: #fff;
+        font-size: 13px;
+        min-width: 21px;
+        line-height: 21px;
+        padding: 0 5px;
+        text-align: center;
+        border-radius: 11px;
+    }
+
+    .shop.t-market .mk-top nav b:empty {
+        display: none;
+    }
+
+    .shop.t-market .row2 {
+        display: flex;
+        gap: 24px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .shop.t-market .row2 > * {
+        flex: none;
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        min-height: 44px;
+        background: none;
+        border: 0;
+        border-bottom: 2px solid #0000;
+        padding: 0;
+    }
+
+    .shop.t-market .row2 a:first-child {
+        font-weight: 600;
+    }
+
+    .shop.t-market .row2 [aria-pressed=true] {
+        border-color: var(--accent);
+        font-weight: 600;
+    }
+
+    .shop.t-market .mk-hero {
+        display: grid;
+        grid-template-columns: 2.300fr 1fr;
+        grid-template-rows: 1fr 1fr;
+        gap: 14px;
+        height: clamp(420px, 38vw, 520px);
+        margin-top: 18px;
+    }
+
+    .shop.t-market .mk-hero > * {
+        position: relative;
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    .shop.t-market .shop {
+        display: grid;
+        grid-template-columns: 232px 1fr;
+        gap: 36px;
+        padding-block: 26px 64px;
+    }
+
+    .shop.t-market .shop .see {
+        margin-bottom: 4px;
+    }
+
+    .shop.t-market .shop select {
+        width: auto;
+    }
+
+    .shop.t-market .found {
+        margin-bottom: 14px;
+    }
+
+    .shop.t-market .items {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr));
+        gap: 0;
+        border: 1.5px solid var(--line);
+        border-width: 1.5px 0 0 1.5px;
+    }
+
+    .shop.t-market .cell {
+        border: 1.5px solid var(--line);
+        border-width: 0 1.5px 1.5px 0;
+        padding: 14px 18px 18px;
+        display: grid;
+        gap: 4px;
+        align-content: start;
+        justify-items: start;
+    }
+
+    .shop.t-market .cell:hover {
+        background: #fafbfc;
+    }
+
+    .shop.t-market .cell .view {
+        position: relative;
+        width: 100%;
+    }
+
+    .shop.t-market .cell .view a {
+        display: block;
+        height: 210px;
+        padding: 26px 16px 18px;
+    }
+
+    .shop.t-market .cell .view img {
+        width: 100%;
+        height: 100%;
+    }
+
+    .shop.t-market .money {
+        font-size: 21px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .shop.t-market .money em {
+        font: 600 14px var(--text);
+        color: #0d7a3f;
+        background: #dff5e7;
+        padding: 2px 8px;
+        border-radius: 6px;
+    }
+
+    .shop.t-market .cell h3 {
+        font-size: 17px;
+        font-weight: 500;
+        letter-spacing: 0;
+    }
+
+    .shop.t-market .cell p {
+        font-size: 14px;
+        opacity: .75;
+    }
+
+    .shop.t-market .cell .btn {
+        width: 100%;
+        margin-top: 8px;
+    }
+
+    .shop.t-market .mk-foot {
+        background: var(--card);
+        padding: 40px 0;
+    }
+
+    .shop.t-market .mk-foot .in {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 32px 56px;
+        margin-top: 32px;
+        padding-top: 32px;
+        border-top: 1.5px solid var(--line);
+    }
+
+    @media (max-width: 900px) {
+        .shop.t-market .shop {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 16px;
+        }
+    }
+
+    @media (max-width: 760px) {
+        .shop.t-market .mk-top {
+            position: static;
+        }
+
+        .shop.t-market .row1 {
+            grid-template-columns: 1fr auto;
+        }
+
+        .shop.t-market .row1 .search {
+            grid-column: 1/-1;
+            order: 3;
+        }
+
+        .shop.t-market .mk-top nav {
+            gap: 16px;
+        }
+
+        .shop.t-market .mk-top nav a {
+            font-size: 0;
+            gap: 4px;
+        }
+
+        .shop.t-market .mk-top nav b {
+            font-size: 13px;
+        }
+
+        .shop.t-market .mk-hero {
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 430px 190px;
+            height: auto;
+        }
+
+        .shop.t-market .items {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .shop.t-market .cell {
+            padding: 10px 12px 14px;
+        }
+
+        .shop.t-market .cell .view a {
+            height: 150px;
+            padding: 18px 8px 12px;
+        }
+
+        .shop.t-market .money {
+            font-size: 18px;
+            flex-wrap: wrap;
+            gap: 2px 8px;
+        }
+
+        .shop.t-market .cell .btn {
+            padding-inline: 6px;
+        }
+
+        .shop.t-market .mk-foot .in {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (min-width: 1001px) {
+        .shop.t-market .items {
+            grid-template-columns: repeat(4, 1fr);
+        }
+    }
+
+    .shop.t-market {
+        --on-accent: #fff;
+        --deal: #ffe9d2;
+        --foot: #f4f6f8;
+    }
+
+    .shop.t-market .mk-top {
+        z-index: 30;
+        background: var(--bg);
+    }
+
+    .shop.t-market .row1 > * {
+        min-width: 0;
+    }
+
+    .shop.t-market .row1 > .logo {
+        max-width: 260px;
+    }
+
+    .shop.t-market .row2 a {
+        white-space: nowrap;
+    }
+
+    .shop.t-market .row2 [aria-current] {
+        border-color: var(--accent);
+        font-weight: 600;
+    }
+
+    .shop.t-market .row2 a:hover {
+        border-color: var(--line);
+    }
+
+    .shop.t-market .mk-top nav a {
+        white-space: nowrap;
+    }
+
+    .shop.t-market .lead-tile {
+        grid-row: span 2;
+        background: linear-gradient(120deg, #eef2f7, #d9e2ee);
+    }
+
+    .shop.t-market .lead-tile > div {
+        position: absolute;
+        left: 32px;
+        top: 28px;
+        bottom: 28px;
+        width: min(46%, 420px);
+        display: grid;
+        gap: 12px;
+        justify-items: start;
+        align-content: start;
+    }
+
+    .shop.t-market .lead-tile h1 {
+        font-size: clamp(32px, 3.8vw, 52px);
+        overflow-wrap: anywhere;
+    }
+
+    .shop.t-market .lead-tile h1 em {
+        color: var(--accent);
+    }
+
+    .shop.t-market .lead-tile .stands {
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 54%;
+        padding: 4%;
+    }
+
+    .shop.t-market .lead-tile .btn {
+        margin-top: 6px;
+    }
+
+    .shop.t-market .lead-tile:not(.plain)::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(110deg, #ffffffde 22%, #fff0 60%);
+    }
+
+    .shop.t-market .lead-tile > div {
+        z-index: 1;
+    }
+
+    .shop.t-market .side-tile {
+        background: #ffe9d2;
+    }
+
+    .shop.t-market .side-tile.s2 {
+        background: #dbe6ff;
+    }
+
+    .shop.t-market .side-tile > div {
+        position: absolute;
+        z-index: 1;
+        left: 20px;
+        top: 16px;
+        width: 48%;
+        display: grid;
+        line-height: 1.3;
+    }
+
+    .shop.t-market .side-tile b {
+        font: 600 clamp(20px, 2vw, 27px)/1.1 var(--display);
+        letter-spacing: -.03em;
+        margin-bottom: 4px;
+        overflow-wrap: anywhere;
+    }
+
+    .shop.t-market .side-tile .stands {
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 52%;
+        padding: 16px;
+    }
+
+    .shop.t-market .side-tile.full::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, #ffffffde 22%, #fff0 66%);
+    }
+
+    .shop.t-market .side-tile span {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .shop.t-market .kinds {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr));
+        gap: 12px;
+    }
+
+    .shop.t-market .kinds a {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        padding: 12px;
+        font-size: 14px;
+        line-height: 1.3;
+        min-width: 0;
+    }
+
+    .shop.t-market .kinds a:hover {
+        border-color: var(--ink);
+    }
+
+    .shop.t-market .kinds img {
+        width: 54px;
+        height: 54px;
+        flex: none;
+        padding: 0;
+        border-radius: 8px;
+    }
+
+    .shop.t-market .kinds b {
+        display: block;
+        font-size: 15px;
+        overflow-wrap: anywhere;
+    }
+
+    .shop.t-market .kinds span {
+        min-width: 0;
+    }
+
+    .shop.t-market .items {
+        gap: 0;
+    }
+
+    .shop.t-market .cell {
+        min-width: 0;
+        grid-template-rows: auto auto auto auto 1fr auto;
+    }
+
+    .shop.t-market .cell .btn {
+        align-self: end;
+    }
+
+    .shop.t-market .cell .view img {
+        height: 100%;
+    }
+
+    .shop.t-market .money em {
+        white-space: nowrap;
+        background: #dff5e7;
+        color: #0b6b37;
+    }
+
+    .shop.t-market .money {
+        flex-wrap: wrap;
+        gap: 2px 10px;
+    }
+
+    .shop.t-market .with-filters {
+        display: grid;
+        grid-template-columns: 232px minmax(0, 1fr);
+        gap: 36px;
+        align-items: start;
+        padding-top: 26px;
+    }
+
+    .shop.t-market .with-filters .see {
+        margin-bottom: 4px;
+    }
+
+    .shop.t-market .with-filters .see .field {
+        width: auto;
+    }
+
+    .shop.t-market .filter-box {
+        position: sticky;
+        top: 132px;
+        max-height: calc(100vh - 140px);
+        overflow: auto;
+        padding: 0 12px 12px 2px;
+    }
+
+    .shop.t-market .filter-box summary {
+        display: none;
+    }
+
+    .shop.t-market .filter-box::details-content {
+        content-visibility: visible;
+        display: block;
+    }
+
+    .shop.t-market .filters {
+        display: grid;
+        gap: 2px;
+        align-content: start;
+    }
+
+    .shop.t-market .filters h2 {
+        margin: 20px 0 8px;
+        font: 600 16px/1.3 var(--text);
+        letter-spacing: 0;
+    }
+
+    .shop.t-market .filters h2:first-child {
+        margin-top: 0;
+    }
+
+    .shop.t-market .filters label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 36px;
+        cursor: pointer;
+    }
+
+    .shop.t-market .filters label input {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        accent-color: var(--accent);
+    }
+
+    .shop.t-market .filters button {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 36px;
+        align-items: center;
+        text-align: left;
+    }
+
+    .shop.t-market .filters button span {
+        opacity: .65;
+    }
+
+    .shop.t-market .filters [aria-pressed='true'] {
+        font-weight: 700;
+    }
+
+    .shop.t-market .range {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .shop.t-market .range .field {
+        min-height: 44px;
+        padding-inline: 10px;
+    }
+
+    .shop.t-market .filters .link {
+        margin-top: 12px;
+    }
+
+    .shop.t-market .mk-facts {
+        background: var(--card);
+        padding: 30px 0;
+        border-bottom: 1.5px solid var(--line);
+    }
+
+    .shop.t-market .mk-foot .wrap {
+        display: grid;
+        grid-template-columns: 1fr 1.2fr;
+        gap: 32px 56px;
+    }
+
+    .shop.t-market .mk-foot .wrap > * {
+        min-width: 0;
+    }
+
+    .shop.t-market .mk-foot .field {
+        border-color: var(--line);
+    }
+
+    .shop.t-market .btn {
+        min-height: 46px;
+    }
+
+    .shop.t-market .offer {
+        border: 1.5px solid var(--line);
+        background: var(--bg);
+    }
+
+    @media (max-width: 1000px) {
+        .shop.t-market .items {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+
+    @media (max-width: 900px) {
+        .shop.t-market .with-filters {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 16px;
+        }
+
+        .shop.t-market .filter-box {
+            position: static;
+            max-height: none;
+            border: 1.5px solid var(--line);
+            border-radius: 12px;
+            padding: 0 16px;
+        }
+
+        .shop.t-market .filter-box summary {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 50px;
+            font-weight: 600;
+        }
+
+        .shop.t-market .filter-box[open] {
+            padding-bottom: 14px;
+        }
+
+        .shop.t-market .filter-box:not([open])::details-content {
+            content-visibility: hidden;
+            display: block;
+        }
+    }
+
+    @media (max-width: 760px) {
+        .shop.t-market .mk-top nav a span {
+            display: none;
+        }
+
+        .shop.t-market .lead-tile {
+            grid-column: 1/-1;
+            grid-row: auto;
+        }
+
+        .shop.t-market .lead-tile > div {
+            left: 20px;
+            right: 20px;
+            top: 20px;
+            width: auto;
+        }
+
+        .shop.t-market .lead-tile .stands {
+            inset: auto 0 0;
+            width: 100%;
+            height: 56%;
+            padding: 0 20px 20px;
+        }
+
+        .shop.t-market .lead-tile:not(.plain)::after {
+            background: linear-gradient(#ffffffde 20%, #fff0 60%);
+        }
+
+        .shop.t-market .side-tile > div {
+            left: 14px;
+            width: 74%;
+            font-size: 14px;
+        }
+
+        .shop.t-market .side-tile .stands {
+            inset: auto 0 0 auto;
+            width: 74%;
+            height: 62%;
+            padding: 0 10px 10px;
+        }
+
+        .shop.t-market .side-tile b {
+            font-size: 20px;
+        }
+
+        .shop.t-market .side-tile span {
+            display: none;
+        }
+
+        .shop.t-market .mk-foot .wrap {
+            grid-template-columns: 1fr;
+        }
+
+        .shop.t-market .kinds {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .shop.t-market .kinds a {
+            padding: 10px;
+            gap: 10px;
+        }
+
+        .shop.t-market .kinds img {
+            width: 42px;
+            height: 42px;
+        }
+
+        .shop.t-market .row1 > nav {
+            gap: 6px;
+        }
+
+        .shop.t-market .row1 > nav a {
+            min-width: 44px;
+            justify-content: center;
+        }
+    }
+
+    @media (max-width: 700px) {
+        .shop.t-market .items {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    @media (min-width: 1001px) {
+        .shop.t-market .items {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        .shop.t-market .with-filters .items {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+
+    @media (max-width: 760px) {
+        .shop.t-market .mk-top .row2 a {
+            font-size: 16px;
+            gap: 7px;
+        }
+    }
+
+    .shop.t-market .mk-hero[data-tiles='0'] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .shop.t-market .mk-hero[data-tiles='1'] .side-tile {
+        grid-row: span 2;
+    }
+
+    @media (max-width: 900px) {
+        .shop.t-market .mk-hero[data-tiles='1'] .side-tile {
+            grid-column: 1/-1;
+            grid-row: auto;
+        }
+    }
+
+    @media (max-width: 900px) {
+        .shop.t-market .mk-hero[data-tiles='0'] {
+            grid-template-rows: 320px;
+        }
+
+        .shop.t-market .mk-hero[data-tiles='0'] .lead-tile {
+            grid-row: auto;
+        }
+    }
+}

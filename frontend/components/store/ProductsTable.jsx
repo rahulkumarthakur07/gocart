@@ -66,22 +66,23 @@ const ProductsTable = ({ category }) => {
     return (
         <>
             <TableCard
+                fill={!category}
                 list={list}
-                filters={[stockFilter, ...(category ? [] : [categoryFilter(list.data?.categories)]), publishedFilter]}
+                filters={[{ ...stockFilter, pills: 'All' }, ...(category ? [] : [categoryFilter(list.data?.categories)]), publishedFilter]}
                 noun="products"
                 columns={canEdit ? [...shown, ...editColumns] : shown}
                 empty={category ? 'No products in this category yet' : 'No products found'}
                 action={canEdit && (
                     <div className="flex flex-wrap gap-2">
-                        {!category && <button onClick={() => setAddingCategory(true)} className="whitespace-nowrap rounded-lg bg-slate-100 px-4 py-2 text-sm text-slate-700 hover:bg-slate-200">Add Category</button>}
-                        <button data-tour="add-product" onClick={() => setOpen('new')} className="whitespace-nowrap rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Add Product</button>
+                        {!category && <button onClick={() => setAddingCategory(true)} className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-100">Add Category</button>}
+                        <button data-tour="add-product" onClick={() => setOpen('new')} className="whitespace-nowrap rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800">Add Product</button>
                     </div>
                 )}
                 renderRow={(product) => (
                     <tr key={product.id} onClick={canEdit ? () => setOpen(product) : undefined} className={`border-t border-slate-100 hover:bg-slate-50/70 ${canEdit ? 'cursor-pointer' : ''}`}>
                         <td className="px-4 py-3">
                             <div className="flex items-center gap-3">
-                                <ProductImage width={28} height={28} className='h-7 w-7 rounded-md object-cover' src={product.images[0]} />
+                                <ProductImage width={28} height={28} className='size-9 rounded-lg object-cover' src={product.images[0]} />
                                 <span className="font-medium text-slate-800">{product.name}</span>
                             </div>
                         </td>

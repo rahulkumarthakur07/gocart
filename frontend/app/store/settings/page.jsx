@@ -7,6 +7,7 @@ import Link from "@/components/Link"
 import { useDispatch, useSelector } from "react-redux"
 import { useImageCropper } from "@/components/ImageCropper"
 import Loading from "@/components/Loading"
+import PageAction from "@/components/dashboard/PageAction"
 import LinkDrawer from "@/components/store/LinkDrawer"
 import LocationField from "@/components/store/LocationField"
 import { api } from "@/lib/api"
@@ -28,7 +29,7 @@ const FIELDS = ['name', 'description', 'email', 'contact', 'address']
 const DELIVERY = ['deliveryFee', 'freeDeliveryFrom']
 
 const Section = ({ title, text, children }) => (
-    <section className="rounded-xl border border-slate-100 p-5">
+    <section className="rounded-xl bg-white border border-slate-100 p-5">
         <h2 className="font-medium text-slate-800">{title}</h2>
         {text && <p className="mt-0.5">{text}</p>}
         <div className="mt-4 space-y-4">{children}</div>
@@ -110,7 +111,14 @@ export default function StoreSettings() {
     return (
         <>
         <form onSubmit={onSubmit} className={`flex flex-col gap-6 text-sm text-slate-500 ${dirty ? 'pb-16' : ''}`}>
-            <div className="flex flex-wrap items-center gap-5 rounded-xl border border-slate-100 p-5">
+            <PageAction>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                    <button type="button" onClick={copyLink} className={softButton}><CopyIcon size={16} /> Copy link</button>
+                    <button type="button" onClick={() => setAddingLink(true)} className={softButton}><LinkIcon size={16} /> Create tracked link</button>
+                    <Link href={path} target="_blank" className={softButton}><ExternalLinkIcon size={16} /> View store</Link>
+                </div>
+            </PageAction>
+            <div className="flex flex-wrap items-center gap-5 rounded-xl bg-white border border-slate-100 p-5">
                 <label className="relative shrink-0 cursor-pointer rounded-xl focus-within:ring-2 focus-within:ring-green-400" title="Change logo">
                     <span className="flex size-20 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white">
                         {logo ? <Image src={logo} alt="" width={80} height={80} className="size-full object-contain" /> : <span className="text-2xl font-semibold text-slate-400">{draft.name.charAt(0)}</span>}
@@ -121,11 +129,6 @@ export default function StoreSettings() {
                 <div className="min-w-0 flex-1 basis-48">
                     <p className="truncate text-lg font-medium text-slate-800">{draft.name || 'Your store'}</p>
                     <p className="mt-0.5 truncate">{window.location.host}{path}</p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={copyLink} className={softButton}><CopyIcon size={16} /> Copy link</button>
-                    <button type="button" onClick={() => setAddingLink(true)} className={softButton}><LinkIcon size={16} /> Create tracked link</button>
-                    <Link href={path} target="_blank" className={softButton}><ExternalLinkIcon size={16} /> View store</Link>
                 </div>
             </div>
 
@@ -173,10 +176,10 @@ export default function StoreSettings() {
 
             {/* In the middle of the page, without the sidebar (w-60). */}
             {dirty && (
-                <div className="fixed inset-x-4 bottom-5 z-20 mx-auto flex max-w-xl flex-wrap items-center justify-end gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3 shadow-lg md:left-64">
+                <div className="fixed inset-x-4 bottom-20 z-20 mx-auto flex max-w-xl flex-wrap items-center justify-end gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3 shadow-lg md:bottom-5 md:left-[248px]">
                     <p className="mr-auto text-slate-700">Unsaved changes</p>
                     <button type="button" disabled={saving} onClick={() => show(store)} className={softButton}>Discard</button>
-                    <button disabled={saving} className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800 disabled:opacity-60">Save changes</button>
+                    <button disabled={saving} className="rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:opacity-60">Save changes</button>
                 </div>
             )}
             {cropper}

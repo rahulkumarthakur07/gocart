@@ -20,7 +20,8 @@ import SiteFrame from "./SiteFrame"
 import SiteSetup from "./SiteSetup"
 import StoreSite from "./StoreSite"
 
-export const ImageInput = ({ name, label, value, aspect, onChange, addImage }) => {
+// `bare` leaves the picture out, for a form that shows it another way.
+export const ImageInput = ({ name, label, value, aspect, onChange, addImage, bare }) => {
     const [cropper, crop] = useImageCropper()
     const pick = async (e) => {
         const [file] = e.target.files
@@ -32,7 +33,7 @@ export const ImageInput = ({ name, label, value, aspect, onChange, addImage }) =
         <div>
             <p>{label}</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {value && <img src={thumbUrl(value)} alt="" className="mt-2 w-full rounded-lg border border-slate-200" />}
+            {value && !bare && <img src={thumbUrl(value)} alt="" className="mt-2 w-full rounded-lg border border-slate-200" />}
             <div className="mt-2 flex items-center gap-3">
                 <label className="cursor-pointer rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200 focus-within:ring-2 focus-within:ring-green-400">
                     {value ? 'Change image' : 'Choose image'}
@@ -329,8 +330,8 @@ const SiteEditor = ({ title, blocks, page, store, addImage, onField, onSections,
     const addable = Object.entries(blocks).filter(([, { theme, blocked }]) => theme === page.theme && !blocked).filter(([type, { once }]) => !once || !page.sections.some((item) => item.type === type))
 
     return (
-        <div className={`grid gap-4 text-sm text-slate-500 ${found ? 'lg:grid-cols-[20rem_1fr] 2xl:grid-cols-[18rem_1fr_20rem]' : 'lg:grid-cols-[20rem_1fr]'}`}>
-            <div ref={panel} className={`${found && !listed ? 'max-2xl:hidden' : ''} flex flex-col rounded-xl border border-slate-100 max-lg:order-2 lg:h-[calc(100dvh-13rem)] lg:min-h-96`}>
+        <div className={`grid gap-4 text-sm text-slate-500 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] ${found ? 'lg:grid-cols-[20rem_1fr] 2xl:grid-cols-[18rem_1fr_20rem]' : 'lg:grid-cols-[20rem_1fr]'}`}>
+            <div ref={panel} className={`${found && !listed ? 'max-2xl:hidden' : ''} flex min-h-0 flex-col rounded-xl bg-white border border-slate-100 max-lg:order-2`}>
                 {tabs.length > 1 && (
                     <div className="flex gap-1 border-b border-slate-100 px-4 py-2">
                         {tabs.map((name) => (
@@ -338,7 +339,8 @@ const SiteEditor = ({ title, blocks, page, store, addImage, onField, onSections,
                         ))}
                     </div>
                 )}
-                <div className="flex-1 overflow-y-auto p-4">
+                {/* relative: it holds the hidden file inputs, which would make the whole page longer. */}
+                <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
                     {tab === 'Details' ? details : tab === 'Design' ? (
                         <>
                             <DesignPanel groups={design.groups} presets={design.presets} theme={page.theme} design={page.design} onChange={design.onChange} />
@@ -423,7 +425,7 @@ const SiteEditor = ({ title, blocks, page, store, addImage, onField, onSections,
                     )}
                 </div>
             </div>
-            <div ref={canvas} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-100">
+            <div ref={canvas} className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl bg-white border border-slate-100">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-2">
                     <div className="flex items-center gap-1">
                         <DeviceToggle device={device} onChange={setDevice} />
@@ -437,12 +439,12 @@ const SiteEditor = ({ title, blocks, page, store, addImage, onField, onSections,
                     </div>
                     {toolbar}
                 </div>
-                <SiteFrame device={device} onKey={onKey} className="h-[60dvh] lg:h-auto lg:flex-1">
+                <SiteFrame device={device} onKey={onKey} className="h-[60dvh] lg:h-auto lg:min-h-0 lg:flex-1">
                     <StoreSite store={store} page={page} edit={{ selected, onSelect: open, node: picked, onNode: canFree ? pick : () => {}, over: moving?.over, drag: canFree ? nodeDrag : null }} />
                 </SiteFrame>
             </div>
             {found && (
-                <div className={`${listed ? 'max-2xl:hidden' : ''} overflow-y-auto rounded-xl border border-slate-100 p-4 max-2xl:order-first max-lg:order-2 lg:h-[calc(100dvh-13rem)] lg:min-h-96`}>
+                <div className={`${listed ? 'max-2xl:hidden' : ''} relative min-h-0 overflow-y-auto overscroll-contain rounded-xl bg-white border border-slate-100 p-4 max-2xl:order-first max-lg:order-2`}>
                     <button type="button" onClick={() => setListed(true)} className="mb-3 flex items-center gap-1 font-medium text-green-700 hover:underline 2xl:hidden"><ArrowLeftIcon size={14} /> All elements, and add one</button>
                     {found.path.length > 0 && (
                         <p className="mb-3 flex flex-wrap items-center gap-1 text-xs">

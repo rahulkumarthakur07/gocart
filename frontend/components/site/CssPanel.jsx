@@ -62,7 +62,7 @@ const CssPanel = ({ value, max, theme, onChange, onStyles }) => {
                 <summary className="cursor-pointer font-medium text-slate-800">What you can use</summary>
                 <div className="mt-3 space-y-3 break-words text-xs leading-relaxed">
                     {theme
-                        ? <p>Sections by their name, like <code>#{theme === 'loom' ? 'loom-hero' : 'play-hero'} h1</code>.</p>
+                        ? <p>Sections by their name, like <code>#{theme === 'playful' ? 'play' : theme}-hero h1</code>.</p>
                         : <p><code>{names.join(' ')}</code>, and a section by its name, like <code>#hero</code>.</p>}
                     <p>Colors of your page: <code>var(--st-primary)</code>{!theme && <>, <code>--st-bg</code>, <code>--st-surface</code>, <code>--st-text</code>, <code>--st-muted</code></>}. Name your own variables <code>--my-…</code></p>
                     <p><code>@media</code> with a width and <code>@keyframes</code> work. Not allowed: links to other files, <code>position: fixed</code>, <code>!important</code>, and changing prices or stock.</p>

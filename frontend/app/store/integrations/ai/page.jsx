@@ -65,10 +65,10 @@ export default function StoreAi() {
 
     const { connected, usage, plan } = data
     if (!data.allowed && !connected.length) return (
-        <div className="rounded-xl border border-slate-100 p-5 text-sm text-slate-500">
+        <div className="rounded-xl bg-white border border-slate-100 p-5 text-sm text-slate-500">
             <p>Your {plan.name} plan does not include the AI assistant.</p>
             <div className="mt-4 flex gap-3">
-                <Link href="/store/billing" className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800">See plans</Link>
+                <Link href="/store/billing" className="rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800">See plans</Link>
                 <Link href="/store/integrations" className="rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200">Back to integrations</Link>
             </div>
         </div>
@@ -93,7 +93,7 @@ export default function StoreAi() {
             {!data.allowed && <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-600">Your {plan.name} plan does not include the AI assistant, so your apps are paused. <Link href="/store/billing" className="font-medium hover:underline">See plans</Link></p>}
 
             {data.allowed && (
-                <div className="rounded-xl border border-slate-100 p-5">
+                <div className="rounded-xl bg-white border border-slate-100 p-5">
                     <div className="grid gap-6 sm:grid-cols-2">
                         <UsageBar label="Look-ups this month" used={usage.reads} cap={data.reads} />
                         <UsageBar label="Changes this month" used={usage.writes} cap={data.writes} />
@@ -108,7 +108,7 @@ export default function StoreAi() {
             )}
 
             {data.allowed && (
-                <div className="rounded-xl border border-slate-100 p-5">
+                <div className="rounded-xl bg-white border border-slate-100 p-5">
                     <h2 className="text-base font-medium text-slate-800">Connect an AI app</h2>
                     <Copyable value={data.url} label="Copy the address" />
                     {!publicAddress && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-amber-600">Claude and ChatGPT on the web need a public https address. This one works with apps on this computer. Once the store is live, the address is https://api.yetiwize.com/mcp.</p>}
@@ -118,15 +118,15 @@ export default function StoreAi() {
                         ))}
                     </div>
                     {guide === 'ChatGPT' && (
-                        <button type="button" disabled={full} onClick={openChatGpt} className="mt-4 rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400">Open ChatGPT</button>
+                        <button type="button" disabled={full} onClick={openChatGpt} className="mt-4 rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:bg-slate-200 disabled:text-slate-400">Open ChatGPT</button>
                     )}
                     {guide === 'Claude' && (
-                        <a href={claudeInstallUrl(data.url)} target="_blank" rel="noopener noreferrer" aria-disabled={full} className={`mt-4 inline-flex rounded-lg px-4 py-2 font-medium text-white ${full ? 'pointer-events-none bg-slate-200 text-slate-400' : 'bg-black hover:bg-slate-800'}`}>Add to Claude</a>
+                        <a href={claudeInstallUrl(data.url)} target="_blank" rel="noopener noreferrer" aria-disabled={full} className={`mt-4 inline-flex rounded-lg px-4 py-2 font-medium text-white ${full ? 'pointer-events-none bg-slate-200 text-slate-400' : 'bg-green-700 hover:bg-green-800'}`}>Add to Claude</a>
                     )}
                     {guide !== 'Other apps' && <p className="mt-3 text-xs text-slate-400">You only paste the address. Yetiwize handles the sign-in. There is no client secret, callback URL or redirect URL to copy.</p>}
                     {guide === 'ChatGPT' && <p className="mt-2 text-xs text-slate-400">Needs ChatGPT Business or Enterprise, on the web. A workspace admin may have to add it first.</p>}
                     <ol className="mt-3 list-decimal space-y-1 pl-5">{guides[guide].map((step) => <li key={step}>{step}</li>)}</ol>
-                    {guide === 'Other apps' && <button type="button" disabled={full} onClick={() => setOpen('new')} className="mt-4 rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400">Create access key</button>}
+                    {guide === 'Other apps' && <button type="button" disabled={full} onClick={() => setOpen('new')} className="mt-4 rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:bg-slate-200 disabled:text-slate-400">Create access key</button>}
                     {full && <p className="mt-3 text-amber-600">{connected.length} of {data.connections} AI apps are connected. Disconnect one to connect another.</p>}
                     {created && (
                         <div className="mt-4 rounded-lg border border-green-200 bg-green-50/50 p-4">
@@ -140,7 +140,7 @@ export default function StoreAi() {
                 </div>
             )}
 
-            <div className="rounded-xl border border-slate-100 p-5">
+            <div className="rounded-xl bg-white border border-slate-100 p-5">
                 <h2 className="text-base font-medium text-slate-800">Connected apps</h2>
                 {!connected.length && <p className="mt-3">Nothing is connected yet.</p>}
                 {connected.map((connection) => (

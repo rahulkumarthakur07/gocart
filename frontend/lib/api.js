@@ -21,7 +21,7 @@ export function onChange(listener) {
     return () => listeners.delete(listener)
 }
 // These change nothing that a page has loaded.
-const QUIET = /^\/api\/(cart|visits|share-links|uploads)\b/
+const QUIET = /^\/api\/(cart|checkout|visits|share-links|uploads)\b/
 
 export async function api(path, { method = 'GET', body, token } = {}) {
     const authToken = token ?? (typeof window !== 'undefined' ? localStorage.getItem('gocart_token') : null)

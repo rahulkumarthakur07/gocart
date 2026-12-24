@@ -1,0 +1,690 @@
+/* Drop.jsx */
+
+@layer components {
+    .shop.t-drop {
+        --bg: #fff;
+        --ink: #101114;
+        --accent: #1b2bff;
+        --btn: #101114;
+        --on-btn: #fff;
+        --card: #f1f1f3;
+        --line: #10111420;
+        --warn: #c4231a;
+        --star: #101114;
+        --display: Geologica, system-ui, sans-serif;
+        --dw: 800;
+        --ls: -.035em;
+        --text: Geologica, system-ui, sans-serif;
+        --r: 12px;
+        --rb: 8px;
+        --rs: 8px;
+        --deal: #101114;
+        --on-deal: #fff;
+        font-weight: 350;
+    }
+
+    .shop.t-drop .offer .btn {
+        background: #1b2bff;
+    }
+
+    .shop.t-drop h3 {
+        font-weight: 600;
+        letter-spacing: -.01em;
+        font-size: 17px;
+    }
+
+    .shop.t-drop .logo {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        font-weight: 800;
+        font-size: 20px;
+    }
+
+    .shop.t-drop .logo i {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #101114;
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-style: normal;
+    }
+
+    .shop.t-drop .dr-top .r1 {
+        display: grid;
+        grid-template-columns: auto minmax(0, 460px) 1fr;
+        gap: 10px 32px;
+        align-items: center;
+        padding: 14px 0 8px;
+    }
+
+    .shop.t-drop .dr-top .r1 > div {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .shop.t-drop .dr-top .r1 > div > a:not(.btn) {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        position: relative;
+    }
+
+    .shop.t-drop .dr-top .r1 > div > a:not(.btn) b {
+        position: absolute;
+        right: 0;
+        top: 0;
+        background: var(--accent);
+        color: #fff;
+        font-size: 13px;
+        line-height: 19px;
+        min-width: 19px;
+        text-align: center;
+        border-radius: 10px;
+    }
+
+    .shop.t-drop .dr-top b:empty {
+        display: none;
+    }
+
+    .shop.t-drop .dr-top .btn {
+        margin-left: 10px;
+    }
+
+    .shop.t-drop .dr-top .search input {
+        background: var(--card);
+        border-color: #0000;
+    }
+
+    .shop.t-drop .r2 nav {
+        display: flex;
+        gap: 30px;
+    }
+
+    .shop.t-drop .r2 a {
+        padding: 9px 0 13px;
+        font-weight: 500;
+    }
+
+    .shop.t-drop .r2 [aria-current] {
+        box-shadow: inset 0 -3px 0 var(--accent);
+    }
+
+    .shop.t-drop .dr-hero {
+        position: relative;
+        height: clamp(480px, 43vw, 640px);
+        background: #24252b;
+        color: #fff;
+        overflow: hidden;
+    }
+
+    .shop.t-drop .dr-hero img {
+        position: absolute;
+        inset: 0;
+        object-position: 100% 40%;
+    }
+
+    .shop.t-drop .dr-hero .wrap {
+        position: relative;
+        height: 100%;
+        display: grid;
+        align-content: center;
+        justify-items: start;
+        gap: 18px;
+    }
+
+    .shop.t-drop .dr-hero h1 {
+        font-size: clamp(38px, 5vw, 70px);
+        max-width: 8.500em;
+        line-height: 1;
+    }
+
+    .shop.t-drop .dr-hero p {
+        font-size: 18px;
+        max-width: 34ch;
+    }
+
+    .shop.t-drop .dr-hero .tag {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        background: #ffffff24;
+        border-radius: 20px;
+        padding: 6px 14px;
+        font-size: 15px;
+        --star: #fff;
+    }
+
+    .shop.t-drop .dr-hero .wrap > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .shop.t-drop .blue {
+        background: #1b2bff;
+        color: #fff;
+    }
+
+    .shop.t-drop .lite {
+        background: #fff;
+        color: #101114;
+    }
+
+    .shop.t-drop .facts {
+        background: var(--card);
+        padding: 24px 0;
+    }
+
+    .shop.t-drop .card {
+        display: grid;
+        gap: 7px;
+        align-content: start;
+    }
+
+    .shop.t-drop .view {
+        position: relative;
+        background: var(--card);
+        border-radius: 12px;
+        margin-bottom: 5px;
+    }
+
+    .shop.t-drop .view a {
+        display: block;
+        height: clamp(190px, 22vw, 290px);
+        padding: 28px;
+    }
+
+    .shop.t-drop .view img {
+        width: 100%;
+        height: 100%;
+        transition: transform .3s;
+    }
+
+    .shop.t-drop .view:hover img {
+        transform: scale(1.06);
+    }
+
+    .shop.t-drop .view .badge {
+        position: absolute;
+        right: 12px;
+        top: 18px;
+    }
+
+    .shop.t-drop .line1 {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 2px 10px;
+    }
+
+    .shop.t-drop .look {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+    }
+
+    .shop.t-drop .look a {
+        position: relative;
+        height: clamp(320px, 38vw, 500px);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .shop.t-drop .look img {
+        transition: transform .4s;
+    }
+
+    .shop.t-drop .look a:hover img {
+        transform: scale(1.04);
+    }
+
+    .shop.t-drop .look span {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        background: #fff;
+        border-radius: 8px;
+        padding: 12px 16px;
+        display: flex;
+        justify-content: space-between;
+        font-weight: 500;
+    }
+
+    .shop.t-drop .dr-foot {
+        background: #101114;
+        color: #fff;
+        padding: 56px 0;
+    }
+
+    .shop.t-drop .dr-foot .logo i {
+        background: #fff;
+        color: #101114;
+    }
+
+    .shop.t-drop .dr-foot .wrap {
+        display: grid;
+        grid-template-columns: 1.100fr 1fr 1.200fr;
+        gap: 32px 56px;
+    }
+
+    .shop.t-drop .dr-foot p {
+        margin-top: 12px;
+    }
+
+    .shop.t-drop .dr-foot input {
+        color: #111;
+        border: 0;
+    }
+
+    .shop.t-drop .dr-foot .btn {
+        background: #1b2bff;
+    }
+
+    @media (max-width: 900px) {
+        .shop.t-drop .dr-foot .wrap {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 700px) {
+        .shop.t-drop .dr-top .r1 {
+            grid-template-columns: 1fr auto;
+        }
+
+        .shop.t-drop .dr-top .search {
+            grid-column: 1/-1;
+            order: 3;
+        }
+
+        .shop.t-drop .r2 nav {
+            justify-content: space-between;
+            gap: 0;
+        }
+
+        .shop.t-drop .dr-hero {
+            height: 700px;
+        }
+
+        .shop.t-drop .dr-hero img {
+            top: auto;
+            bottom: 0;
+            height: 60%;
+            object-position: 50% 100%;
+            mask: linear-gradient(#0000, #000 22%);
+        }
+
+        .shop.t-drop .dr-hero .wrap {
+            align-content: start;
+            padding-top: 32px;
+            z-index: 2;
+            gap: 14px;
+        }
+
+        .shop.t-drop .look {
+            grid-template-columns: 1fr;
+        }
+
+        .shop.t-drop .look a {
+            height: 340px;
+        }
+
+        .shop.t-drop .view a {
+            height: 170px;
+            padding: 44px 16px 16px;
+        }
+
+        .shop.t-drop .card .btn {
+            padding-inline: 8px;
+        }
+    }
+
+    .shop.t-drop .dr-top .btn {
+        white-space: nowrap;
+    }
+
+    @media (max-width: 900px) and (min-width: 701px) {
+        .shop.t-drop .dr-top .r1 {
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            gap: 10px 18px;
+        }
+    }
+
+    .shop.t-drop .logo i {
+        flex: none;
+    }
+
+    .shop.t-drop {
+        --on-accent: #fff;
+        --foot: #101114;
+        --on-foot: #fff;
+    }
+
+    .shop.t-drop .logo > :is(span, h1) {
+        font-weight: 800;
+        font-size: 20px;
+    }
+
+    .shop.t-drop .logo img {
+        border-radius: 50%;
+    }
+
+    .shop.t-drop .dr-top .user {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+    }
+
+    .shop.t-drop .dr-top .number {
+        background: var(--accent);
+        color: var(--on-accent);
+    }
+
+    .shop.t-drop .dr-top .r1 > * {
+        min-width: 0;
+    }
+
+    .shop.t-drop .dr-hero em {
+        color: #9aa4ff;
+    }
+
+    .shop.t-drop .dr-hero .scene {
+        position: absolute;
+        inset: 0;
+    }
+
+    .shop.t-drop .dr-hero:not(.plain) .scene::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, #101114d9 18%, #10111400 66%);
+    }
+
+    .shop.t-drop .dr-hero .fills {
+        position: static;
+        object-position: 70% 40%;
+    }
+
+    .shop.t-drop .dr-hero.plain .scene {
+        left: auto;
+        width: 50%;
+        background: radial-gradient(75% 75% at 50% 45%, #fff, #d5d8e2);
+        clip-path: polygon(16% 0, 100% 0, 100% 100%, 0 100%);
+    }
+
+    .shop.t-drop .dr-hero .stands {
+        position: static;
+        padding: 7% 10% 7% 18%;
+    }
+
+    .shop.t-drop .dr-hero h1 {
+        overflow-wrap: anywhere;
+    }
+
+    .shop.t-drop .dr-hero.plain .wrap > * {
+        max-width: min(46%, 34ch);
+    }
+
+    .shop.t-drop .dr-hero.plain h1 {
+        max-width: min(46%, 8.5em);
+    }
+
+    .shop.t-drop .dr-hero.plain .wrap > div {
+        max-width: 46%;
+    }
+
+    .shop.t-drop .btn.blue {
+        background: var(--accent);
+        color: var(--on-accent);
+    }
+
+    .shop.t-drop .btn.lite {
+        background: #fff;
+        color: #101114;
+    }
+
+    .shop.t-drop .btn.lite:hover {
+        background: #dfe1ea;
+        filter: none;
+    }
+
+    .shop.t-drop .shelf {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+        gap: 12px;
+    }
+
+    .shop.t-drop .shelf a {
+        position: relative;
+        display: flex;
+        height: 128px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #1b1c21;
+        color: #fff;
+    }
+
+    .shop.t-drop .shelf b {
+        flex: 1;
+        align-self: end;
+        padding: 14px 10px 14px 16px;
+        font-weight: 600;
+        font-size: 17px;
+        line-height: 1.2;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .shop.t-drop .shelf i {
+        order: 2;
+        width: 46%;
+        flex: none;
+        background: #e6e8ee;
+        clip-path: polygon(18% 0, 100% 0, 100% 100%, 0 100%);
+        overflow: hidden;
+    }
+
+    .shop.t-drop .shelf img {
+        transition: transform .3s;
+    }
+
+    .shop.t-drop .shelf .stands {
+        padding: 10px 10px 10px 22px;
+    }
+
+    .shop.t-drop .shelf a:hover img {
+        transform: scale(1.08);
+    }
+
+    .shop.t-drop .looks {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+    }
+
+    .shop.t-drop .looks[data-count='2'] {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .shop.t-drop .looks[data-count='1'] {
+        grid-template-columns: 1fr;
+    }
+
+    .shop.t-drop .looks a {
+        height: clamp(320px, 38vw, 500px);
+        border-radius: 12px;
+        background: #dfe3ec;
+    }
+
+    .shop.t-drop .looks a:nth-child(2) {
+        background: #f0dcc4;
+    }
+
+    .shop.t-drop .looks a:nth-child(3) {
+        background: #d7e3dc;
+    }
+
+    .shop.t-drop .looks img {
+        transition: transform .4s;
+    }
+
+    .shop.t-drop .looks a:hover img {
+        transform: scale(1.04);
+    }
+
+    .shop.t-drop .looks .stands {
+        padding: 9% 9% 84px;
+    }
+
+    .shop.t-drop .name-bar {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        background: #fff;
+        color: #101114;
+        font-weight: 500;
+    }
+
+    .shop.t-drop .card {
+        grid-template-rows: auto auto 1fr auto;
+    }
+
+    .shop.t-drop .line1 {
+        align-content: start;
+    }
+
+    .shop.t-drop .view .badge {
+        right: 12px;
+        left: auto;
+        top: 12px;
+    }
+
+    .shop.t-drop .platform {
+        border-top: 1px solid #ffffff26;
+    }
+
+    .shop.t-drop .dr-foot .btn {
+        background: var(--accent);
+        color: var(--on-accent);
+    }
+
+    .shop.t-drop .dr-foot .wrap > * {
+        min-width: 0;
+    }
+
+    .shop.t-drop .bars i b {
+        background: var(--accent);
+    }
+
+    .shop.t-drop .r2 a {
+        white-space: nowrap;
+    }
+
+    .shop.t-drop .facts :is(b) {
+        font-weight: 600;
+    }
+
+    @media (max-width: 700px) {
+        .shop.t-drop .looks, .shop.t-drop .looks[data-count='2'] {
+            grid-template-columns: 1fr;
+        }
+
+        .shop.t-drop .looks a {
+            height: 340px;
+        }
+
+        .shop.t-drop .dr-hero .scene {
+            top: auto;
+            height: 62%;
+        }
+
+        .shop.t-drop .dr-hero:not(.plain) .scene {
+            height: 100%;
+        }
+
+        .shop.t-drop .dr-hero:not(.plain) .scene::after {
+            background: linear-gradient(#101114e0 24%, #10111400 62%);
+        }
+
+        .shop.t-drop .dr-hero .fills {
+            height: 100%;
+            mask: none;
+        }
+
+        .shop.t-drop .dr-hero.plain .scene {
+            width: 100%;
+            height: 50%;
+            clip-path: polygon(0 12%, 100% 0, 100% 100%, 0 100%);
+        }
+
+        .shop.t-drop .dr-hero .stands {
+            height: 100%;
+            mask: none;
+            padding: 48px 24px 24px;
+        }
+
+        .shop.t-drop .dr-hero.plain .wrap > *, .shop.t-drop .dr-hero.plain h1, .shop.t-drop .dr-hero.plain .wrap > div {
+            max-width: 100%;
+        }
+
+        .shop.t-drop .shelf {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .shop.t-drop .shelf b {
+            font-size: 15px;
+        }
+    }
+
+    .shop.t-drop .shelf b {
+        padding-left: 14px;
+        font-size: 16px;
+    }
+
+    .shop.t-drop .shelf i {
+        width: 42%;
+    }
+
+    @media (max-width: 700px) {
+        .shop.t-drop .shelf i {
+            width: 38%;
+        }
+
+        .shop.t-drop .shelf b {
+            padding: 12px 2px 12px 12px;
+            font-size: 14px;
+        }
+
+        .shop.t-drop .shelf .stands {
+            padding: 6px 6px 6px 14px;
+        }
+
+        .shop.t-drop .shelf a {
+            height: 108px;
+        }
+    }
+
+    @media (max-width: 380px) {
+        .shop.t-drop .shelf b {
+            font-size: 13px;
+            letter-spacing: -.01em;
+        }
+
+        .shop.t-drop .shelf i {
+            width: 35%;
+        }
+    }
+}

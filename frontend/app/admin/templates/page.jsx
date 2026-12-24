@@ -6,7 +6,7 @@ import AdminTabs from "@/components/admin/AdminTabs"
 import IconButton from "@/components/dashboard/IconButton"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
-import TemplateThumb from "@/components/site/TemplateThumb"
+import TemplateThumb, { hasPicture } from "@/components/site/TemplateThumb"
 import { api } from "@/lib/api"
 import { useLoaded } from "@/lib/loaded"
 import { notify } from "@/lib/notify"
@@ -48,17 +48,18 @@ export default function AdminTemplates() {
                 filters={filters}
                 empty="No templates yet"
                 searchText={(template) => `${template.name} ${template.description}`}
-                action={<Link href="/admin/templates/new" className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Create template</Link>}
+                action={<Link href="/admin/templates/new" className="rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800">Create template</Link>}
                 renderRow={(template) => {
                     const plans = data.plans.filter((plan) => template.planIds.includes(plan.id))
                     return (
                         <tr key={template.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                             <td className="px-4 py-3">
-                                <div className="flex items-center gap-4">
-                                    <TemplateThumb template={template} page={template.draft} className="h-20 w-28 shrink-0" />
+                                <div className="flex gap-4 max-sm:flex-col sm:items-center">
+                                    <Link href={`/admin/templates/${template.id}`} aria-label={`Edit ${template.name}`} className="shrink-0"><TemplateThumb template={template} page={template.draft} className="w-24 transition hover:border-green-500 sm:w-44" /></Link>
                                     <div>
                                         <p className="font-medium text-slate-800">{template.name}</p>
                                         <p className="mt-0.5 max-w-xs text-xs text-slate-400">{template.description}</p>
+                                        {!hasPicture(template) && <p className="mt-1 text-xs text-amber-600">No preview image yet. This is a sketch of its sections.</p>}
                                     </div>
                                 </div>
                             </td>

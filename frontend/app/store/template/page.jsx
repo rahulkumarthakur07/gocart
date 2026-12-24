@@ -5,6 +5,7 @@ import { useNavigate } from "@/lib/navigation"
 import { EyeIcon, EyeOffIcon, LockIcon, Undo2Icon } from "lucide-react"
 import Loading from "@/components/Loading"
 import IconButton from "@/components/dashboard/IconButton"
+import PageAction from "@/components/dashboard/PageAction"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import NewTabButton from "@/components/site/NewTabButton"
@@ -26,7 +27,7 @@ const columns = [
     { label: 'Action' },
 ]
 const filters = [{ label: 'Date', date: (version) => version.createdAt }]
-const black = "rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800"
+const black = "rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800"
 const gray = "rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200"
 const warning = "rounded-lg bg-amber-50 px-3 py-2 text-amber-600"
 
@@ -96,31 +97,33 @@ export default function StoreTemplate() {
 
     return (
         <div className="flex flex-col gap-6 text-sm text-slate-500">
-            <div className="rounded-xl border border-slate-100 p-5">
+            <PageAction>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                    {draft && (
+                        <>
+                            <button type="button" onClick={() => setPreview({ title: `${draft.templateName} draft`, page: { ...mergePage(draft.page, draft.content), styles: draft.styles } })} className={gray}>Preview draft</button>
+                            <Link href="/store/template/edit" className={gray}>Edit</Link>
+                            <button type="button" disabled={!draft.changed || !draft.allowed} onClick={() => setPublishing(true)} className={`${black} disabled:bg-slate-100 disabled:text-slate-400`}>Publish</button>
+                            {live && <button type="button" onClick={unpublish} className={gray}>Unpublish</button>}
+                        </>
+                    )}
+                    {!draft && live && <button type="button" onClick={unpublish} className={gray}>Unpublish</button>}
+                </div>
+            </PageAction>
+            <div className="rounded-xl bg-white border border-slate-100 p-5">
                 <label className="block text-slate-800">Template name
                     <span className="mt-2 flex flex-wrap items-center gap-3">
                         <input value={name} onChange={(event) => setName(event.target.value)} onBlur={saveName} maxLength={40} className="w-full max-w-sm rounded border border-slate-200 p-2 px-4 outline-none" />
                         <button type="button" disabled={name.trim() === site.name} onClick={saveName} className={`${black} disabled:bg-slate-100 disabled:text-slate-400`}>Save name</button>
                     </span>
                 </label>
-                <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                        <h2 className="text-base font-medium text-slate-800">{live ? `Version ${live.number} is live, made with ${live.templateName}` : 'Your store shows the standard page'}</h2>
-                        <p className="mt-1">
-                            {!draft ? 'Choose a template below to make it your own.'
-                                : draft.changed ? `Your ${draft.templateName} draft has changes that are not published.` : 'Your draft is the same as the live page.'}
-                            {' '}<Link href={`/b/${store.slug}`} target="_blank" className="text-green-700 hover:underline">View store</Link>
-                        </p>
-                    </div>
-                    {draft && (
-                        <div className="flex flex-wrap gap-3">
-                            <button type="button" onClick={() => setPreview({ title: `${draft.templateName} draft`, page: { ...mergePage(draft.page, draft.content), styles: draft.styles } })} className={gray}>Preview draft</button>
-                            <Link href="/store/template/edit" className={gray}>Edit</Link>
-                            <button type="button" disabled={!draft.changed || !draft.allowed} onClick={() => setPublishing(true)} className={`${black} disabled:bg-slate-100 disabled:text-slate-400`}>Publish</button>
-                            {live && <button type="button" onClick={unpublish} className={gray}>Unpublish</button>}
-                        </div>
-                    )}
-                    {!draft && live && <button type="button" onClick={unpublish} className={gray}>Unpublish</button>}
+                <div className="mt-4">
+                    <h2 className="text-base font-medium text-slate-800">{live ? `Version ${live.number} is live, made with ${live.templateName}` : 'Your store shows the standard page'}</h2>
+                    <p className="mt-1">
+                        {!draft ? 'Choose a template below to make it your own.'
+                            : draft.changed ? `Your ${draft.templateName} draft has changes that are not published.` : 'Your draft is the same as the live page.'}
+                        {' '}<Link href={`/b/${store.slug}`} target="_blank" className="text-green-700 hover:underline">View store</Link>
+                    </p>
                 </div>
                 <div className="mt-4 space-y-2 empty:hidden">
                     {control.suspended && <p className={warning}>An admin has taken your store page down{control.reason ? `: ${control.reason}` : ''}. Shoppers see the standard page.</p>}
@@ -147,8 +150,8 @@ export default function StoreTemplate() {
 
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {templates.map((template) => (
-                    <div key={template.id} className={`flex flex-col rounded-xl border p-5 ${template.selected ? 'border-green-600' : 'border-slate-100'}`}>
-                        <TemplateThumb template={template} page={template.page} className={`h-44 ${template.allowed ? '' : 'opacity-60'}`} />
+                    <div key={template.id} className={`flex flex-col rounded-xl bg-white border p-5 ${template.selected ? 'border-green-600' : 'border-slate-100'}`}>
+                        <TemplateThumb template={template} page={template.page} className={`w-full ${template.allowed ? '' : 'opacity-60'}`} />
                         <div className="mt-4 flex items-center justify-between gap-3">
                             <h3 className="text-base font-medium text-slate-800">{template.name}</h3>
                             {template.selected && <StatusPill value="Selected" tone="active" />}

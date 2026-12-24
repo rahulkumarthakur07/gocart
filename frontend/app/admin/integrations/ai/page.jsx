@@ -38,7 +38,7 @@ export default function AdminAi() {
     return (
         <div className="text-sm text-slate-500">
             <AdminTabs group="Integrations" />
-            <div className="mb-6 rounded-xl border border-slate-100 p-5">
+            <div className="mb-6 rounded-xl bg-white border border-slate-100 p-5">
                 <div className="flex items-center gap-3 text-slate-800">
                     <Toggle checked={data.enabled} onChange={(e) => setEnabled(e.target.checked)} label="AI connections" />
                     <p className="font-medium">AI connections for all stores</p>

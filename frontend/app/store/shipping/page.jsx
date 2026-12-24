@@ -3,7 +3,7 @@ import { useState } from "react"
 import { CheckIcon, PackageIcon, TruckIcon } from "lucide-react"
 import Loading from "@/components/Loading"
 import ShipmentDrawer from "@/components/store/ShipmentDrawer"
-import IconButton from "@/components/dashboard/IconButton"
+import Pills from "@/components/dashboard/Pills"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import { api } from "@/lib/api"
@@ -63,23 +63,19 @@ export default function StoreShipping() {
 
     return (
         <>
-            <div className="mb-4 flex flex-wrap gap-2">
-                {tabs.map((item) => (
-                    <button
-                        key={item.name}
-                        onClick={() => choose({ status: String(item.statuses) })}
-                        aria-pressed={item === tab}
-                        className={`rounded-lg px-3 py-2 text-sm transition ${item === tab ? 'bg-green-50 font-medium text-green-700' : 'text-slate-600 hover:bg-slate-50'}`}
-                    >
-                        {item.name} ({inTab(item)})
-                    </button>
-                ))}
-            </div>
             <TableCard
                 list={list}
                 noun="orders"
                 columns={seesTotals ? columns : columns.filter((column) => column.label !== 'Total')}
                 filters={[dateFilter]}
+                lead={(
+                    <Pills
+                        label="Orders"
+                        value={String(tab.statuses)}
+                        onChange={(status) => choose({ status })}
+                        options={tabs.map((item) => ({ label: item.name, value: String(item.statuses), count: inTab(item) }))}
+                    />
+                )}
                 empty={tab.empty}
                 renderRow={(order) => {
                     const { address } = order
@@ -97,7 +93,11 @@ export default function StoreShipping() {
                             {seesTotals && <td className="hidden px-4 py-3 font-medium text-slate-800 sm:table-cell">{formatMoney(order.total, order.currency)}</td>}
                             <td className="hidden whitespace-nowrap px-4 py-3 lg:table-cell">{new Date(order.createdAt).toLocaleDateString()}</td>
                             <td className="px-4 py-3"><StatusPill value={order.status} /></td>
-                            <td className="px-4 py-3">{step && <IconButton icon={step.icon} label={step.label} disabled={saving === order.id} onClick={() => step.status === 'SHIPPED' ? setOpen(order) : moveOrder(order)} />}</td>
+                            <td className="px-4 py-3">{step && (
+                                <button type="button" disabled={saving === order.id} onClick={(e) => { e.stopPropagation(); if (step.status === 'SHIPPED') setOpen(order); else moveOrder(order) }} className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-green-600 hover:text-green-800 disabled:opacity-50">
+                                    <step.icon size={14} /> {step.label}
+                                </button>
+                            )}</td>
                         </tr>
                     )
                 }}

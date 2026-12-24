@@ -2,13 +2,13 @@
 import { useEffect, useRef, useState } from "react"
 import { ChevronDownIcon } from "lucide-react"
 import { formatDays, presets, rangeProblem } from "@/lib/range"
+import { pillLook } from "./Pills"
 
-const chip = "rounded-lg px-3 py-2 text-sm transition"
 const field = "w-full min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-slate-700 outline-none focus:border-green-400"
 
 // Presets, and custom dates in a menu. range and onChange come from useRange; `period` is the
 // answer of the API, with the days that were counted.
-const RangePicker = ({ range, onChange, period, options = presets }) => {
+const RangePicker = ({ range, onChange, period, options = presets, compact }) => {
     const [open, setOpen] = useState(false)
     const [dates, setDates] = useState({ from: '', to: '' })
     const [problem, setProblem] = useState(null)
@@ -47,16 +47,42 @@ const RangePicker = ({ range, onChange, period, options = presets }) => {
         onChange(dates)
     }
 
-    const look = (active) => `${chip} ${active ? 'bg-green-50 font-medium text-green-700' : 'text-slate-600 hover:bg-slate-50'}`
+    if (compact) {
+        const chosen = range.from ? 'custom' : range.range
+        return (
+            <div className="relative flex flex-wrap items-center gap-2 text-sm text-slate-500">
+                <label className="sr-only" htmlFor="range-pick">Dates</label>
+                <select
+                    id="range-pick"
+                    aria-label="Dates"
+                    value={chosen || ''}
+                    onChange={(e) => e.target.value === 'custom' ? toggle() : onChange({ range: e.target.value })}
+                    className="h-[42px] rounded-[10px] border border-slate-200 bg-white px-3 text-slate-800 outline-none"
+                >
+                    {Object.entries(options).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                    <option value="custom">Custom dates</option>
+                </select>
+                {(open || range.from) && (
+                    <form onSubmit={onSubmit} noValidate role="dialog" aria-label="Custom dates" className="flex flex-wrap items-center gap-2">
+                        {[['from', 'From'], ['to', 'To']].map(([name, label]) => (
+                            <input key={name} type="date" aria-label={label} max={today} value={dates[name] || range[name] || ''} onChange={(e) => setDates({ ...dates, [name]: e.target.value })} className="h-[42px] w-[150px] rounded-[10px] border border-slate-200 bg-white px-3 text-slate-800 outline-none" />
+                        ))}
+                        <button className="h-9 rounded-[10px] bg-green-700 px-3 text-sm font-medium text-white hover:bg-green-800">Apply</button>
+                        {problem && <p role="alert" className="w-full text-xs text-red-500">{problem}</p>}
+                    </form>
+                )}
+            </div>
+        )
+    }
 
     return (
         <div className="relative flex flex-wrap items-center gap-1 text-sm text-slate-500 sm:gap-2">
             {Object.entries(options).map(([id, label]) => (
-                <button key={id} type="button" onClick={() => onChange({ range: id })} aria-pressed={range.range === id} className={look(range.range === id)}>{label}</button>
+                <button key={id} type="button" onClick={() => onChange({ range: id })} aria-pressed={range.range === id} className={pillLook(range.range === id)}>{label}</button>
             ))}
             {/* On a phone the menu is as wide as the page, so it hangs from the row instead. */}
             <div ref={menu} className="sm:relative">
-                <button type="button" onClick={toggle} aria-pressed={Boolean(range.from)} aria-haspopup="dialog" aria-expanded={open} className={`${look(range.from)} inline-flex items-center gap-1 ${open && !range.from ? 'bg-slate-50' : ''}`}>
+                <button type="button" onClick={toggle} aria-pressed={Boolean(range.from)} aria-haspopup="dialog" aria-expanded={open} className={`${pillLook(range.from)} ${open && !range.from ? 'bg-slate-100' : ''}`}>
                     Custom <ChevronDownIcon size={14} className={`transition ${open ? 'rotate-180' : ''}`} />
                 </button>
                 {open && (
@@ -70,7 +96,7 @@ const RangePicker = ({ range, onChange, period, options = presets }) => {
                             ))}
                         </div>
                         {problem && <p role="alert" className="mt-3 text-xs text-red-500">{problem}</p>}
-                        <button className="mt-4 w-full rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800">Apply</button>
+                        <button className="mt-4 w-full rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800">Apply</button>
                     </form>
                 )}
             </div>

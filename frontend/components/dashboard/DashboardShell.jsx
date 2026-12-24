@@ -1,39 +1,78 @@
 'use client'
 import { clearSession, getStoredUser } from "@/lib/auth-client"
-import { Bell, CircleHelp, CircleUser, LogOut, Menu, Plug, Search, X } from "lucide-react"
+import { CircleHelp, CircleUser, LogOut, Menu, PanelLeft, Plug, ScanBarcode, Search, X } from "lucide-react"
+import Image from "next/image"
 import Link from "@/components/Link"
+import mark from "@/assets/mark.png"
 import Avatar from "../Avatar"
 import ProfileMenu from "../ProfileMenu"
+import { ActionSlot } from "./PageAction"
+import QuickSearch from "./QuickSearch"
+import SectionTabs, { Count } from "./SectionTabs"
+import WaitingMenu from "./WaitingMenu"
 import { usePathname } from "next/navigation"
 import { useNavigate } from "@/lib/navigation"
-import { Fragment, useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useEffect, useState } from "react"
 
 // A link stays active on its own page and on pages that start with one of its `paths`.
 export const isActive = (link, pathname) => link.href === pathname || Boolean(link.paths?.some((path) => pathname.startsWith(path)))
 
-const DashboardShell = ({ badge, links, profile, children }) => {
+// Links with the same `section` share one item of the menu, which opens the first of them. The
+// others are tabs on those pages. A section with one link left, for staff, is just that link.
+const menuOf = (links) => {
+    const items = []
+    for (const link of links) {
+        const item = link.section && items.find(({ section }) => section === link.section)
+        if (item) item.links.push(link)
+        else items.push({ section: link.section, group: link.group, links: [link] })
+    }
+    return items.map(({ section, group, links: [first, ...others] }) => ({
+        name: others.length ? section : first.name,
+        href: first.href,
+        icon: others.length && first.sectionIcon || first.icon,
+        group,
+        links: [first, ...others],
+        count: [first, ...others].reduce((sum, { count }) => sum + (count || 0), 0),
+    }))
+}
+
+const todayTitle = () => new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
+
+// links: [{ name, href, icon, paths, section, sectionIcon, group, count, finds }]
+// waiting: what the bell shows, or nothing for no bell. posHref: the counter, for a store.
+const DashboardShell = ({ badge, links, profile, waiting, posHref, children }) => {
     const pathname = usePathname()
     const navigate = useNavigate()
-    const [query, setQuery] = useState('')
     const [searchOpen, setSearchOpen] = useState(false)
     const [mobileOpen, setMobileOpen] = useState(false)
     const [user, setUser] = useState(null)
-    const searchInput = useRef(null)
+    const [slot, setSlot] = useState(null)
+    const [mini, setMini] = useState(false)
+    const [dayTitle, setDayTitle] = useState('Home')
 
     useEffect(() => {
         setUser(getStoredUser())
+        setMini(localStorage.getItem('yetiwize-side') === 'mini')
+        setDayTitle(todayTitle())
     }, [])
 
     useEffect(() => {
-        if (searchOpen) searchInput.current?.focus()
-    }, [searchOpen])
+        if (!mobileOpen) return
+        const onKey = (event) => event.key === 'Escape' && setMobileOpen(false)
+        document.addEventListener('keydown', onKey)
+        return () => document.removeEventListener('keydown', onKey)
+    }, [mobileOpen])
 
-    const current = links.find((link) => isActive(link, pathname)) || links[0]
-    const filteredLinks = useMemo(() => {
-        const term = query.trim().toLowerCase()
-        if (!term) return links
-        return links.filter((link) => link.name.toLowerCase().includes(term))
-    }, [links, query])
+    const menu = menuOf(links)
+    const isOpen = (item) => item.links.some((link) => isActive(link, pathname))
+    const pos = pathname === '/store/pos'
+    const current = menu.find(isOpen) || (pos ? { name: 'POS', links: [] } : menu[0])
+    const quick = menu.slice(0, 4)
+    const title = pathname === '/store' ? dayTitle : current.name
+    // Home is a long summary. Its title and date range scroll away with the figures.
+    const home = pathname === '/store' || pathname === '/admin'
+    // Home keeps its title. The other menu screens start with their tabs, or with the page itself.
+    const hideTitle = !home
 
     const displayName = profile?.name || user?.name || 'Yetiwize'
     const displayEmail = profile?.email || user?.email || ''
@@ -44,143 +83,174 @@ const DashboardShell = ({ badge, links, profile, children }) => {
         navigate('/', { replace: true })
     }
 
-    const sidebar = (
-        <div className="flex h-full w-60 flex-col bg-[#F7F8FC]">
-            <div className="flex items-center gap-2 px-4 py-4">
-                <Link href="/" className="relative text-2xl font-semibold text-slate-700">
-                    <span className="text-green-600">yeti</span>wize<span className="text-green-600 text-3xl leading-0">.</span>
-                    <span className="absolute text-[10px] font-semibold -top-1 -right-7 px-2 py-0.5 rounded-full text-white bg-green-500">{badge}</span>
-                </Link>
-            </div>
+    const fold = () => {
+        const next = !mini
+        setMini(next)
+        localStorage.setItem('yetiwize-side', next ? 'mini' : 'full')
+    }
 
-            <nav className="mt-2 flex-1 space-y-1 overflow-y-auto [scrollbar-width:thin] px-3">
-                {filteredLinks.map((link, index) => {
-                    const active = isActive(link, pathname)
-                    const showGroup = Boolean(link.group) && link.group !== filteredLinks[index - 1]?.group
+    const logo = (compact) => compact ? (
+        <Link href="/" aria-label="Yetiwize home">
+            <Image src={mark} alt="" width={36} height={36} className="size-9 object-contain" />
+        </Link>
+    ) : (
+        <Link href="/" className="flex items-center gap-2" aria-label="Yetiwize home">
+            <Image src={mark} alt="" width={32} height={32} className="size-8 shrink-0 object-contain" />
+            <span className="relative text-[25px] font-semibold leading-none tracking-tight text-slate-800">
+                <span className="text-green-600">yeti</span>wize<span className="text-green-600">.</span>
+                <span className="absolute -right-3 -top-2 inline-flex h-4 min-w-7 items-center justify-center rounded-[9px] bg-[#01c65b] px-[7px] text-[10px] font-semibold leading-none text-white">{badge}</span>
+            </span>
+        </Link>
+    )
+
+    const sidebar = (compact) => (
+        <div className="flex h-full flex-col bg-white">
+            <div className={`flex shrink-0 items-center ${compact ? 'justify-center px-2 py-6' : 'px-[22px] pb-6 pt-6'}`}>{logo(compact)}</div>
+
+            <nav aria-label="Menu" className="flex-1 space-y-0.5 overflow-y-auto px-3 py-1">
+                {menu.map((item, index) => {
+                    const active = isOpen(item)
+                    const showGroup = Boolean(item.group) && item.group !== menu[index - 1]?.group
                     return (
-                        <Fragment key={link.href}>
-                            {showGroup && <p className="px-3 pb-1 pt-3 text-xs text-slate-400">{link.group}</p>}
+                        <Fragment key={item.href}>
+                            {showGroup && <hr className={`my-3 border-slate-200 ${compact ? 'mx-1.5' : 'mx-3'}`} />}
                             <Link
-                                href={link.href}
+                                href={item.href}
                                 onClick={() => setMobileOpen(false)}
-                                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${active ? 'bg-green-600 text-white' : 'text-slate-600 hover:bg-white'}`}
+                                aria-current={active ? 'page' : undefined}
+                                title={compact ? item.name : undefined}
+                                className={`relative flex min-h-[42px] items-center gap-3 rounded-[10px] px-3 text-[15px] transition ${compact ? 'justify-center px-0' : ''} ${active ? 'bg-green-50 font-medium text-green-800' : 'text-slate-800 hover:bg-slate-50'}`}
                             >
-                                <link.icon size={18} className={active ? 'text-white' : 'text-green-600'} />
-                                {link.name}
+                                <item.icon size={19} className={active ? 'text-green-700' : 'text-slate-500'} />
+                                {!compact && item.name}
+                                <Count value={item.count} className={compact ? 'absolute right-0 top-0.5' : 'ml-auto'} />
                             </Link>
                         </Fragment>
                     )
                 })}
             </nav>
 
-            <div className="mt-auto border-t border-slate-200/80 p-3">
-                <div className="flex items-center gap-3 rounded-lg px-2 py-2">
+            <div className={`mt-auto border-t border-slate-200 ${compact ? 'px-2 py-3' : 'px-3 py-3'}`}>
+                <div className={`flex items-center gap-2.5 ${compact ? 'justify-center' : 'px-1'}`}>
                     <Avatar src={displayImage} name={displayName} size={36} />
-                    <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-slate-800">{displayName}</p>
-                        <p className="truncate text-xs text-slate-400">{displayEmail}</p>
-                    </div>
+                    {!compact && (
+                        <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-slate-800">{displayName}</p>
+                            <p className="truncate text-xs text-slate-500">{displayEmail}</p>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
     )
 
     return (
-        <div className="min-h-screen bg-[#EEF0F6] p-2 sm:p-3">
-            <div className="flex min-h-[calc(100vh-1rem)] overflow-clip rounded-2xl bg-white shadow-sm sm:min-h-[calc(100vh-1.5rem)]">
-                {/* Stays in place while the page scrolls. A long menu scrolls by itself. */}
-                <aside className="hidden border-r border-slate-100 bg-[#F7F8FC] md:block">
-                    <div className="sticky top-3 h-[calc(100vh-1.5rem)]">{sidebar}</div>
-                </aside>
+        // The window stays put. The menu, the top bar and the page tabs stay on screen, and only
+        // the page content scrolls. A page with data-fills (the page editors) scrolls its own parts.
+        <div className="dash flex h-dvh min-h-0 overflow-hidden bg-slate-50">
+            {/* A long menu scrolls by itself. */}
+            <aside className={`hidden h-full shrink-0 border-r border-slate-200 md:block ${mini ? 'w-[68px]' : 'w-[232px]'}`}>{sidebar(mini)}</aside>
 
-                {mobileOpen && (
-                    <div className="fixed inset-0 z-40 md:hidden">
-                        <button className="absolute inset-0 bg-slate-900/20" onClick={() => setMobileOpen(false)} aria-label="Close menu" />
-                        <div className="relative z-10 h-full w-60 bg-[#F7F8FC] shadow-lg">
-                            <button className="absolute right-3 top-4 text-slate-500" onClick={() => setMobileOpen(false)} aria-label="Close menu">
+            {mobileOpen && (
+                <div className="fixed inset-0 z-40 md:hidden">
+                    <button className="absolute inset-0 bg-[rgb(6_20_12_/_0.45)]" onClick={() => setMobileOpen(false)} aria-label="Close menu" />
+                    <div className="absolute left-0 top-0 h-full w-[260px] shadow-lg">
+                        {sidebar(false)}
+                        <button className="absolute right-3 top-4 rounded-lg p-1.5 text-slate-500 hover:bg-slate-50" onClick={() => setMobileOpen(false)} aria-label="Close menu">
+                            <X size={18} />
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                <header className="z-30 flex h-16 shrink-0 items-center gap-2.5 bg-slate-50 px-4 md:px-7">
+                    <button type="button" onClick={fold} aria-label="Sidebar" aria-expanded={!mini} className="hidden size-10 place-items-center rounded-[10px] border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 md:grid">
+                        <PanelLeft size={18} />
+                    </button>
+                    {searchOpen ? (
+                        <>
+                            <QuickSearch links={links} autoFocus className="flex-1 md:hidden" onDone={() => setSearchOpen(false)} />
+                            <button type="button" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 md:hidden" onClick={() => setSearchOpen(false)} aria-label="Close search">
                                 <X size={18} />
                             </button>
-                            {sidebar}
-                        </div>
+                        </>
+                    ) : (
+                        <button type="button" className="grid size-10 place-items-center rounded-[10px] border border-slate-200 bg-white text-slate-500 md:hidden" onClick={() => setMobileOpen(true)} aria-label="Menu">
+                            <Menu size={18} />
+                        </button>
+                    )}
+                    <QuickSearch links={links} className="hidden w-full max-w-[420px] md:block" />
+                    <div className={`ml-auto flex items-center gap-1 sm:gap-2 ${searchOpen ? 'max-md:hidden' : ''}`}>
+                        <button type="button" className="grid size-10 place-items-center rounded-[10px] border border-slate-200 bg-white text-slate-500 md:hidden" onClick={() => setSearchOpen(true)} aria-label="Search">
+                            <Search size={18} />
+                        </button>
+                        {posHref && (
+                            <Link href={posHref} className="inline-flex h-[42px] shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50">
+                                <ScanBarcode size={16} /> <span className="max-sm:sr-only">POS</span>
+                            </Link>
+                        )}
+                        {waiting && <WaitingMenu items={waiting} />}
+                        <ProfileMenu
+                            src={displayImage}
+                            name={displayName}
+                            items={[
+                                { label: 'Profile', href: '/profile', icon: CircleUser },
+                                ...(!user?.staff || user?.store ? [{ label: 'Integrations', href: pathname.startsWith('/admin') ? '/admin/integrations' : '/store/integrations', icon: Plug }] : []),
+                                { label: 'Help', href: '/', icon: CircleHelp },
+                                { label: 'Logout', onClick: handleLogout, icon: LogOut, danger: true },
+                            ]}
+                        />
                     </div>
-                )}
+                </header>
 
-                <div className="flex min-w-0 flex-1 flex-col">
-                    <header className="border-b border-slate-100 px-3 py-4 sm:px-6">
-                        <div className="flex items-center gap-2 sm:gap-3">
-                            <div className={`flex min-w-0 items-center gap-2 sm:gap-3 ${searchOpen ? 'max-md:hidden' : ''}`}>
-                                <button className="rounded-lg p-2 text-slate-500 hover:bg-slate-50 md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
-                                    <Menu size={18} />
-                                </button>
-                                <h1 className="truncate text-lg font-semibold text-slate-800 sm:text-xl">{current?.name || 'Dashboard'}</h1>
+                <div className="flex min-h-0 flex-1 flex-col px-4 pt-1.5 sm:px-6 md:px-7">
+                    {!home && (hideTitle
+                        ? <h1 className="sr-only">{title}</h1>
+                        : (
+                            <div className="mb-4 flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-3">
+                                <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-slate-800">{title}</h1>
+                                <div ref={setSlot} className="empty:hidden" />
                             </div>
-                            <div className={`ml-auto flex min-w-0 items-center gap-1 sm:gap-2 ${searchOpen ? 'max-md:flex-1' : 'shrink-0'}`}>
-                                <label className="hidden w-full max-w-xs items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm text-slate-400 ring-1 ring-slate-200 md:flex">
-                                    <Search size={16} />
-                                    <input
-                                        value={query}
-                                        onChange={(e) => setQuery(e.target.value)}
-                                        placeholder="Search"
-                                        className="w-full bg-transparent text-slate-700 outline-none placeholder:text-slate-400"
-                                    />
-                                </label>
-                                {searchOpen ? (
-                                    <>
-                                        <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm text-slate-400 ring-1 ring-slate-200 md:hidden">
-                                            <Search size={16} className="shrink-0" />
-                                            <input
-                                                ref={searchInput}
-                                                value={query}
-                                                onChange={(e) => setQuery(e.target.value)}
-                                                placeholder="Search"
-                                                className="w-full bg-transparent text-slate-700 outline-none placeholder:text-slate-400"
-                                            />
-                                        </label>
-                                        <button type="button" className="rounded-lg p-2 text-slate-500 hover:bg-slate-50 md:hidden" onClick={() => setSearchOpen(false)} aria-label="Close search">
-                                            <X size={18} />
-                                        </button>
-                                    </>
-                                ) : (
-                                    <button type="button" className="rounded-lg p-2 text-slate-500 hover:bg-slate-50 md:hidden" onClick={() => setSearchOpen(true)} aria-label="Search">
-                                        <Search size={18} />
-                                    </button>
-                                )}
-                                <button className="hidden rounded-full p-2 text-slate-400 hover:bg-slate-50 sm:inline-flex" aria-label="Notifications">
-                                    <Bell size={18} />
-                                </button>
-                                <ProfileMenu
-                                    src={displayImage}
-                                    name={displayName}
-                                    items={[
-                                        { label: 'Profile', href: '/profile', icon: CircleUser },
-                                        ...(!user?.staff || user?.store ? [{ label: 'Integrations', href: pathname.startsWith('/admin') ? '/admin/integrations' : '/store/integrations', icon: Plug }] : []),
-                                        { label: 'Help', href: '/', icon: CircleHelp },
-                                        { label: 'Logout', onClick: handleLogout, icon: LogOut, danger: true },
-                                    ]}
-                                />
+                        ))}
+                    {!home && current.links.length > 1 && (hideTitle
+                        ? (
+                            <div className="mb-4 flex shrink-0 flex-wrap items-end justify-between gap-3">
+                                <SectionTabs label={current.name} tabs={current.links} isActive={(tab) => isActive(tab, pathname)} className="min-w-0 flex-1" />
+                                <div ref={setSlot} className="flex shrink-0 justify-end pb-2 empty:hidden" />
                             </div>
-                        </div>
-                        {searchOpen && query.trim() && (
-                            <div className="mt-2 ml-auto w-full max-w-xs overflow-hidden rounded-lg ring-1 ring-slate-200 md:hidden">
-                                {filteredLinks.length ? filteredLinks.map((link) => (
-                                    <Link
-                                        key={link.href}
-                                        href={link.href}
-                                        onClick={() => { setQuery(''); setSearchOpen(false) }}
-                                        className="flex items-center gap-3 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"
-                                    >
-                                        <link.icon size={18} className="text-green-600" />
-                                        {link.name}
-                                    </Link>
-                                )) : <p className="px-3 py-2 text-sm text-slate-400">No matching menus</p>}
+                        )
+                        : <SectionTabs label={current.name} tabs={current.links} isActive={(tab) => isActive(tab, pathname)} className="mb-4 shrink-0" />)}
+                    {!home && hideTitle && current.links.length < 2 && <div ref={setSlot} className="mb-3 flex shrink-0 justify-end empty:hidden" />}
+                    <main className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pb-24 md:pb-6 has-[[data-fill]]:overflow-hidden lg:has-[[data-fills]]:overflow-hidden lg:has-[[data-fills]]:pb-0">
+                        {home && (
+                            <div className="mb-4 flex min-h-11 flex-wrap items-center justify-between gap-3">
+                                <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-slate-800">{title}</h1>
+                                <div ref={setSlot} className="empty:hidden" />
                             </div>
                         )}
-                    </header>
-                    <main className="flex-1 overflow-auto px-4 py-5 sm:px-6">
-                        {children}
+                        <ActionSlot value={slot}>{children}</ActionSlot>
                     </main>
                 </div>
             </div>
+
+            <nav aria-label="Main pages" className="fixed inset-x-0 bottom-0 z-30 grid grid-flow-col auto-cols-fr border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] text-[13px] md:hidden">
+                {quick.map((item) => {
+                    const active = item === current
+                    return (
+                        <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined} className={`flex flex-col items-center gap-0.5 py-2 ${active ? 'font-medium text-green-700' : 'text-slate-500'}`}>
+                            <span className="relative">
+                                <item.icon size={20} />
+                                <Count value={item.count} className="absolute -right-4 -top-1.5 scale-90" />
+                            </span>
+                            {item.name}
+                        </Link>
+                    )
+                })}
+                <button type="button" data-tour="menu" onClick={() => setMobileOpen(true)} aria-haspopup="menu" className={`flex flex-col items-center gap-0.5 py-2 ${quick.includes(current) ? 'text-slate-500' : 'font-medium text-green-700'}`}>
+                    <Menu size={20} /> More
+                </button>
+            </nav>
         </div>
     )
 }

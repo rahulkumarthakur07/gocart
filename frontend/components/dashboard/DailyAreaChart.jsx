@@ -3,7 +3,7 @@ import { useId } from 'react'
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 
 const GREEN = '#00A63E'
-const tick = { fill: '#64748B', fontSize: 12 }
+const tick = { fill: '#56655d', fontSize: 12 }
 
 // The days are UTC, as the API counts them.
 const dayName = (options) => {
@@ -29,14 +29,14 @@ const DayTooltip = ({ active, payload, label, dataKey, format }) => {
 
 // One number per day. data: [{ date, [dataKey] }]. format is for amounts of money. `empty` is
 // shown instead of a flat line when every day is 0. A single day is no line, only its number.
-export default function DailyAreaChart({ title, data, dataKey, format, empty }) {
+export default function DailyAreaChart({ title, data, dataKey, format, empty, height = 320 }) {
     const fill = useId()
     // A dot per day while they are few enough to tell apart.
     const dot = data.length <= 14 && { r: 4, fill: GREEN, fillOpacity: 1, stroke: '#fff', strokeWidth: 2 }
 
     return (
-        <div className="flex h-[320px] w-full flex-col">
-            <h3 className="mb-4 text-sm font-medium text-slate-800">{title}</h3>
+        <div className="flex w-full flex-col" style={{ height }}>
+            {title && <h3 className="mb-4 text-sm font-medium text-slate-800">{title}</h3>}
             {empty && data.every((row) => !row[dataKey]) ? (
                 <p className="flex flex-1 items-center justify-center text-sm text-slate-400">{empty}</p>
             ) : data.length === 1 ? (
@@ -54,10 +54,10 @@ export default function DailyAreaChart({ title, data, dataKey, format, empty }) 
                                     <stop offset="100%" stopColor={GREEN} stopOpacity={0.02} />
                                 </linearGradient>
                             </defs>
-                            <CartesianGrid vertical={false} stroke="#F1F5F9" />
+                            <CartesianGrid vertical={false} stroke="#e6ebe8" />
                             <XAxis dataKey="date" tick={tick} tickFormatter={shortDay} tickLine={false} axisLine={false} tickMargin={10} minTickGap={32} padding={{ left: 24, right: 24 }} />
                             <YAxis allowDecimals={false} tick={tick} tickFormatter={format || ((value) => value.toLocaleString())} tickLine={false} axisLine={false} width="auto" />
-                            <Tooltip content={<DayTooltip dataKey={dataKey} format={format} />} cursor={{ stroke: '#CBD5E1' }} />
+                            <Tooltip content={<DayTooltip dataKey={dataKey} format={format} />} cursor={{ stroke: '#b9c4be' }} />
                             <Area type="monotone" dataKey={dataKey} stroke={GREEN} strokeWidth={2} strokeLinecap="round" fill={`url(#${fill})`} fillOpacity={1} dot={dot} activeDot={{ r: 5, fill: GREEN, stroke: '#fff', strokeWidth: 2 }} />
                         </AreaChart>
                     </ResponsiveContainer>

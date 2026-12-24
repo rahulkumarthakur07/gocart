@@ -24,7 +24,7 @@ const SubscribersCard = ({ path = '/api/vendor/site/subscribers', place = 'on yo
     }
 
     return (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-100 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-white border border-slate-100 p-5">
             <div>
                 <h2 className="text-base font-medium text-slate-800">Newsletter</h2>
                 <p className="mt-1">{people.length} {people.length === 1 ? 'person' : 'people'} signed up {place}. The latest is {people[0].email}.</p>

@@ -92,7 +92,7 @@ export default function AdminSmtpPage() {
         <>
         <AdminTabs group="Settings" />
         <div className="grid gap-6 text-slate-500 xl:grid-cols-2">
-            <form onSubmit={(e) => toast.promise(saveSettings(e), { loading: 'Saving SMTP...' })} className="rounded-xl border border-slate-100 p-5 text-sm">
+            <form onSubmit={(e) => toast.promise(saveSettings(e), { loading: 'Saving SMTP...' })} className="rounded-xl bg-white border border-slate-100 p-5 text-sm">
                 <h2 className="text-base font-medium text-slate-800">Email SMTP</h2>
                 <p className="mt-2">Save the mail server used to send OTP and account emails.</p>
 
@@ -144,16 +144,16 @@ export default function AdminSmtpPage() {
                     <input name="fromName" value={form.fromName} onChange={onChange} type="text" placeholder="Yetiwize" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400" />
                 </label>
 
-                <button className="mt-6 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Save SMTP</button>
+                <button className="mt-6 rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800">Save SMTP</button>
             </form>
 
-            <div className="rounded-xl border border-slate-100 p-5 text-sm">
+            <div className="rounded-xl bg-white border border-slate-100 p-5 text-sm">
                 <h2 className="text-base font-medium text-slate-800">Send Test Email</h2>
                 <label className="flex flex-col gap-2 mt-5">
                     <span>Recipient<Required /></span>
                     <input aria-required={true} value={testTo} onChange={(e) => setTestTo(e.target.value)} type="email" placeholder="Enter your email" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400" />
                 </label>
-                <button type="button" onClick={() => toast.promise(sendTest(), { loading: 'Sending test email...' })} className="mt-4 rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-900">
+                <button type="button" onClick={() => toast.promise(sendTest(), { loading: 'Sending test email...' })} className="mt-4 rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800">
                     Send test
                 </button>
             </div>

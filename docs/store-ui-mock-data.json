@@ -1,0 +1,3915 @@
+{
+  "GET /api/stores/:slug": {
+    "status": 200,
+    "response": {
+      "id": "store_yetiwise",
+      "name": "Yetiwise",
+      "username": "yetiwise",
+      "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+      "address": "Lakeside Road, Pokhara 33700, Nepal",
+      "logo": "/uploads/demo/happyshop.webp",
+      "email": "hello@yetiwise.example",
+      "contact": "+977 9801112233",
+      "createdAt": "2026-12-24T14:55:05.912Z",
+      "deliveryFee": 5,
+      "freeDeliveryFrom": 100,
+      "returnDays": 7,
+      "currency": {
+        "code": "USD",
+        "symbol": "$",
+        "decimalPlaces": 2,
+        "locale": "en-US"
+      },
+      "slug": "yetiwise",
+      "location": {
+        "lat": 28.2096,
+        "lng": 83.9596
+      },
+      "site": null,
+      "chat": {
+        "whatsapp": {
+          "number": "+977 9801112233",
+          "message": "Hi Yetiwise, I have a question."
+        },
+        "tawk": null
+      },
+      "products": [
+        {
+          "id": "prod_notebook_set",
+          "name": "Notebook set",
+          "description": "Three ruled notebooks for work notes.",
+          "mrp": 18,
+          "price": 12,
+          "images": [
+            "/uploads/demo/product-5.webp"
+          ],
+          "category": "Books & Media",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.964Z",
+          "updatedAt": "2026-12-24T14:55:08.083Z",
+          "quantity": 93,
+          "sizes": [],
+          "details": {
+            "care": "Keep dry",
+            "brand": "Yetiwise",
+            "weight": "420 g",
+            "inTheBox": "Three notebooks",
+            "material": "Paper",
+            "dimensions": "21 x 14 x 2 cm"
+          },
+          "colors": [],
+          "variants": [],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_1",
+              "rating": 4,
+              "review": "Exactly as pictured. Happy with it.",
+              "createdAt": "2026-12-07T16:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Suman Adhikari",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 12,
+          "offer": null,
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          }
+        },
+        {
+          "id": "prod_travel_bottle",
+          "name": "Travel bottle",
+          "description": "Insulated bottle that keeps drinks cold.",
+          "mrp": 24,
+          "price": 16,
+          "images": [
+            "/uploads/demo/product-12.webp"
+          ],
+          "category": "Sports & Outdoors",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.962Z",
+          "updatedAt": "2026-12-24T14:55:06.760Z",
+          "quantity": 6,
+          "sizes": [],
+          "details": {
+            "care": "Hand wash",
+            "brand": "Yetiwise",
+            "weight": "310 g",
+            "inTheBox": "Bottle, lid",
+            "material": "Stainless steel",
+            "dimensions": "27 x 7 x 7 cm"
+          },
+          "colors": [],
+          "variants": [],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_2",
+              "rating": 5,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-11-21T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-22T13:00:00.000Z",
+              "user": {
+                "name": "Nisha Karki",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_3",
+              "rating": 3,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-11-09T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-10T13:00:00.000Z",
+              "user": {
+                "name": "Asha Rai",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_4",
+              "rating": 4,
+              "review": "Exactly as pictured. Happy with it.",
+              "createdAt": "2026-10-28T13:00:00.000Z",
+              "reply": "Thank you! Glad you like it.",
+              "repliedAt": "2026-10-29T13:00:00.000Z",
+              "user": {
+                "name": "Nisha Karki",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 16,
+          "offer": null,
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          }
+        },
+        {
+          "id": "prod_city_sneakers",
+          "name": "City sneakers",
+          "description": "Cushioned sneakers for daily wear.",
+          "mrp": 72,
+          "price": 54,
+          "images": [
+            "/uploads/demo/product-7.webp"
+          ],
+          "category": "Shoes",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.951Z",
+          "updatedAt": "2026-12-24T14:55:08.078Z",
+          "quantity": 92,
+          "sizes": [
+            "39",
+            "40",
+            "41",
+            "42",
+            "43"
+          ],
+          "details": {
+            "care": "Wipe with a damp cloth",
+            "brand": "Yetiwise",
+            "weight": "620 g",
+            "inTheBox": "Pair of sneakers",
+            "material": "Mesh and rubber",
+            "dimensions": "Standard fit"
+          },
+          "colors": [
+            {
+              "id": "color_city_sneakers_white",
+              "name": "White",
+              "hex": "#F8FAFC",
+              "images": [
+                "/uploads/demo/product-7.webp"
+              ]
+            },
+            {
+              "id": "color_city_sneakers_navy",
+              "name": "Navy",
+              "hex": "#1E3A8A",
+              "images": [
+                "/uploads/demo/product-11.webp"
+              ]
+            }
+          ],
+          "variants": [
+            {
+              "id": "var_city_sneakers_white_41",
+              "colorId": "color_city_sneakers_white",
+              "size": "41",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_white_43",
+              "colorId": "color_city_sneakers_white",
+              "size": "43",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_navy_40",
+              "colorId": "color_city_sneakers_navy",
+              "size": "40",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_navy_42",
+              "colorId": "color_city_sneakers_navy",
+              "size": "42",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_navy_43",
+              "colorId": "color_city_sneakers_navy",
+              "size": "43",
+              "quantity": 4
+            },
+            {
+              "id": "var_city_sneakers_navy_39",
+              "colorId": "color_city_sneakers_navy",
+              "size": "39",
+              "quantity": 8
+            },
+            {
+              "id": "var_city_sneakers_white_40",
+              "colorId": "color_city_sneakers_white",
+              "size": "40",
+              "quantity": 8
+            },
+            {
+              "id": "var_city_sneakers_navy_41",
+              "colorId": "color_city_sneakers_navy",
+              "size": "41",
+              "quantity": 6
+            },
+            {
+              "id": "var_city_sneakers_white_42",
+              "colorId": "color_city_sneakers_white",
+              "size": "42",
+              "quantity": 6
+            },
+            {
+              "id": "var_city_sneakers_white_39",
+              "colorId": "color_city_sneakers_white",
+              "size": "39",
+              "quantity": 12
+            }
+          ],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_5",
+              "rating": 4,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-12-11T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Kiran Basnet",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_6",
+              "rating": 4,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-11-29T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Rohan Shah",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_7",
+              "rating": 4,
+              "review": "Exactly as pictured. Happy with it.",
+              "createdAt": "2026-11-17T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Kiran Basnet",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_8",
+              "rating": 3,
+              "review": "Exactly as pictured. Happy with it.",
+              "createdAt": "2026-11-05T10:00:00.000Z",
+              "reply": "Thank you! Glad you like it.",
+              "repliedAt": "2026-11-06T10:00:00.000Z",
+              "user": {
+                "name": "Rohan Shah",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 54,
+          "offer": null,
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          }
+        },
+        {
+          "id": "prod_everyday_hoodie",
+          "name": "Everyday hoodie",
+          "description": "Soft hoodie for cool mornings.",
+          "mrp": 48,
+          "price": 36,
+          "images": [
+            "/uploads/demo/product-3.webp"
+          ],
+          "category": "Clothing",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.938Z",
+          "updatedAt": "2026-12-24T14:55:06.633Z",
+          "quantity": 91,
+          "sizes": [
+            "S",
+            "M",
+            "L",
+            "XL"
+          ],
+          "details": {
+            "care": "Machine wash cold",
+            "brand": "Yetiwise",
+            "weight": "480 g",
+            "inTheBox": "Hoodie",
+            "material": "Cotton blend",
+            "dimensions": "Regular fit"
+          },
+          "colors": [
+            {
+              "id": "color_everyday_hoodie_black",
+              "name": "Black",
+              "hex": "#111827",
+              "images": [
+                "/uploads/demo/product-3.webp"
+              ]
+            },
+            {
+              "id": "color_everyday_hoodie_green",
+              "name": "Green",
+              "hex": "#16A34A",
+              "images": [
+                "/uploads/demo/product-5.webp"
+              ]
+            }
+          ],
+          "variants": [
+            {
+              "id": "var_everyday_hoodie_black_m",
+              "colorId": "color_everyday_hoodie_black",
+              "size": "M",
+              "quantity": 12
+            },
+            {
+              "id": "var_everyday_hoodie_black_l",
+              "colorId": "color_everyday_hoodie_black",
+              "size": "L",
+              "quantity": 12
+            },
+            {
+              "id": "var_everyday_hoodie_black_xl",
+              "colorId": "color_everyday_hoodie_black",
+              "size": "XL",
+              "quantity": 12
+            },
+            {
+              "id": "var_everyday_hoodie_green_m",
+              "colorId": "color_everyday_hoodie_green",
+              "size": "M",
+              "quantity": 12
+            },
+            {
+              "id": "var_everyday_hoodie_green_l",
+              "colorId": "color_everyday_hoodie_green",
+              "size": "L",
+              "quantity": 12
+            },
+            {
+              "id": "var_everyday_hoodie_green_xl",
+              "colorId": "color_everyday_hoodie_green",
+              "size": "XL",
+              "quantity": 12
+            },
+            {
+              "id": "var_everyday_hoodie_green_s",
+              "colorId": "color_everyday_hoodie_green",
+              "size": "S",
+              "quantity": 10
+            },
+            {
+              "id": "var_everyday_hoodie_black_s",
+              "colorId": "color_everyday_hoodie_black",
+              "size": "S",
+              "quantity": 9
+            }
+          ],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_9",
+              "rating": 4,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-11-10T16:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-11T16:00:00.000Z",
+              "user": {
+                "name": "Asha Rai",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 36,
+          "offer": null,
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          }
+        },
+        {
+          "id": "prod_wireless_earbuds",
+          "name": "Wireless earbuds",
+          "description": "Pocket earbuds with a charging case.",
+          "mrp": 75,
+          "price": 55,
+          "images": [
+            "/uploads/demo/product-9.webp"
+          ],
+          "category": "Earbuds",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.936Z",
+          "updatedAt": "2026-12-24T14:55:06.682Z",
+          "quantity": 45,
+          "sizes": [],
+          "details": {
+            "care": "Keep the case dry",
+            "brand": "Yetiwise",
+            "weight": "42 g",
+            "inTheBox": "Earbuds, case, cable",
+            "material": "Plastic",
+            "dimensions": "6 x 5 x 3 cm"
+          },
+          "colors": [],
+          "variants": [],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_10",
+              "rating": 5,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-12-12T13:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Kiran Basnet",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_11",
+              "rating": 5,
+              "review": "Exactly as pictured. Happy with it.",
+              "createdAt": "2026-11-30T13:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Rohan Shah",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_12",
+              "rating": 3,
+              "review": "Works well, would buy again.",
+              "createdAt": "2026-11-18T13:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Kiran Basnet",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_13",
+              "rating": 4,
+              "review": "Good for the price.",
+              "createdAt": "2026-11-06T13:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Rohan Shah",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 55,
+          "offer": null,
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          }
+        },
+        {
+          "id": "prod_fitness_watch",
+          "name": "Fitness watch",
+          "description": "Everyday watch with step and sleep tracking.",
+          "mrp": 89,
+          "price": 69,
+          "images": [
+            "/uploads/demo/product-10.webp"
+          ],
+          "category": "Watch",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.935Z",
+          "updatedAt": "2026-12-24T14:55:06.678Z",
+          "quantity": 14,
+          "sizes": [],
+          "details": {
+            "care": "Rinse after sweat",
+            "brand": "Yetiwise",
+            "weight": "48 g",
+            "inTheBox": "Watch, charger",
+            "material": "Silicone",
+            "dimensions": "4 x 4 x 1 cm"
+          },
+          "colors": [],
+          "variants": [],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_14",
+              "rating": 5,
+              "review": "Good for the price.",
+              "createdAt": "2026-12-08T10:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-12-09T10:00:00.000Z",
+              "user": {
+                "name": "Maya Gurung",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_15",
+              "rating": 5,
+              "review": "Works well, would buy again.",
+              "createdAt": "2026-11-26T10:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-27T10:00:00.000Z",
+              "user": {
+                "name": "Priya Sharma",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_16",
+              "rating": 3,
+              "review": "Exactly as pictured. Happy with it.",
+              "createdAt": "2026-11-23T19:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-24T19:00:00.000Z",
+              "user": {
+                "name": "Nisha Karki",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_17",
+              "rating": 4,
+              "review": "Works well, would buy again.",
+              "createdAt": "2026-11-14T10:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-15T10:00:00.000Z",
+              "user": {
+                "name": "Maya Gurung",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_18",
+              "rating": 4,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-11-02T10:00:00.000Z",
+              "reply": "Thank you! Glad you like it.",
+              "repliedAt": "2026-11-03T10:00:00.000Z",
+              "user": {
+                "name": "Priya Sharma",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 69,
+          "offer": null,
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          }
+        },
+        {
+          "id": "prod_ceramic_mug_set",
+          "name": "Ceramic mug set",
+          "description": "Two stoneware mugs for tea or coffee.",
+          "mrp": 28,
+          "price": 19,
+          "images": [
+            "/uploads/demo/product-8.webp"
+          ],
+          "category": "Home & Kitchen",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.933Z",
+          "updatedAt": "2026-12-24T14:55:06.646Z",
+          "quantity": 114,
+          "sizes": [],
+          "details": {
+            "care": "Dishwasher safe",
+            "brand": "Yetiwise",
+            "weight": "640 g",
+            "inTheBox": "Two mugs",
+            "material": "Stoneware",
+            "dimensions": "12 x 9 x 9 cm"
+          },
+          "colors": [],
+          "variants": [],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_19",
+              "rating": 3,
+              "review": "Good for the price.",
+              "createdAt": "2026-12-01T16:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Rohan Shah",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 19,
+          "offer": null,
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          }
+        },
+        {
+          "id": "prod_desk_lamp",
+          "name": "Desk lamp",
+          "description": "Warm desk lamp with a dimmable head.",
+          "mrp": 42,
+          "price": 24.65,
+          "images": [
+            "/uploads/demo/product-1.webp"
+          ],
+          "category": "Home & Kitchen",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.931Z",
+          "updatedAt": "2026-12-24T14:55:06.691Z",
+          "quantity": 77,
+          "sizes": [],
+          "details": {
+            "care": "Unplug before cleaning",
+            "brand": "Yetiwise",
+            "weight": "780 g",
+            "inTheBox": "Lamp, adapter",
+            "material": "Aluminium",
+            "dimensions": "40 x 15 x 15 cm"
+          },
+          "colors": [],
+          "variants": [],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_20",
+              "rating": 4,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-12-21T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-12-22T13:00:00.000Z",
+              "user": {
+                "name": "Priya Sharma",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_21",
+              "rating": 3,
+              "review": "Works well, would buy again.",
+              "createdAt": "2026-12-09T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-12-10T13:00:00.000Z",
+              "user": {
+                "name": "Maya Gurung",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_22",
+              "rating": 3,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-11-27T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-28T13:00:00.000Z",
+              "user": {
+                "name": "Priya Sharma",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_23",
+              "rating": 5,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-11-15T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-16T13:00:00.000Z",
+              "user": {
+                "name": "Maya Gurung",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_24",
+              "rating": 5,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-11-03T13:00:00.000Z",
+              "reply": "Thank you! Glad you like it.",
+              "repliedAt": "2026-11-04T13:00:00.000Z",
+              "user": {
+                "name": "Priya Sharma",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 29,
+          "offer": {
+            "id": "offer_lamp_weeks",
+            "name": "Lamp weeks",
+            "type": "PERCENT",
+            "value": 15,
+            "endsAt": "2027-01-13T14:55:05.965Z"
+          },
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          }
+        },
+        {
+          "id": "prod_indoor_camera",
+          "name": "Indoor camera",
+          "description": "Indoor security camera with night vision.",
+          "mrp": 69,
+          "price": 49,
+          "images": [
+            "/uploads/demo/product-6.webp"
+          ],
+          "category": "Camera",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.929Z",
+          "updatedAt": "2026-12-24T14:55:06.686Z",
+          "quantity": 0,
+          "sizes": [],
+          "details": {
+            "care": "Keep the lens clean",
+            "brand": "Yetiwise",
+            "weight": "180 g",
+            "inTheBox": "Camera, mount, USB cable",
+            "material": "Plastic",
+            "dimensions": "8 x 8 x 11 cm"
+          },
+          "colors": [],
+          "variants": [],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_25",
+              "rating": 5,
+              "review": "Works well, would buy again.",
+              "createdAt": "2026-12-17T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Bikash Thapa",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_26",
+              "rating": 4,
+              "review": "Good for the price.",
+              "createdAt": "2026-12-14T19:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Kiran Basnet",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_27",
+              "rating": 5,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-12-05T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Suman Adhikari",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_28",
+              "rating": 5,
+              "review": "Exactly as pictured. Happy with it.",
+              "createdAt": "2026-11-11T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Suman Adhikari",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_29",
+              "rating": 5,
+              "review": "Good for the price.",
+              "createdAt": "2026-10-30T10:00:00.000Z",
+              "reply": "Thank you! Glad you like it.",
+              "repliedAt": "2026-10-31T10:00:00.000Z",
+              "user": {
+                "name": "Bikash Thapa",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 49,
+          "offer": null,
+          "inStock": false,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          }
+        },
+        {
+          "id": "prod_smart_speaker",
+          "name": "Smart speaker",
+          "description": "Compact speaker with rich sound for a desk or kitchen.",
+          "mrp": 55,
+          "price": 39,
+          "images": [
+            "/uploads/demo/product-2.webp"
+          ],
+          "category": "Speakers",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.927Z",
+          "updatedAt": "2026-12-24T14:55:06.661Z",
+          "quantity": 58,
+          "sizes": [],
+          "details": {
+            "care": "Dust with a dry cloth",
+            "brand": "Yetiwise",
+            "weight": "510 g",
+            "inTheBox": "Speaker, power adapter",
+            "material": "Fabric and plastic",
+            "dimensions": "12 x 12 x 14 cm"
+          },
+          "colors": [],
+          "variants": [],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_30",
+              "rating": 3,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-11-16T16:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-17T16:00:00.000Z",
+              "user": {
+                "name": "Maya Gurung",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 39,
+          "offer": null,
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          }
+        },
+        {
+          "id": "prod_wireless_headphones",
+          "name": "Wireless headphones",
+          "description": "Comfortable wireless headphones for daily use.",
+          "mrp": 79,
+          "price": 59,
+          "images": [
+            "/uploads/demo/product-4.webp"
+          ],
+          "category": "Headphones",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.925Z",
+          "updatedAt": "2026-12-24T14:55:06.658Z",
+          "quantity": 57,
+          "sizes": [],
+          "details": {
+            "care": "Keep dry",
+            "brand": "Yetiwise",
+            "weight": "240 g",
+            "inTheBox": "Headphones, USB-C cable, pouch",
+            "material": "ABS plastic",
+            "dimensions": "18 x 16 x 8 cm"
+          },
+          "colors": [],
+          "variants": [],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_31",
+              "rating": 3,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-12-18T13:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Bikash Thapa",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_32",
+              "rating": 3,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-12-06T13:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Suman Adhikari",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_33",
+              "rating": 4,
+              "review": "Good for the price.",
+              "createdAt": "2026-11-24T13:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Bikash Thapa",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_34",
+              "rating": 3,
+              "review": "Good for the price.",
+              "createdAt": "2026-11-12T13:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Suman Adhikari",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_35",
+              "rating": 3,
+              "review": "Works well, would buy again.",
+              "createdAt": "2026-10-31T13:00:00.000Z",
+              "reply": "Thank you! Glad you like it.",
+              "repliedAt": "2026-11-01T13:00:00.000Z",
+              "user": {
+                "name": "Bikash Thapa",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 59,
+          "offer": null,
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          }
+        },
+        {
+          "id": "prod_trail_daypack",
+          "name": "Trail daypack",
+          "description": "A light daypack for city walks and short hikes.",
+          "mrp": 59,
+          "price": 45,
+          "images": [
+            "/uploads/demo/product-1.webp"
+          ],
+          "category": "Sports & Outdoors",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.919Z",
+          "updatedAt": "2026-12-24T14:55:06.694Z",
+          "quantity": 48,
+          "sizes": [],
+          "details": {
+            "care": "Wipe clean",
+            "brand": "Yetiwise",
+            "weight": "620 g",
+            "inTheBox": "Daypack, rain cover",
+            "material": "Nylon",
+            "dimensions": "45 x 28 x 16 cm"
+          },
+          "colors": [],
+          "variants": [],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_36",
+              "rating": 3,
+              "review": "Exactly as pictured. Happy with it.",
+              "createdAt": "2026-12-14T10:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-12-15T10:00:00.000Z",
+              "user": {
+                "name": "Nisha Karki",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_37",
+              "rating": 4,
+              "review": "Works well, would buy again.",
+              "createdAt": "2026-12-02T10:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-12-03T10:00:00.000Z",
+              "user": {
+                "name": "Asha Rai",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_38",
+              "rating": 4,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-11-20T10:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-21T10:00:00.000Z",
+              "user": {
+                "name": "Nisha Karki",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_39",
+              "rating": 5,
+              "review": "Good for the price.",
+              "createdAt": "2026-11-17T19:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-18T19:00:00.000Z",
+              "user": {
+                "name": "Maya Gurung",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_40",
+              "rating": 5,
+              "review": "Works well, would buy again.",
+              "createdAt": "2026-11-08T10:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-09T10:00:00.000Z",
+              "user": {
+                "name": "Asha Rai",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 45,
+          "offer": null,
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          }
+        }
+      ],
+      "bestSellers": [
+        "prod_trail_daypack",
+        "prod_indoor_camera",
+        "prod_fitness_watch",
+        "prod_city_sneakers",
+        "prod_wireless_headphones",
+        "prod_desk_lamp",
+        "prod_wireless_earbuds",
+        "prod_travel_bottle",
+        "prod_notebook_set",
+        "prod_smart_speaker",
+        "prod_ceramic_mug_set",
+        "prod_everyday_hoodie"
+      ],
+      "categories": [
+        {
+          "name": "Shoes",
+          "image": "/uploads/demo/product-7.webp"
+        }
+      ],
+      "rating": {
+        "count": 40,
+        "average": 4
+      },
+      "offers": [
+        {
+          "id": "offer_lamp_weeks",
+          "name": "Lamp weeks",
+          "type": "PERCENT",
+          "value": 15,
+          "productId": "prod_desk_lamp",
+          "productName": "Desk lamp",
+          "endsAt": "2027-01-13T14:55:05.965Z"
+        }
+      ]
+    }
+  },
+  "GET /api/stores/:slug (404)": {
+    "status": 404,
+    "response": {
+      "error": "Store not found"
+    }
+  },
+  "GET /api/products/:id": {
+    "status": 200,
+    "response": {
+      "id": "prod_city_sneakers",
+      "name": "City sneakers",
+      "description": "Cushioned sneakers for daily wear.",
+      "mrp": 72,
+      "price": 54,
+      "images": [
+        "/uploads/demo/product-7.webp"
+      ],
+      "category": "Shoes",
+      "storeId": "store_yetiwise",
+      "createdAt": "2026-12-24T14:55:05.951Z",
+      "updatedAt": "2026-12-24T14:55:08.078Z",
+      "quantity": 92,
+      "sizes": [
+        "39",
+        "40",
+        "41",
+        "42",
+        "43"
+      ],
+      "details": {
+        "care": "Wipe with a damp cloth",
+        "brand": "Yetiwise",
+        "weight": "620 g",
+        "inTheBox": "Pair of sneakers",
+        "material": "Mesh and rubber",
+        "dimensions": "Standard fit"
+      },
+      "colors": [
+        {
+          "id": "color_city_sneakers_white",
+          "name": "White",
+          "hex": "#F8FAFC",
+          "images": [
+            "/uploads/demo/product-7.webp"
+          ]
+        },
+        {
+          "id": "color_city_sneakers_navy",
+          "name": "Navy",
+          "hex": "#1E3A8A",
+          "images": [
+            "/uploads/demo/product-11.webp"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var_city_sneakers_white_39",
+          "colorId": "color_city_sneakers_white",
+          "size": "39",
+          "quantity": 12
+        },
+        {
+          "id": "var_city_sneakers_white_40",
+          "colorId": "color_city_sneakers_white",
+          "size": "40",
+          "quantity": 8
+        },
+        {
+          "id": "var_city_sneakers_white_41",
+          "colorId": "color_city_sneakers_white",
+          "size": "41",
+          "quantity": 12
+        },
+        {
+          "id": "var_city_sneakers_white_42",
+          "colorId": "color_city_sneakers_white",
+          "size": "42",
+          "quantity": 6
+        },
+        {
+          "id": "var_city_sneakers_white_43",
+          "colorId": "color_city_sneakers_white",
+          "size": "43",
+          "quantity": 12
+        },
+        {
+          "id": "var_city_sneakers_navy_39",
+          "colorId": "color_city_sneakers_navy",
+          "size": "39",
+          "quantity": 8
+        },
+        {
+          "id": "var_city_sneakers_navy_40",
+          "colorId": "color_city_sneakers_navy",
+          "size": "40",
+          "quantity": 12
+        },
+        {
+          "id": "var_city_sneakers_navy_41",
+          "colorId": "color_city_sneakers_navy",
+          "size": "41",
+          "quantity": 6
+        },
+        {
+          "id": "var_city_sneakers_navy_42",
+          "colorId": "color_city_sneakers_navy",
+          "size": "42",
+          "quantity": 12
+        },
+        {
+          "id": "var_city_sneakers_navy_43",
+          "colorId": "color_city_sneakers_navy",
+          "size": "43",
+          "quantity": 4
+        }
+      ],
+      "store": {
+        "id": "store_yetiwise",
+        "name": "Yetiwise",
+        "username": "yetiwise",
+        "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+        "address": "Lakeside Road, Pokhara 33700, Nepal",
+        "logo": "/uploads/demo/happyshop.webp",
+        "email": "hello@yetiwise.example",
+        "contact": "+977 9801112233",
+        "createdAt": "2026-12-24T14:55:05.912Z",
+        "deliveryFee": 5,
+        "freeDeliveryFrom": 100,
+        "returnDays": 7,
+        "currency": {
+          "code": "USD",
+          "symbol": "$",
+          "decimalPlaces": 2,
+          "locale": "en-US"
+        },
+        "slug": "yetiwise"
+      },
+      "rating": [
+        {
+          "id": "review_5",
+          "rating": 4,
+          "review": "Nice, but the box was a bit dented.",
+          "createdAt": "2026-12-11T10:00:00.000Z",
+          "reply": null,
+          "repliedAt": null,
+          "user": {
+            "name": "Kiran Basnet",
+            "image": ""
+          }
+        },
+        {
+          "id": "review_6",
+          "rating": 4,
+          "review": "Great quality, arrived in two days.",
+          "createdAt": "2026-11-29T10:00:00.000Z",
+          "reply": null,
+          "repliedAt": null,
+          "user": {
+            "name": "Rohan Shah",
+            "image": ""
+          }
+        },
+        {
+          "id": "review_7",
+          "rating": 4,
+          "review": "Exactly as pictured. Happy with it.",
+          "createdAt": "2026-11-17T10:00:00.000Z",
+          "reply": null,
+          "repliedAt": null,
+          "user": {
+            "name": "Kiran Basnet",
+            "image": ""
+          }
+        },
+        {
+          "id": "review_8",
+          "rating": 3,
+          "review": "Exactly as pictured. Happy with it.",
+          "createdAt": "2026-11-05T10:00:00.000Z",
+          "reply": "Thank you! Glad you like it.",
+          "repliedAt": "2026-11-06T10:00:00.000Z",
+          "user": {
+            "name": "Rohan Shah",
+            "image": ""
+          }
+        }
+      ],
+      "basePrice": 54,
+      "offer": null,
+      "inStock": true,
+      "currency": {
+        "code": "USD",
+        "symbol": "$",
+        "decimalPlaces": 2,
+        "locale": "en-US"
+      }
+    }
+  },
+  "POST /api/cart/quote": {
+    "status": 200,
+    "requestBody": {
+      "cart": {
+        "prod_desk_lamp": 2,
+        "prod_city_sneakers:var_city_sneakers_white_41": 1
+      }
+    },
+    "response": {
+      "cart": {
+        "prod_city_sneakers:var_city_sneakers_white_41": 1,
+        "prod_desk_lamp": 2
+      },
+      "items": [
+        {
+          "id": "prod_city_sneakers",
+          "name": "City sneakers",
+          "description": "Cushioned sneakers for daily wear.",
+          "mrp": 72,
+          "price": 54,
+          "images": [
+            "/uploads/demo/product-7.webp"
+          ],
+          "category": "Shoes",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.951Z",
+          "updatedAt": "2026-12-24T14:55:08.078Z",
+          "quantity": 1,
+          "sizes": [
+            "39",
+            "40",
+            "41",
+            "42",
+            "43"
+          ],
+          "details": {
+            "care": "Wipe with a damp cloth",
+            "brand": "Yetiwise",
+            "weight": "620 g",
+            "inTheBox": "Pair of sneakers",
+            "material": "Mesh and rubber",
+            "dimensions": "Standard fit"
+          },
+          "colors": [
+            {
+              "id": "color_city_sneakers_white",
+              "name": "White",
+              "hex": "#F8FAFC",
+              "images": [
+                "/uploads/demo/product-7.webp"
+              ]
+            },
+            {
+              "id": "color_city_sneakers_navy",
+              "name": "Navy",
+              "hex": "#1E3A8A",
+              "images": [
+                "/uploads/demo/product-11.webp"
+              ]
+            }
+          ],
+          "variants": [
+            {
+              "id": "var_city_sneakers_white_41",
+              "colorId": "color_city_sneakers_white",
+              "size": "41",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_white_43",
+              "colorId": "color_city_sneakers_white",
+              "size": "43",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_navy_40",
+              "colorId": "color_city_sneakers_navy",
+              "size": "40",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_navy_42",
+              "colorId": "color_city_sneakers_navy",
+              "size": "42",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_navy_43",
+              "colorId": "color_city_sneakers_navy",
+              "size": "43",
+              "quantity": 4
+            },
+            {
+              "id": "var_city_sneakers_navy_39",
+              "colorId": "color_city_sneakers_navy",
+              "size": "39",
+              "quantity": 8
+            },
+            {
+              "id": "var_city_sneakers_white_40",
+              "colorId": "color_city_sneakers_white",
+              "size": "40",
+              "quantity": 8
+            },
+            {
+              "id": "var_city_sneakers_navy_41",
+              "colorId": "color_city_sneakers_navy",
+              "size": "41",
+              "quantity": 6
+            },
+            {
+              "id": "var_city_sneakers_white_42",
+              "colorId": "color_city_sneakers_white",
+              "size": "42",
+              "quantity": 6
+            },
+            {
+              "id": "var_city_sneakers_white_39",
+              "colorId": "color_city_sneakers_white",
+              "size": "39",
+              "quantity": 12
+            }
+          ],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_5",
+              "rating": 4,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-12-11T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Kiran Basnet",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_6",
+              "rating": 4,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-11-29T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Rohan Shah",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_7",
+              "rating": 4,
+              "review": "Exactly as pictured. Happy with it.",
+              "createdAt": "2026-11-17T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Kiran Basnet",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_8",
+              "rating": 3,
+              "review": "Exactly as pictured. Happy with it.",
+              "createdAt": "2026-11-05T10:00:00.000Z",
+              "reply": "Thank you! Glad you like it.",
+              "repliedAt": "2026-11-06T10:00:00.000Z",
+              "user": {
+                "name": "Rohan Shah",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 54,
+          "offer": null,
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          },
+          "key": "prod_city_sneakers:var_city_sneakers_white_41",
+          "variant": {
+            "id": "var_city_sneakers_white_41",
+            "color": "White",
+            "size": "41",
+            "image": "/uploads/demo/product-7.webp"
+          },
+          "availableQuantity": 12,
+          "issue": null
+        },
+        {
+          "id": "prod_desk_lamp",
+          "name": "Desk lamp",
+          "description": "Warm desk lamp with a dimmable head.",
+          "mrp": 42,
+          "price": 24.65,
+          "images": [
+            "/uploads/demo/product-1.webp"
+          ],
+          "category": "Home & Kitchen",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.931Z",
+          "updatedAt": "2026-12-24T14:55:06.691Z",
+          "quantity": 2,
+          "sizes": [],
+          "details": {
+            "care": "Unplug before cleaning",
+            "brand": "Yetiwise",
+            "weight": "780 g",
+            "inTheBox": "Lamp, adapter",
+            "material": "Aluminium",
+            "dimensions": "40 x 15 x 15 cm"
+          },
+          "colors": [],
+          "variants": [],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_20",
+              "rating": 4,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-12-21T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-12-22T13:00:00.000Z",
+              "user": {
+                "name": "Priya Sharma",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_21",
+              "rating": 3,
+              "review": "Works well, would buy again.",
+              "createdAt": "2026-12-09T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-12-10T13:00:00.000Z",
+              "user": {
+                "name": "Maya Gurung",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_22",
+              "rating": 3,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-11-27T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-28T13:00:00.000Z",
+              "user": {
+                "name": "Priya Sharma",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_23",
+              "rating": 5,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-11-15T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-16T13:00:00.000Z",
+              "user": {
+                "name": "Maya Gurung",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_24",
+              "rating": 5,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-11-03T13:00:00.000Z",
+              "reply": "Thank you! Glad you like it.",
+              "repliedAt": "2026-11-04T13:00:00.000Z",
+              "user": {
+                "name": "Priya Sharma",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 29,
+          "offer": {
+            "id": "offer_lamp_weeks",
+            "name": "Lamp weeks",
+            "type": "PERCENT",
+            "value": 15,
+            "endsAt": "2027-01-13T14:55:05.965Z"
+          },
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          },
+          "key": "prod_desk_lamp",
+          "variant": null,
+          "availableQuantity": 77,
+          "issue": null
+        }
+      ],
+      "stores": [
+        {
+          "id": "store_yetiwise",
+          "name": "Yetiwise",
+          "username": "yetiwise",
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          },
+          "freeDeliveryFrom": 100,
+          "subtotal": 112,
+          "offerDiscount": 8.7,
+          "couponDiscount": 0,
+          "deliveryFee": 0,
+          "total": 103.3
+        }
+      ],
+      "currency": {
+        "code": "USD",
+        "symbol": "$",
+        "decimalPlaces": 2,
+        "locale": "en-US"
+      },
+      "subtotal": 112,
+      "offerDiscount": 8.7,
+      "couponDiscount": 0,
+      "deliveryFee": 0,
+      "total": 103.3,
+      "storeCount": 1,
+      "coupon": null,
+      "couponError": null,
+      "canCheckout": true
+    }
+  },
+  "POST /api/cart/quote (with coupon)": {
+    "status": 200,
+    "requestBody": {
+      "cart": {
+        "prod_desk_lamp": 2,
+        "prod_city_sneakers:var_city_sneakers_white_41": 1
+      },
+      "couponCode": "OFF10"
+    },
+    "response": {
+      "cart": {
+        "prod_city_sneakers:var_city_sneakers_white_41": 1,
+        "prod_desk_lamp": 2
+      },
+      "items": [
+        {
+          "id": "prod_city_sneakers",
+          "name": "City sneakers",
+          "description": "Cushioned sneakers for daily wear.",
+          "mrp": 72,
+          "price": 54,
+          "images": [
+            "/uploads/demo/product-7.webp"
+          ],
+          "category": "Shoes",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.951Z",
+          "updatedAt": "2026-12-24T14:55:08.078Z",
+          "quantity": 1,
+          "sizes": [
+            "39",
+            "40",
+            "41",
+            "42",
+            "43"
+          ],
+          "details": {
+            "care": "Wipe with a damp cloth",
+            "brand": "Yetiwise",
+            "weight": "620 g",
+            "inTheBox": "Pair of sneakers",
+            "material": "Mesh and rubber",
+            "dimensions": "Standard fit"
+          },
+          "colors": [
+            {
+              "id": "color_city_sneakers_white",
+              "name": "White",
+              "hex": "#F8FAFC",
+              "images": [
+                "/uploads/demo/product-7.webp"
+              ]
+            },
+            {
+              "id": "color_city_sneakers_navy",
+              "name": "Navy",
+              "hex": "#1E3A8A",
+              "images": [
+                "/uploads/demo/product-11.webp"
+              ]
+            }
+          ],
+          "variants": [
+            {
+              "id": "var_city_sneakers_white_41",
+              "colorId": "color_city_sneakers_white",
+              "size": "41",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_white_43",
+              "colorId": "color_city_sneakers_white",
+              "size": "43",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_navy_40",
+              "colorId": "color_city_sneakers_navy",
+              "size": "40",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_navy_42",
+              "colorId": "color_city_sneakers_navy",
+              "size": "42",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_navy_43",
+              "colorId": "color_city_sneakers_navy",
+              "size": "43",
+              "quantity": 4
+            },
+            {
+              "id": "var_city_sneakers_navy_39",
+              "colorId": "color_city_sneakers_navy",
+              "size": "39",
+              "quantity": 8
+            },
+            {
+              "id": "var_city_sneakers_white_40",
+              "colorId": "color_city_sneakers_white",
+              "size": "40",
+              "quantity": 8
+            },
+            {
+              "id": "var_city_sneakers_navy_41",
+              "colorId": "color_city_sneakers_navy",
+              "size": "41",
+              "quantity": 6
+            },
+            {
+              "id": "var_city_sneakers_white_42",
+              "colorId": "color_city_sneakers_white",
+              "size": "42",
+              "quantity": 6
+            },
+            {
+              "id": "var_city_sneakers_white_39",
+              "colorId": "color_city_sneakers_white",
+              "size": "39",
+              "quantity": 12
+            }
+          ],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_5",
+              "rating": 4,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-12-11T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Kiran Basnet",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_6",
+              "rating": 4,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-11-29T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Rohan Shah",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_7",
+              "rating": 4,
+              "review": "Exactly as pictured. Happy with it.",
+              "createdAt": "2026-11-17T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Kiran Basnet",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_8",
+              "rating": 3,
+              "review": "Exactly as pictured. Happy with it.",
+              "createdAt": "2026-11-05T10:00:00.000Z",
+              "reply": "Thank you! Glad you like it.",
+              "repliedAt": "2026-11-06T10:00:00.000Z",
+              "user": {
+                "name": "Rohan Shah",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 54,
+          "offer": null,
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          },
+          "key": "prod_city_sneakers:var_city_sneakers_white_41",
+          "variant": {
+            "id": "var_city_sneakers_white_41",
+            "color": "White",
+            "size": "41",
+            "image": "/uploads/demo/product-7.webp"
+          },
+          "availableQuantity": 12,
+          "issue": null
+        },
+        {
+          "id": "prod_desk_lamp",
+          "name": "Desk lamp",
+          "description": "Warm desk lamp with a dimmable head.",
+          "mrp": 42,
+          "price": 24.65,
+          "images": [
+            "/uploads/demo/product-1.webp"
+          ],
+          "category": "Home & Kitchen",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.931Z",
+          "updatedAt": "2026-12-24T14:55:06.691Z",
+          "quantity": 2,
+          "sizes": [],
+          "details": {
+            "care": "Unplug before cleaning",
+            "brand": "Yetiwise",
+            "weight": "780 g",
+            "inTheBox": "Lamp, adapter",
+            "material": "Aluminium",
+            "dimensions": "40 x 15 x 15 cm"
+          },
+          "colors": [],
+          "variants": [],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_20",
+              "rating": 4,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-12-21T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-12-22T13:00:00.000Z",
+              "user": {
+                "name": "Priya Sharma",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_21",
+              "rating": 3,
+              "review": "Works well, would buy again.",
+              "createdAt": "2026-12-09T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-12-10T13:00:00.000Z",
+              "user": {
+                "name": "Maya Gurung",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_22",
+              "rating": 3,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-11-27T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-28T13:00:00.000Z",
+              "user": {
+                "name": "Priya Sharma",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_23",
+              "rating": 5,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-11-15T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-16T13:00:00.000Z",
+              "user": {
+                "name": "Maya Gurung",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_24",
+              "rating": 5,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-11-03T13:00:00.000Z",
+              "reply": "Thank you! Glad you like it.",
+              "repliedAt": "2026-11-04T13:00:00.000Z",
+              "user": {
+                "name": "Priya Sharma",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 29,
+          "offer": {
+            "id": "offer_lamp_weeks",
+            "name": "Lamp weeks",
+            "type": "PERCENT",
+            "value": 15,
+            "endsAt": "2027-01-13T14:55:05.965Z"
+          },
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          },
+          "key": "prod_desk_lamp",
+          "variant": null,
+          "availableQuantity": 77,
+          "issue": null
+        }
+      ],
+      "stores": [
+        {
+          "id": "store_yetiwise",
+          "name": "Yetiwise",
+          "username": "yetiwise",
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          },
+          "freeDeliveryFrom": 100,
+          "subtotal": 112,
+          "offerDiscount": 8.7,
+          "couponDiscount": 10.33,
+          "deliveryFee": 5,
+          "total": 97.97
+        }
+      ],
+      "currency": {
+        "code": "USD",
+        "symbol": "$",
+        "decimalPlaces": 2,
+        "locale": "en-US"
+      },
+      "subtotal": 112,
+      "offerDiscount": 8.7,
+      "couponDiscount": 10.33,
+      "deliveryFee": 5,
+      "total": 97.97,
+      "storeCount": 1,
+      "coupon": {
+        "code": "OFF10",
+        "description": "10% Off for All Users",
+        "discount": 10
+      },
+      "couponError": null,
+      "canCheckout": true
+    }
+  },
+  "POST /api/cart/quote (problems in the cart)": {
+    "status": 200,
+    "requestBody": {
+      "cart": {
+        "prod_desk_lamp": 900,
+        "prod_city_sneakers": 1
+      }
+    },
+    "response": {
+      "cart": {
+        "prod_city_sneakers": 1,
+        "prod_desk_lamp": 900
+      },
+      "items": [
+        {
+          "id": "prod_city_sneakers",
+          "name": "City sneakers",
+          "description": "Cushioned sneakers for daily wear.",
+          "mrp": 72,
+          "price": 54,
+          "images": [
+            "/uploads/demo/product-7.webp"
+          ],
+          "category": "Shoes",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.951Z",
+          "updatedAt": "2026-12-24T14:55:08.078Z",
+          "quantity": 1,
+          "sizes": [
+            "39",
+            "40",
+            "41",
+            "42",
+            "43"
+          ],
+          "details": {
+            "care": "Wipe with a damp cloth",
+            "brand": "Yetiwise",
+            "weight": "620 g",
+            "inTheBox": "Pair of sneakers",
+            "material": "Mesh and rubber",
+            "dimensions": "Standard fit"
+          },
+          "colors": [
+            {
+              "id": "color_city_sneakers_white",
+              "name": "White",
+              "hex": "#F8FAFC",
+              "images": [
+                "/uploads/demo/product-7.webp"
+              ]
+            },
+            {
+              "id": "color_city_sneakers_navy",
+              "name": "Navy",
+              "hex": "#1E3A8A",
+              "images": [
+                "/uploads/demo/product-11.webp"
+              ]
+            }
+          ],
+          "variants": [
+            {
+              "id": "var_city_sneakers_white_41",
+              "colorId": "color_city_sneakers_white",
+              "size": "41",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_white_43",
+              "colorId": "color_city_sneakers_white",
+              "size": "43",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_navy_40",
+              "colorId": "color_city_sneakers_navy",
+              "size": "40",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_navy_42",
+              "colorId": "color_city_sneakers_navy",
+              "size": "42",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_navy_43",
+              "colorId": "color_city_sneakers_navy",
+              "size": "43",
+              "quantity": 4
+            },
+            {
+              "id": "var_city_sneakers_navy_39",
+              "colorId": "color_city_sneakers_navy",
+              "size": "39",
+              "quantity": 8
+            },
+            {
+              "id": "var_city_sneakers_white_40",
+              "colorId": "color_city_sneakers_white",
+              "size": "40",
+              "quantity": 8
+            },
+            {
+              "id": "var_city_sneakers_navy_41",
+              "colorId": "color_city_sneakers_navy",
+              "size": "41",
+              "quantity": 6
+            },
+            {
+              "id": "var_city_sneakers_white_42",
+              "colorId": "color_city_sneakers_white",
+              "size": "42",
+              "quantity": 6
+            },
+            {
+              "id": "var_city_sneakers_white_39",
+              "colorId": "color_city_sneakers_white",
+              "size": "39",
+              "quantity": 12
+            }
+          ],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_5",
+              "rating": 4,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-12-11T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Kiran Basnet",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_6",
+              "rating": 4,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-11-29T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Rohan Shah",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_7",
+              "rating": 4,
+              "review": "Exactly as pictured. Happy with it.",
+              "createdAt": "2026-11-17T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Kiran Basnet",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_8",
+              "rating": 3,
+              "review": "Exactly as pictured. Happy with it.",
+              "createdAt": "2026-11-05T10:00:00.000Z",
+              "reply": "Thank you! Glad you like it.",
+              "repliedAt": "2026-11-06T10:00:00.000Z",
+              "user": {
+                "name": "Rohan Shah",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 54,
+          "offer": null,
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          },
+          "key": "prod_city_sneakers",
+          "variant": null,
+          "availableQuantity": 0,
+          "issue": "choose_options"
+        },
+        {
+          "id": "prod_desk_lamp",
+          "name": "Desk lamp",
+          "description": "Warm desk lamp with a dimmable head.",
+          "mrp": 42,
+          "price": 24.65,
+          "images": [
+            "/uploads/demo/product-1.webp"
+          ],
+          "category": "Home & Kitchen",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.931Z",
+          "updatedAt": "2026-12-24T14:55:06.691Z",
+          "quantity": 900,
+          "sizes": [],
+          "details": {
+            "care": "Unplug before cleaning",
+            "brand": "Yetiwise",
+            "weight": "780 g",
+            "inTheBox": "Lamp, adapter",
+            "material": "Aluminium",
+            "dimensions": "40 x 15 x 15 cm"
+          },
+          "colors": [],
+          "variants": [],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_20",
+              "rating": 4,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-12-21T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-12-22T13:00:00.000Z",
+              "user": {
+                "name": "Priya Sharma",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_21",
+              "rating": 3,
+              "review": "Works well, would buy again.",
+              "createdAt": "2026-12-09T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-12-10T13:00:00.000Z",
+              "user": {
+                "name": "Maya Gurung",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_22",
+              "rating": 3,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-11-27T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-28T13:00:00.000Z",
+              "user": {
+                "name": "Priya Sharma",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_23",
+              "rating": 5,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-11-15T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-16T13:00:00.000Z",
+              "user": {
+                "name": "Maya Gurung",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_24",
+              "rating": 5,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-11-03T13:00:00.000Z",
+              "reply": "Thank you! Glad you like it.",
+              "repliedAt": "2026-11-04T13:00:00.000Z",
+              "user": {
+                "name": "Priya Sharma",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 29,
+          "offer": {
+            "id": "offer_lamp_weeks",
+            "name": "Lamp weeks",
+            "type": "PERCENT",
+            "value": 15,
+            "endsAt": "2027-01-13T14:55:05.965Z"
+          },
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          },
+          "key": "prod_desk_lamp",
+          "variant": null,
+          "availableQuantity": 77,
+          "issue": "insufficient_stock"
+        }
+      ],
+      "stores": [
+        {
+          "id": "store_yetiwise",
+          "name": "Yetiwise",
+          "username": "yetiwise",
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          },
+          "freeDeliveryFrom": 100,
+          "subtotal": 26100,
+          "offerDiscount": 3915,
+          "couponDiscount": 0,
+          "deliveryFee": 0,
+          "total": 22185
+        }
+      ],
+      "currency": {
+        "code": "USD",
+        "symbol": "$",
+        "decimalPlaces": 2,
+        "locale": "en-US"
+      },
+      "subtotal": 26100,
+      "offerDiscount": 3915,
+      "couponDiscount": 0,
+      "deliveryFee": 0,
+      "total": 22185,
+      "storeCount": 1,
+      "coupon": null,
+      "couponError": null,
+      "canCheckout": false
+    }
+  },
+  "POST /api/auth/login": {
+    "status": 200,
+    "requestBody": {
+      "email": "customer@example.com",
+      "password": "secret123"
+    },
+    "response": {
+      "token": "eyJhbGciOi...",
+      "user": {
+        "id": "user_customer",
+        "name": "Yetiwize Customer",
+        "email": "customer@example.com",
+        "image": "",
+        "role": "CUSTOMER",
+        "isPlus": false,
+        "emailVerified": true,
+        "cart": {
+          "prod_desk_lamp": 2,
+          "prod_city_sneakers:var_city_sneakers_white_41": 1
+        },
+        "suspendedAt": null,
+        "store": null,
+        "staff": null
+      }
+    }
+  },
+  "PUT /api/cart": {
+    "status": 200,
+    "requestBody": {
+      "cart": {
+        "prod_desk_lamp": 2,
+        "prod_city_sneakers:var_city_sneakers_white_41": 1
+      }
+    },
+    "response": {
+      "cart": {
+        "prod_city_sneakers:var_city_sneakers_white_41": 1,
+        "prod_desk_lamp": 2
+      },
+      "items": [
+        {
+          "id": "prod_city_sneakers",
+          "name": "City sneakers",
+          "description": "Cushioned sneakers for daily wear.",
+          "mrp": 72,
+          "price": 54,
+          "images": [
+            "/uploads/demo/product-7.webp"
+          ],
+          "category": "Shoes",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.951Z",
+          "updatedAt": "2026-12-24T14:55:08.078Z",
+          "quantity": 1,
+          "sizes": [
+            "39",
+            "40",
+            "41",
+            "42",
+            "43"
+          ],
+          "details": {
+            "care": "Wipe with a damp cloth",
+            "brand": "Yetiwise",
+            "weight": "620 g",
+            "inTheBox": "Pair of sneakers",
+            "material": "Mesh and rubber",
+            "dimensions": "Standard fit"
+          },
+          "colors": [
+            {
+              "id": "color_city_sneakers_white",
+              "name": "White",
+              "hex": "#F8FAFC",
+              "images": [
+                "/uploads/demo/product-7.webp"
+              ]
+            },
+            {
+              "id": "color_city_sneakers_navy",
+              "name": "Navy",
+              "hex": "#1E3A8A",
+              "images": [
+                "/uploads/demo/product-11.webp"
+              ]
+            }
+          ],
+          "variants": [
+            {
+              "id": "var_city_sneakers_white_41",
+              "colorId": "color_city_sneakers_white",
+              "size": "41",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_white_43",
+              "colorId": "color_city_sneakers_white",
+              "size": "43",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_navy_40",
+              "colorId": "color_city_sneakers_navy",
+              "size": "40",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_navy_42",
+              "colorId": "color_city_sneakers_navy",
+              "size": "42",
+              "quantity": 12
+            },
+            {
+              "id": "var_city_sneakers_navy_43",
+              "colorId": "color_city_sneakers_navy",
+              "size": "43",
+              "quantity": 4
+            },
+            {
+              "id": "var_city_sneakers_navy_39",
+              "colorId": "color_city_sneakers_navy",
+              "size": "39",
+              "quantity": 8
+            },
+            {
+              "id": "var_city_sneakers_white_40",
+              "colorId": "color_city_sneakers_white",
+              "size": "40",
+              "quantity": 8
+            },
+            {
+              "id": "var_city_sneakers_navy_41",
+              "colorId": "color_city_sneakers_navy",
+              "size": "41",
+              "quantity": 6
+            },
+            {
+              "id": "var_city_sneakers_white_42",
+              "colorId": "color_city_sneakers_white",
+              "size": "42",
+              "quantity": 6
+            },
+            {
+              "id": "var_city_sneakers_white_39",
+              "colorId": "color_city_sneakers_white",
+              "size": "39",
+              "quantity": 12
+            }
+          ],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_5",
+              "rating": 4,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-12-11T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Kiran Basnet",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_6",
+              "rating": 4,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-11-29T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Rohan Shah",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_7",
+              "rating": 4,
+              "review": "Exactly as pictured. Happy with it.",
+              "createdAt": "2026-11-17T10:00:00.000Z",
+              "reply": null,
+              "repliedAt": null,
+              "user": {
+                "name": "Kiran Basnet",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_8",
+              "rating": 3,
+              "review": "Exactly as pictured. Happy with it.",
+              "createdAt": "2026-11-05T10:00:00.000Z",
+              "reply": "Thank you! Glad you like it.",
+              "repliedAt": "2026-11-06T10:00:00.000Z",
+              "user": {
+                "name": "Rohan Shah",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 54,
+          "offer": null,
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          },
+          "key": "prod_city_sneakers:var_city_sneakers_white_41",
+          "variant": {
+            "id": "var_city_sneakers_white_41",
+            "color": "White",
+            "size": "41",
+            "image": "/uploads/demo/product-7.webp"
+          },
+          "availableQuantity": 12,
+          "issue": null
+        },
+        {
+          "id": "prod_desk_lamp",
+          "name": "Desk lamp",
+          "description": "Warm desk lamp with a dimmable head.",
+          "mrp": 42,
+          "price": 24.65,
+          "images": [
+            "/uploads/demo/product-1.webp"
+          ],
+          "category": "Home & Kitchen",
+          "storeId": "store_yetiwise",
+          "createdAt": "2026-12-24T14:55:05.931Z",
+          "updatedAt": "2026-12-24T14:55:06.691Z",
+          "quantity": 2,
+          "sizes": [],
+          "details": {
+            "care": "Unplug before cleaning",
+            "brand": "Yetiwise",
+            "weight": "780 g",
+            "inTheBox": "Lamp, adapter",
+            "material": "Aluminium",
+            "dimensions": "40 x 15 x 15 cm"
+          },
+          "colors": [],
+          "variants": [],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            },
+            "slug": "yetiwise"
+          },
+          "rating": [
+            {
+              "id": "review_20",
+              "rating": 4,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-12-21T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-12-22T13:00:00.000Z",
+              "user": {
+                "name": "Priya Sharma",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_21",
+              "rating": 3,
+              "review": "Works well, would buy again.",
+              "createdAt": "2026-12-09T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-12-10T13:00:00.000Z",
+              "user": {
+                "name": "Maya Gurung",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_22",
+              "rating": 3,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-11-27T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-28T13:00:00.000Z",
+              "user": {
+                "name": "Priya Sharma",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_23",
+              "rating": 5,
+              "review": "Nice, but the box was a bit dented.",
+              "createdAt": "2026-11-15T13:00:00.000Z",
+              "reply": "Thank you for shopping with Yetiwise.",
+              "repliedAt": "2026-11-16T13:00:00.000Z",
+              "user": {
+                "name": "Maya Gurung",
+                "image": ""
+              }
+            },
+            {
+              "id": "review_24",
+              "rating": 5,
+              "review": "Great quality, arrived in two days.",
+              "createdAt": "2026-11-03T13:00:00.000Z",
+              "reply": "Thank you! Glad you like it.",
+              "repliedAt": "2026-11-04T13:00:00.000Z",
+              "user": {
+                "name": "Priya Sharma",
+                "image": ""
+              }
+            }
+          ],
+          "basePrice": 29,
+          "offer": {
+            "id": "offer_lamp_weeks",
+            "name": "Lamp weeks",
+            "type": "PERCENT",
+            "value": 15,
+            "endsAt": "2027-01-13T14:55:05.965Z"
+          },
+          "inStock": true,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          },
+          "key": "prod_desk_lamp",
+          "variant": null,
+          "availableQuantity": 77,
+          "issue": null
+        }
+      ],
+      "stores": [
+        {
+          "id": "store_yetiwise",
+          "name": "Yetiwise",
+          "username": "yetiwise",
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          },
+          "freeDeliveryFrom": 100,
+          "subtotal": 112,
+          "offerDiscount": 8.7,
+          "couponDiscount": 0,
+          "deliveryFee": 0,
+          "total": 103.3
+        }
+      ],
+      "currency": {
+        "code": "USD",
+        "symbol": "$",
+        "decimalPlaces": 2,
+        "locale": "en-US"
+      },
+      "subtotal": 112,
+      "offerDiscount": 8.7,
+      "couponDiscount": 0,
+      "deliveryFee": 0,
+      "total": 103.3,
+      "storeCount": 1,
+      "coupon": null,
+      "couponError": null,
+      "canCheckout": true
+    }
+  },
+  "POST /api/addresses": {
+    "status": 201,
+    "requestBody": {
+      "name": "Asha Rai",
+      "email": "asha@example.com",
+      "street": "12 Lakeside Road",
+      "city": "Pokhara",
+      "state": "Gandaki",
+      "zip": "33700",
+      "country": "Nepal",
+      "phone": "+977 9801234567"
+    },
+    "response": {
+      "id": "addr_1",
+      "userId": "user_customer",
+      "name": "Asha Rai",
+      "email": "asha@example.com",
+      "street": "12 Lakeside Road",
+      "city": "Pokhara",
+      "state": "Gandaki",
+      "zip": "33700",
+      "country": "Nepal",
+      "phone": "+977 9801234567",
+      "createdAt": "2026-12-24T14:55:52.282Z"
+    }
+  },
+  "GET /api/addresses": {
+    "status": 200,
+    "response": [
+      {
+        "id": "addr_1",
+        "userId": "user_customer",
+        "name": "Asha Rai",
+        "email": "asha@example.com",
+        "street": "12 Lakeside Road",
+        "city": "Pokhara",
+        "state": "Gandaki",
+        "zip": "33700",
+        "country": "Nepal",
+        "phone": "+977 9801234567",
+        "createdAt": "2026-12-24T14:55:52.282Z"
+      },
+      {
+        "id": "cmy1onz5o001rj0vr2x9tf1m9",
+        "userId": "user_customer",
+        "name": "Yetiwize Customer",
+        "email": "customer@example.com",
+        "street": "123 Main St",
+        "city": "New York",
+        "state": "NY",
+        "zip": "10001",
+        "country": "USA",
+        "phone": "1234567890",
+        "createdAt": "2026-12-24T14:55:05.149Z"
+      }
+    ]
+  },
+  "POST /api/checkout/email": {
+    "status": 201,
+    "requestBody": {
+      "email": "asha@example.com"
+    },
+    "response": {
+      "verificationId": "chk_1",
+      "email": "asha@example.com",
+      "expiresIn": 300,
+      "resendIn": 60
+    }
+  },
+  "POST /api/checkout/email (temporary address)": {
+    "status": 400,
+    "requestBody": {
+      "email": "x@mailinator.com"
+    },
+    "response": {
+      "error": "Temporary email addresses cannot be used to order. Enter one you can still open later, so we can send you news about your order.",
+      "reason": "disposable_email"
+    }
+  },
+  "POST /api/checkout/email (asked too soon)": {
+    "status": 429,
+    "requestBody": {
+      "email": "asha@example.com"
+    },
+    "response": {
+      "error": "We just sent a code. You can ask for another one in 60 seconds.",
+      "reason": "wait",
+      "retryAfter": 60
+    }
+  },
+  "POST /api/checkout/email/verify (wrong code)": {
+    "status": 400,
+    "requestBody": {
+      "verificationId": "chk_1",
+      "code": "0000"
+    },
+    "response": {
+      "error": "That is not the right code. 4 tries are left.",
+      "reason": "wrong_code"
+    }
+  },
+  "POST /api/checkout/email/verify": {
+    "status": 200,
+    "requestBody": {
+      "verificationId": "chk_1",
+      "code": "3468"
+    },
+    "response": {
+      "verificationId": "chk_1",
+      "email": "asha@example.com",
+      "verified": true,
+      "expiresAt": "2026-12-24T15:25:52.689Z"
+    }
+  },
+  "POST /api/orders (email not confirmed)": {
+    "status": 403,
+    "requestBody": {
+      "addressId": "addr_1",
+      "paymentMethod": "COD",
+      "email": "asha@example.com",
+      "couponCode": "OFF10",
+      "verificationId": "chk_1",
+      "expectedTotals": [
+        {
+          "storeId": "store_yetiwise",
+          "total": 97.97,
+          "currency": "USD"
+        }
+      ]
+    },
+    "response": {
+      "error": "Confirm your email address to place the order",
+      "reason": "verify_email"
+    }
+  },
+  "POST /api/orders (price changed)": {
+    "status": 409,
+    "requestBody": {
+      "addressId": "addr_1",
+      "paymentMethod": "COD",
+      "email": "asha@example.com",
+      "couponCode": "OFF10",
+      "verificationId": "chk_1",
+      "expectedTotals": [
+        {
+          "storeId": "store_yetiwise",
+          "total": 1,
+          "currency": "USD"
+        }
+      ]
+    },
+    "response": {
+      "error": "Prices in your cart have changed. Review the new total and try again."
+    }
+  },
+  "POST /api/orders": {
+    "status": 201,
+    "requestBody": {
+      "addressId": "addr_1",
+      "paymentMethod": "COD",
+      "email": "asha@example.com",
+      "couponCode": "OFF10",
+      "verificationId": "chk_1",
+      "expectedTotals": [
+        {
+          "storeId": "store_yetiwise",
+          "total": 97.97,
+          "currency": "USD"
+        }
+      ]
+    },
+    "response": {
+      "orders": [
+        {
+          "id": "order_1",
+          "total": 97.97,
+          "status": "ORDER_PLACED",
+          "userId": "user_customer",
+          "storeId": "store_yetiwise",
+          "addressId": "addr_1",
+          "isPaid": false,
+          "paymentMethod": "COD",
+          "createdAt": "2026-12-24T14:55:52.724Z",
+          "updatedAt": "2026-12-24T14:55:52.724Z",
+          "isCouponUsed": true,
+          "coupon": {
+            "code": "OFF10",
+            "discount": 10,
+            "description": "10% Off for All Users"
+          },
+          "subtotal": 112,
+          "offerDiscount": 8.7,
+          "couponDiscount": 10.33,
+          "offers": [
+            {
+              "id": "offer_lamp_weeks",
+              "name": "Lamp weeks",
+              "type": "PERCENT",
+              "value": 15
+            }
+          ],
+          "deliveryFee": 5,
+          "courier": null,
+          "trackingNumber": null,
+          "trackingUrl": null,
+          "deliveredAt": null,
+          "returnDays": 7,
+          "refunded": 0,
+          "shareLinkId": null,
+          "contactEmail": "asha@example.com",
+          "orderItems": [
+            {
+              "id": 148,
+              "orderId": "order_1",
+              "productId": "prod_desk_lamp",
+              "quantity": 2,
+              "price": 24.65,
+              "originalPrice": 29,
+              "offer": {
+                "id": "offer_lamp_weeks",
+                "name": "Lamp weeks",
+                "type": "PERCENT",
+                "value": 15
+              },
+              "variantId": null,
+              "color": null,
+              "size": null,
+              "image": null,
+              "product": {
+                "id": "prod_desk_lamp",
+                "name": "Desk lamp",
+                "description": "Warm desk lamp with a dimmable head.",
+                "mrp": 42,
+                "price": 29,
+                "images": [
+                  "/uploads/demo/product-1.webp"
+                ],
+                "category": "Home & Kitchen",
+                "storeId": "store_yetiwise",
+                "createdAt": "2026-12-24T14:55:05.931Z",
+                "updatedAt": "2026-12-24T14:55:52.718Z",
+                "quantity": 75,
+                "sku": "YW-005",
+                "lowStockThreshold": 5,
+                "published": true,
+                "sizes": [],
+                "details": {
+                  "care": "Unplug before cleaning",
+                  "brand": "Yetiwise",
+                  "weight": "780 g",
+                  "inTheBox": "Lamp, adapter",
+                  "material": "Aluminium",
+                  "dimensions": "40 x 15 x 15 cm"
+                }
+              }
+            },
+            {
+              "id": 149,
+              "orderId": "order_1",
+              "productId": "prod_city_sneakers",
+              "quantity": 1,
+              "price": 54,
+              "originalPrice": 54,
+              "offer": null,
+              "variantId": "var_city_sneakers_white_41",
+              "color": "White",
+              "size": "41",
+              "image": "/uploads/demo/product-7.webp",
+              "product": {
+                "id": "prod_city_sneakers",
+                "name": "City sneakers",
+                "description": "Cushioned sneakers for daily wear.",
+                "mrp": 72,
+                "price": 54,
+                "images": [
+                  "/uploads/demo/product-7.webp"
+                ],
+                "category": "Shoes",
+                "storeId": "store_yetiwise",
+                "createdAt": "2026-12-24T14:55:05.951Z",
+                "updatedAt": "2026-12-24T14:55:52.722Z",
+                "quantity": 91,
+                "sku": "YW-010",
+                "lowStockThreshold": 5,
+                "published": true,
+                "sizes": [
+                  "39",
+                  "40",
+                  "41",
+                  "42",
+                  "43"
+                ],
+                "details": {
+                  "care": "Wipe with a damp cloth",
+                  "brand": "Yetiwise",
+                  "weight": "620 g",
+                  "inTheBox": "Pair of sneakers",
+                  "material": "Mesh and rubber",
+                  "dimensions": "Standard fit"
+                }
+              }
+            }
+          ],
+          "address": {
+            "id": "addr_1",
+            "userId": "user_customer",
+            "name": "Asha Rai",
+            "email": "asha@example.com",
+            "street": "12 Lakeside Road",
+            "city": "Pokhara",
+            "state": "Gandaki",
+            "zip": "33700",
+            "country": "Nepal",
+            "phone": "+977 9801234567",
+            "createdAt": "2026-12-24T14:55:52.282Z"
+          },
+          "returns": [],
+          "store": {
+            "id": "store_yetiwise",
+            "name": "Yetiwise",
+            "username": "yetiwise",
+            "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+            "address": "Lakeside Road, Pokhara 33700, Nepal",
+            "logo": "/uploads/demo/happyshop.webp",
+            "email": "hello@yetiwise.example",
+            "contact": "+977 9801112233",
+            "status": "approved",
+            "isActive": true,
+            "trialEndsAt": null,
+            "createdAt": "2026-12-24T14:55:05.912Z",
+            "deliveryFee": 5,
+            "freeDeliveryFrom": 100,
+            "returnDays": 7,
+            "currency": {
+              "code": "USD",
+              "symbol": "$",
+              "decimalPlaces": 2,
+              "locale": "en-US"
+            }
+          },
+          "user": {
+            "id": "user_customer",
+            "name": "Yetiwize Customer",
+            "email": "customer@example.com",
+            "image": ""
+          },
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          }
+        }
+      ],
+      "storeCount": 1
+    }
+  },
+  "POST /api/orders (sent twice)": {
+    "status": 409,
+    "requestBody": {
+      "addressId": "addr_1",
+      "paymentMethod": "COD",
+      "email": "asha@example.com",
+      "couponCode": "OFF10",
+      "verificationId": "chk_1",
+      "expectedTotals": [
+        {
+          "storeId": "store_yetiwise",
+          "total": 97.97,
+          "currency": "USD"
+        }
+      ]
+    },
+    "response": {
+      "error": "This order was already placed. You find it in My Orders.",
+      "reason": "already_placed"
+    }
+  },
+  "GET /api/orders": {
+    "status": 200,
+    "response": [
+      {
+        "id": "order_1",
+        "total": 97.97,
+        "status": "ORDER_PLACED",
+        "userId": "user_customer",
+        "storeId": "store_yetiwise",
+        "addressId": "addr_1",
+        "isPaid": false,
+        "paymentMethod": "COD",
+        "createdAt": "2026-12-24T14:55:52.724Z",
+        "updatedAt": "2026-12-24T14:55:52.724Z",
+        "isCouponUsed": true,
+        "coupon": {
+          "code": "OFF10",
+          "discount": 10,
+          "description": "10% Off for All Users"
+        },
+        "subtotal": 112,
+        "offerDiscount": 8.7,
+        "couponDiscount": 10.33,
+        "offers": [
+          {
+            "id": "offer_lamp_weeks",
+            "name": "Lamp weeks",
+            "type": "PERCENT",
+            "value": 15
+          }
+        ],
+        "deliveryFee": 5,
+        "courier": null,
+        "trackingNumber": null,
+        "trackingUrl": null,
+        "deliveredAt": null,
+        "returnDays": 7,
+        "refunded": 0,
+        "shareLinkId": null,
+        "contactEmail": "asha@example.com",
+        "orderItems": [
+          {
+            "id": 148,
+            "orderId": "order_1",
+            "productId": "prod_desk_lamp",
+            "quantity": 2,
+            "price": 24.65,
+            "originalPrice": 29,
+            "offer": {
+              "id": "offer_lamp_weeks",
+              "name": "Lamp weeks",
+              "type": "PERCENT",
+              "value": 15
+            },
+            "variantId": null,
+            "color": null,
+            "size": null,
+            "image": null,
+            "product": {
+              "id": "prod_desk_lamp",
+              "name": "Desk lamp",
+              "description": "Warm desk lamp with a dimmable head.",
+              "mrp": 42,
+              "price": 29,
+              "images": [
+                "/uploads/demo/product-1.webp"
+              ],
+              "category": "Home & Kitchen",
+              "storeId": "store_yetiwise",
+              "createdAt": "2026-12-24T14:55:05.931Z",
+              "updatedAt": "2026-12-24T14:55:52.718Z",
+              "quantity": 75,
+              "sku": "YW-005",
+              "lowStockThreshold": 5,
+              "published": true,
+              "sizes": [],
+              "details": {
+                "care": "Unplug before cleaning",
+                "brand": "Yetiwise",
+                "weight": "780 g",
+                "inTheBox": "Lamp, adapter",
+                "material": "Aluminium",
+                "dimensions": "40 x 15 x 15 cm"
+              }
+            }
+          },
+          {
+            "id": 149,
+            "orderId": "order_1",
+            "productId": "prod_city_sneakers",
+            "quantity": 1,
+            "price": 54,
+            "originalPrice": 54,
+            "offer": null,
+            "variantId": "var_city_sneakers_white_41",
+            "color": "White",
+            "size": "41",
+            "image": "/uploads/demo/product-7.webp",
+            "product": {
+              "id": "prod_city_sneakers",
+              "name": "City sneakers",
+              "description": "Cushioned sneakers for daily wear.",
+              "mrp": 72,
+              "price": 54,
+              "images": [
+                "/uploads/demo/product-7.webp"
+              ],
+              "category": "Shoes",
+              "storeId": "store_yetiwise",
+              "createdAt": "2026-12-24T14:55:05.951Z",
+              "updatedAt": "2026-12-24T14:55:52.722Z",
+              "quantity": 91,
+              "sku": "YW-010",
+              "lowStockThreshold": 5,
+              "published": true,
+              "sizes": [
+                "39",
+                "40",
+                "41",
+                "42",
+                "43"
+              ],
+              "details": {
+                "care": "Wipe with a damp cloth",
+                "brand": "Yetiwise",
+                "weight": "620 g",
+                "inTheBox": "Pair of sneakers",
+                "material": "Mesh and rubber",
+                "dimensions": "Standard fit"
+              }
+            }
+          }
+        ],
+        "address": {
+          "id": "addr_1",
+          "userId": "user_customer",
+          "name": "Asha Rai",
+          "email": "asha@example.com",
+          "street": "12 Lakeside Road",
+          "city": "Pokhara",
+          "state": "Gandaki",
+          "zip": "33700",
+          "country": "Nepal",
+          "phone": "+977 9801234567",
+          "createdAt": "2026-12-24T14:55:52.282Z"
+        },
+        "returns": [],
+        "store": {
+          "id": "store_yetiwise",
+          "name": "Yetiwise",
+          "username": "yetiwise",
+          "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+          "address": "Lakeside Road, Pokhara 33700, Nepal",
+          "logo": "/uploads/demo/happyshop.webp",
+          "email": "hello@yetiwise.example",
+          "contact": "+977 9801112233",
+          "status": "approved",
+          "isActive": true,
+          "trialEndsAt": null,
+          "createdAt": "2026-12-24T14:55:05.912Z",
+          "deliveryFee": 5,
+          "freeDeliveryFrom": 100,
+          "returnDays": 7,
+          "currency": {
+            "code": "USD",
+            "symbol": "$",
+            "decimalPlaces": 2,
+            "locale": "en-US"
+          }
+        },
+        "user": {
+          "id": "user_customer",
+          "name": "Yetiwize Customer",
+          "email": "customer@example.com",
+          "image": ""
+        },
+        "currency": {
+          "code": "USD",
+          "symbol": "$",
+          "decimalPlaces": 2,
+          "locale": "en-US"
+        },
+        "returnUntil": null
+      }
+    ]
+  },
+  "PATCH /api/orders/:id/cancel": {
+    "status": 200,
+    "response": {
+      "id": "order_1",
+      "total": 97.97,
+      "status": "CANCELLED",
+      "userId": "user_customer",
+      "storeId": "store_yetiwise",
+      "addressId": "addr_1",
+      "isPaid": false,
+      "paymentMethod": "COD",
+      "createdAt": "2026-12-24T14:55:52.724Z",
+      "updatedAt": "2026-12-24T14:55:52.831Z",
+      "isCouponUsed": true,
+      "coupon": {
+        "code": "OFF10",
+        "discount": 10,
+        "description": "10% Off for All Users"
+      },
+      "subtotal": 112,
+      "offerDiscount": 8.7,
+      "couponDiscount": 10.33,
+      "offers": [
+        {
+          "id": "offer_lamp_weeks",
+          "name": "Lamp weeks",
+          "type": "PERCENT",
+          "value": 15
+        }
+      ],
+      "deliveryFee": 5,
+      "courier": null,
+      "trackingNumber": null,
+      "trackingUrl": null,
+      "deliveredAt": null,
+      "returnDays": 7,
+      "refunded": 0,
+      "shareLinkId": null,
+      "contactEmail": "asha@example.com",
+      "orderItems": [
+        {
+          "id": 148,
+          "orderId": "order_1",
+          "productId": "prod_desk_lamp",
+          "quantity": 2,
+          "price": 24.65,
+          "originalPrice": 29,
+          "offer": {
+            "id": "offer_lamp_weeks",
+            "name": "Lamp weeks",
+            "type": "PERCENT",
+            "value": 15
+          },
+          "variantId": null,
+          "color": null,
+          "size": null,
+          "image": null,
+          "product": {
+            "id": "prod_desk_lamp",
+            "name": "Desk lamp",
+            "description": "Warm desk lamp with a dimmable head.",
+            "mrp": 42,
+            "price": 29,
+            "images": [
+              "/uploads/demo/product-1.webp"
+            ],
+            "category": "Home & Kitchen",
+            "storeId": "store_yetiwise",
+            "createdAt": "2026-12-24T14:55:05.931Z",
+            "updatedAt": "2026-12-24T14:55:52.836Z",
+            "quantity": 77,
+            "sku": "YW-005",
+            "lowStockThreshold": 5,
+            "published": true,
+            "sizes": [],
+            "details": {
+              "care": "Unplug before cleaning",
+              "brand": "Yetiwise",
+              "weight": "780 g",
+              "inTheBox": "Lamp, adapter",
+              "material": "Aluminium",
+              "dimensions": "40 x 15 x 15 cm"
+            }
+          }
+        },
+        {
+          "id": 149,
+          "orderId": "order_1",
+          "productId": "prod_city_sneakers",
+          "quantity": 1,
+          "price": 54,
+          "originalPrice": 54,
+          "offer": null,
+          "variantId": "var_city_sneakers_white_41",
+          "color": "White",
+          "size": "41",
+          "image": "/uploads/demo/product-7.webp",
+          "product": {
+            "id": "prod_city_sneakers",
+            "name": "City sneakers",
+            "description": "Cushioned sneakers for daily wear.",
+            "mrp": 72,
+            "price": 54,
+            "images": [
+              "/uploads/demo/product-7.webp"
+            ],
+            "category": "Shoes",
+            "storeId": "store_yetiwise",
+            "createdAt": "2026-12-24T14:55:05.951Z",
+            "updatedAt": "2026-12-24T14:55:52.842Z",
+            "quantity": 92,
+            "sku": "YW-010",
+            "lowStockThreshold": 5,
+            "published": true,
+            "sizes": [
+              "39",
+              "40",
+              "41",
+              "42",
+              "43"
+            ],
+            "details": {
+              "care": "Wipe with a damp cloth",
+              "brand": "Yetiwise",
+              "weight": "620 g",
+              "inTheBox": "Pair of sneakers",
+              "material": "Mesh and rubber",
+              "dimensions": "Standard fit"
+            }
+          }
+        }
+      ],
+      "address": {
+        "id": "addr_1",
+        "userId": "user_customer",
+        "name": "Asha Rai",
+        "email": "asha@example.com",
+        "street": "12 Lakeside Road",
+        "city": "Pokhara",
+        "state": "Gandaki",
+        "zip": "33700",
+        "country": "Nepal",
+        "phone": "+977 9801234567",
+        "createdAt": "2026-12-24T14:55:52.282Z"
+      },
+      "returns": [],
+      "store": {
+        "id": "store_yetiwise",
+        "name": "Yetiwise",
+        "username": "yetiwise",
+        "description": "Yetiwise is a Pokhara shop for everyday gadgets, clothing, and home goods.",
+        "address": "Lakeside Road, Pokhara 33700, Nepal",
+        "logo": "/uploads/demo/happyshop.webp",
+        "email": "hello@yetiwise.example",
+        "contact": "+977 9801112233",
+        "status": "approved",
+        "isActive": true,
+        "trialEndsAt": null,
+        "createdAt": "2026-12-24T14:55:05.912Z",
+        "deliveryFee": 5,
+        "freeDeliveryFrom": 100,
+        "returnDays": 7,
+        "currency": {
+          "code": "USD",
+          "symbol": "$",
+          "decimalPlaces": 2,
+          "locale": "en-US"
+        }
+      },
+      "user": {
+        "id": "user_customer",
+        "name": "Yetiwize Customer",
+        "email": "customer@example.com",
+        "image": ""
+      },
+      "currency": {
+        "code": "USD",
+        "symbol": "$",
+        "decimalPlaces": 2,
+        "locale": "en-US"
+      }
+    }
+  },
+  "POST /api/stores/:slug/subscribe": {
+    "status": 201,
+    "requestBody": {
+      "email": "a@example.com"
+    },
+    "response": {
+      "ok": true
+    }
+  },
+  "POST /api/visits": {
+    "status": 202,
+    "requestBody": {
+      "visitorId": "806d8a2c-165d-407d-b7ea-cbbda87a1b38",
+      "storeId": "store_yetiwise"
+    },
+    "response": {
+      "ok": true
+    }
+  }
+}

@@ -1,0 +1,770 @@
+/* Notch.jsx */
+
+@layer components {
+    .shop.t-notch {
+        --bg: #fff;
+        --ink: #161618;
+        --accent: #161618;
+        --on-accent: #fff;
+        --btn: #161618;
+        --on-btn: #fff;
+        --card: #f3f3f5;
+        --line: #1616181f;
+        --warn: #b3261e;
+        --star: #f39a1a;
+        --display: "Instrument Sans", system-ui, sans-serif;
+        --dw: 600;
+        --ls: -.035em;
+        --text: "Instrument Sans", system-ui, sans-serif;
+        --r: 28px;
+        --rb: 30px;
+        --rb2: 16px;
+        --rs: 14px;
+        --deal: #161618;
+        --on-deal: #fff;
+        --cut: 28px;
+    }
+
+    .shop.t-notch .badge {
+        border-radius: 20px;
+    }
+
+    .shop.t-notch .nt-top .wrap {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 26px;
+        padding: 12px 0;
+        margin-top: 18px;
+        border-block: 1.5px solid var(--line);
+    }
+
+    .shop.t-notch .nt-top .logo {
+        font: 700 22px/1 var(--display);
+        letter-spacing: -.03em;
+    }
+
+    .shop.t-notch .nt-top nav {
+        display: flex;
+        gap: 32px;
+        margin: auto;
+    }
+
+    .shop.t-notch .nt-top nav a {
+        padding: 9px 0;
+        opacity: .75;
+    }
+
+    .shop.t-notch .nt-top nav [aria-current] {
+        opacity: 1;
+        font-weight: 600;
+    }
+
+    .shop.t-notch .right {
+        display: flex;
+        gap: 8px;
+    }
+
+    .shop.t-notch .circle {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        flex: none;
+    }
+
+    .shop.t-notch .circle.edge {
+        border: 1.5px solid var(--line);
+    }
+
+    .shop.t-notch .pill-cart {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 1.5px solid var(--line);
+        border-radius: 30px;
+        padding: 3px 3px 3px 18px;
+        font-weight: 600;
+    }
+
+    .shop.t-notch .pill-cart i {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #161618;
+        color: #fff;
+        display: grid;
+        place-items: center;
+    }
+
+    .shop.t-notch .head {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 24px 60px;
+        align-items: end;
+        padding: 38px 0 34px;
+    }
+
+    .shop.t-notch .head h1 {
+        font-size: clamp(40px, 6vw, 82px);
+        line-height: 1.02;
+        max-width: 12.500em;
+    }
+
+    .shop.t-notch .head em {
+        font-weight: 400;
+    }
+
+    .shop.t-notch .proof {
+        display: grid;
+        gap: 8px;
+        justify-items: start;
+    }
+
+    .shop.t-notch .proof .stars {
+        font-size: 19px;
+    }
+
+    .shop.t-notch .proof p b {
+        font-size: 26px;
+    }
+
+    .shop.t-notch .proof .btn {
+        min-width: 176px;
+        margin-top: 6px;
+    }
+
+    .shop.t-notch .three {
+        display: grid;
+        grid-template-columns: 1.250fr .760fr 1fr;
+        gap: 14px;
+        height: clamp(370px, 34vw, 470px);
+    }
+
+    .shop.t-notch .three > div {
+        position: relative;
+    }
+
+    .shop.t-notch .three .photo {
+        display: block;
+        height: 100%;
+        border-radius: var(--r);
+        overflow: hidden;
+    }
+
+    .shop.t-notch .three .photo img {
+        transition: transform .5s;
+    }
+
+    .shop.t-notch .three > div:hover img {
+        transform: scale(1.04);
+    }
+
+    .shop.t-notch .three h2, .shop.t-notch .corner {
+        position: absolute;
+        background: var(--bg);
+        z-index: 1;
+    }
+
+    .shop.t-notch .three h2 {
+        font-size: clamp(21px, 2.100vw, 29px);
+        line-height: 1.1;
+        padding: 0 22px 18px 6px;
+    }
+
+    .shop.t-notch .n1 h2 {
+        left: 0;
+        top: 0;
+        border-radius: 0 0 var(--cut) 0;
+    }
+
+    .shop.t-notch .n3 h2 {
+        right: 0;
+        bottom: 0;
+        padding: 18px 6px 0 22px;
+        border-radius: var(--cut) 0 0 0;
+    }
+
+    .shop.t-notch .three h2::before, .shop.t-notch .three h2::after, .shop.t-notch .corner::before, .shop.t-notch .corner::after {
+        content: "";
+        position: absolute;
+        width: var(--cut);
+        height: var(--cut);
+    }
+
+    .shop.t-notch .n1 h2::before {
+        left: 100%;
+        top: 0;
+        background: radial-gradient(circle at 100% 100%, #0000 calc(var(--cut) - .5px), var(--bg) var(--cut));
+    }
+
+    .shop.t-notch .n1 h2::after {
+        left: 0;
+        top: 100%;
+        background: radial-gradient(circle at 100% 100%, #0000 calc(var(--cut) - .5px), var(--bg) var(--cut));
+    }
+
+    .shop.t-notch .n3 h2::before, .shop.t-notch .corner::before {
+        right: 100%;
+        bottom: 0;
+        background: radial-gradient(circle at 0 0, #0000 calc(var(--cut) - .5px), var(--bg) var(--cut));
+    }
+
+    .shop.t-notch .n3 h2::after, .shop.t-notch .corner::after {
+        right: 0;
+        bottom: 100%;
+        background: radial-gradient(circle at 0 0, #0000 calc(var(--cut) - .5px), var(--bg) var(--cut));
+    }
+
+    .shop.t-notch .white {
+        background: #fff;
+        color: #161618;
+        position: absolute;
+        z-index: 1;
+    }
+
+    .shop.t-notch .n1 .white {
+        left: 20px;
+        bottom: 20px;
+    }
+
+    .shop.t-notch .n3 .white {
+        left: 20px;
+        top: 20px;
+    }
+
+    .shop.t-notch .n2 p {
+        position: absolute;
+        left: 20px;
+        right: 84px;
+        bottom: 22px;
+        color: #fff;
+        font-weight: 600;
+        font-size: 20px;
+        line-height: 1.2;
+    }
+
+    .shop.t-notch .n2 .photo::after {
+        content: "";
+        position: absolute;
+        inset: 50% 0 0;
+        border-radius: 0 0 28px 28px;
+        background: linear-gradient(#0000, #3a1200cc);
+    }
+
+    .shop.t-notch .n2 .circle {
+        position: absolute;
+        right: 18px;
+        bottom: 20px;
+        color: #fff;
+        border: 1.5px solid #fff;
+    }
+
+    .shop.t-notch .n2 .circle:hover {
+        background: #fff;
+        color: #161618;
+    }
+
+    .shop.t-notch .slider {
+        grid-auto-columns: clamp(220px, 23.500%, 300px);
+        gap: 16px;
+        padding-bottom: 6px;
+    }
+
+    .shop.t-notch .view {
+        position: relative;
+        background: var(--card);
+        border-radius: 24px;
+    }
+
+    .shop.t-notch .view > a {
+        display: block;
+        height: clamp(200px, 22vw, 290px);
+        padding: 30px;
+    }
+
+    .shop.t-notch .view img {
+        width: 100%;
+        height: 100%;
+        transition: transform .3s;
+    }
+
+    .shop.t-notch .view:hover img {
+        transform: scale(1.06);
+    }
+
+    .shop.t-notch .view .badge {
+        position: absolute;
+        left: 14px;
+        top: 14px;
+    }
+
+    .shop.t-notch .corner {
+        --cut: 18px;
+        right: 0;
+        bottom: 0;
+        padding: 8px 0 0 8px;
+        border-radius: 26px 0 0 0;
+    }
+
+    .shop.t-notch .corner .quick {
+        border-radius: 50%;
+        width: 48px;
+        height: 48px;
+    }
+
+    .shop.t-notch .card .foot {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 2px 12px;
+        padding: 12px 4px 0;
+    }
+
+    .shop.t-notch .card .rate {
+        padding: 0 4px;
+    }
+
+    .shop.t-notch h3 {
+        font-size: 18px;
+        letter-spacing: -.01em;
+    }
+
+    .shop.t-notch .bento {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: 290px 290px;
+        gap: 14px;
+    }
+
+    .shop.t-notch .bento .photo {
+        position: relative;
+        border-radius: 28px;
+        overflow: hidden;
+    }
+
+    .shop.t-notch .bento b {
+        position: absolute;
+        left: 16px;
+        bottom: 16px;
+        background: #fff;
+        border-radius: 20px;
+        padding: 7px 15px;
+        font-weight: 600;
+    }
+
+    .shop.t-notch .nt-foot {
+        padding: 0 0 24px;
+    }
+
+    .shop.t-notch .nt-foot .in {
+        background: var(--card);
+        border-radius: 28px;
+        padding: clamp(24px, 4vw, 56px);
+        display: grid;
+        grid-template-columns: 1.100fr 1fr 1.200fr;
+        gap: 32px 48px;
+    }
+
+    @media (max-width: 900px) {
+        .shop.t-notch .three {
+            height: auto;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .shop.t-notch .three .photo {
+            height: 330px;
+        }
+
+        .shop.t-notch .n1 {
+            grid-column: 1/-1;
+        }
+
+        .shop.t-notch .bento {
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: none;
+            grid-auto-rows: 240px;
+        }
+
+        .shop.t-notch .bento .wide {
+            grid-column: span 2;
+        }
+
+        .shop.t-notch .nt-foot .in {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .shop.t-notch .nt-top nav {
+            order: 3;
+            width: 100%;
+            justify-content: space-between;
+            gap: 0;
+        }
+
+        .shop.t-notch .right {
+            margin-left: auto;
+        }
+
+        .shop.t-notch .head {
+            grid-template-columns: 1fr;
+            padding-top: 24px;
+        }
+
+        .shop.t-notch .three {
+            grid-template-columns: 1fr;
+        }
+
+        .shop.t-notch .three .photo {
+            height: 300px;
+        }
+
+        .shop.t-notch .slider {
+            grid-auto-columns: 66%;
+        }
+
+        .shop.t-notch .bento {
+            grid-auto-rows: 224px;
+        }
+
+        .shop.t-notch .bento b {
+            left: 10px;
+            bottom: 10px;
+            padding: 5px 12px;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .shop.t-notch .items .view > a {
+            height: 170px;
+            padding: 18px;
+        }
+    }
+
+    .shop.t-notch {
+        --star: #f39a1a;
+    }
+
+    .shop.t-notch .head em {
+        font-style: italic;
+        font-weight: 400;
+    }
+
+    .shop.t-notch .nt-top nav a {
+        font-weight: 500;
+    }
+
+    .shop.t-notch .pill-cart {
+        min-height: 48px;
+    }
+
+    .shop.t-notch .pill-cart .number {
+        margin-left: -2px;
+    }
+
+    .shop.t-notch .right .circle.edge {
+        border-width: 1.5px;
+    }
+
+    .shop.t-notch .pill-cart:hover i, .shop.t-notch .circle.edge:hover {
+        background: var(--accent);
+        color: var(--on-accent);
+    }
+
+    .shop.t-notch .three .photo {
+        background: #e4ecdf;
+    }
+
+    .shop.t-notch .n2 .photo {
+        background: #f3d9b8;
+    }
+
+    .shop.t-notch .n3 .photo {
+        background: #f2d3dc;
+    }
+
+    .shop.t-notch .three .btn.white, .shop.t-notch .dark-tile .btn {
+        background: #fff;
+        color: #161618;
+    }
+
+    .shop.t-notch .three .btn.white:hover {
+        background: #161618;
+        color: #fff;
+        filter: none;
+    }
+
+    .shop.t-notch .three h2 {
+        max-width: 84%;
+        display: block;
+    }
+
+    .shop.t-notch .n1 .stands {
+        padding: 12% 8% 8%;
+    }
+
+    .shop.t-notch .n2 .stands {
+        padding: 9% 9% 88px;
+    }
+
+    .shop.t-notch .n3 .stands {
+        padding: 72px 8% 64px;
+    }
+
+    .shop.t-notch .n2 p {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .shop.t-notch .n2 .circle {
+        z-index: 1;
+    }
+
+    .shop.t-notch .n2 p {
+        z-index: 1;
+    }
+
+    .shop.t-notch .slider {
+        display: grid;
+        grid-auto-flow: column;
+        justify-content: start;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+    }
+
+    .shop.t-notch .slider > * {
+        scroll-snap-align: start;
+        min-width: 0;
+    }
+
+    .shop.t-notch .arrows {
+        display: flex;
+        gap: 8px;
+    }
+
+    .shop.t-notch .arrows button {
+        width: 46px;
+        height: 46px;
+        display: grid;
+        place-items: center;
+        border: 1.5px solid var(--line);
+        border-radius: 50%;
+    }
+
+    .shop.t-notch .arrows button:hover {
+        background: var(--ink);
+        color: var(--bg);
+    }
+
+    .shop.t-notch .view .inside img {
+        padding: 0;
+    }
+
+    .shop.t-notch .corner .quick:hover {
+        background: #45454b;
+        color: #fff;
+    }
+
+    .shop.t-notch .bento .photo {
+        background: #eceff3;
+    }
+
+    .shop.t-notch .bento .b1 {
+        grid-column: span 2;
+        grid-row: span 2;
+        background: #dfe7f1;
+    }
+
+    .shop.t-notch .bento .b2 {
+        background: #f4e4cf;
+    }
+
+    .shop.t-notch .bento .b3 {
+        background: #e2eddf;
+    }
+
+    .shop.t-notch .bento .b4 {
+        grid-column: span 2;
+        background: #ece3f3;
+    }
+
+    .shop.t-notch .dark-tile {
+        border-radius: 28px;
+        background: #161618;
+        color: #fff;
+        padding: 24px;
+        display: grid;
+        align-content: space-between;
+        justify-items: start;
+        gap: 10px;
+        min-width: 0;
+        order: 0;
+    }
+
+    .shop.t-notch .bento .b1 {
+        order: -1;
+    }
+
+    .shop.t-notch .dark-tile strong {
+        font: 600 clamp(46px, 5.6vw, 80px)/1 var(--display);
+        letter-spacing: -.06em;
+        overflow-wrap: anywhere;
+    }
+
+    .shop.t-notch .bento .b4 .stands {
+        padding: 4%;
+    }
+
+    .shop.t-notch .bento b {
+        max-width: calc(100% - 32px);
+    }
+
+    .shop.t-notch .bento .b2 {
+        order: 1;
+    }
+
+    .shop.t-notch .bento .b3 {
+        order: 1;
+    }
+
+    .shop.t-notch .bento .b4 {
+        order: 2;
+    }
+
+    .shop.t-notch .bento[data-count='3'] .b3 {
+        grid-column: span 2;
+    }
+
+    .shop.t-notch .bento[data-count='2'] .b1 {
+        grid-row: span 1;
+    }
+
+    .shop.t-notch .bento[data-count='2'] {
+        grid-template-rows: 340px;
+    }
+
+    .shop.t-notch .bento[data-count='1'] {
+        grid-template-rows: 340px;
+    }
+
+    .shop.t-notch .bento[data-count='1'] .b1 {
+        grid-row: span 1;
+        grid-column: span 3;
+    }
+
+    .shop.t-notch .inner-foot {
+        background: var(--card);
+        border-radius: 28px;
+        padding: clamp(24px, 4vw, 56px);
+        display: grid;
+        grid-template-columns: 1.1fr 1fr 1.2fr;
+        gap: 32px 48px;
+    }
+
+    .shop.t-notch .inner-foot > * {
+        min-width: 0;
+    }
+
+    .shop.t-notch {
+        --foot: var(--bg);
+    }
+
+    .shop.t-notch .platform .wrap {
+        padding-top: 0;
+    }
+
+    .shop.t-notch .search .field, .shop.t-notch .tools .field {
+        border-radius: 24px;
+    }
+
+    .shop.t-notch .sign-up .field {
+        border-radius: 24px;
+    }
+
+    .shop.t-notch .stepper > div {
+        border-radius: 24px;
+    }
+
+    @media (max-width: 900px) {
+        .shop.t-notch .bento .b1 {
+            grid-row: auto;
+            grid-column: auto;
+        }
+
+        .shop.t-notch .bento[data-count='1'] .b1 {
+            grid-column: auto;
+        }
+
+        .shop.t-notch .bento[data-count] {
+            grid-template-rows: none;
+        }
+
+        .shop.t-notch .bento[data-count='2'] .b1 {
+            grid-column: span 2;
+        }
+
+        .shop.t-notch .inner-foot {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .shop.t-notch .bento b {
+            max-width: calc(100% - 20px);
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .shop.t-notch .dark-tile {
+            padding: 18px;
+        }
+
+        .shop.t-notch .dark-tile .btn {
+            padding-inline: 14px;
+        }
+
+        .shop.t-notch .nt-top nav a {
+            font-size: 15px;
+        }
+    }
+
+    .shop.t-notch .three {
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    .shop.t-notch .three > div {
+        min-height: 0;
+    }
+
+    .shop.t-notch .bento .b4 {
+        grid-column: auto;
+    }
+
+    .shop.t-notch .bento[data-count='3'] .b3 {
+        grid-column: span 2;
+    }
+
+    .shop.t-notch .bento .stands {
+        position: absolute;
+        inset: 0;
+    }
+
+    @media (max-width: 900px) {
+        .shop.t-notch .three {
+            grid-template-rows: none;
+        }
+
+        .shop.t-notch .bento[data-count] .b3 {
+            grid-column: auto;
+        }
+
+        .shop.t-notch .bento .b4 {
+            grid-column: span 2;
+        }
+    }
+}

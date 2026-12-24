@@ -5,8 +5,8 @@
 | Plan | Price / month | Products | Active offers | Tracked links | Staff | Extras | Templates |
 |---|---|---|---|---|---|---|---|
 | Starter | Free | 20 | 1 | 5 | 1 | Store page | Studio |
-| Growth | $19 | 200 | 20 | 50 | 5 | Low stock alerts, sales reports | Playful, Loom, Studio |
-| Business | $49 | Unlimited | Unlimited | Unlimited | 25 | Growth extras, advanced reports, priority listing | Playful, Loom, Studio |
+| Growth | $19 | 200 | 20 | 50 | 5 | Low stock alerts, sales reports | Playful, Loom, Studio, Stride, Blocks, Notch, Bloom, Market, Drop |
+| Business | $49 | Unlimited | Unlimited | Unlimited | 25 | Growth extras, advanced reports, priority listing | Playful, Loom, Studio, Stride, Blocks, Notch, Bloom, Market, Drop |
 
 These are the values a new database starts with (`backend/src/lib/plan-catalog.js` for the seed, and the migrations). The API reads the `Plan` table, and admins change it at `/admin/plans`: names, prices, limits, features, integrations and templates.
 
@@ -85,9 +85,10 @@ These are the values a new database starts with (`backend/src/lib/plan-catalog.j
 - A store with a theme has its own pages under `/b/[slug]`: `/products` (search, category, offer and sort are in the address), `/products/[productId]`, `/offers`, `/reviews` and `/cart` (`frontend/components/site/PlayfulPages.jsx`). Stores without a theme are sent to the marketplace's pages. Products and products on offer come 12 to a page, reviews 9 (6 on a product page) and offers 6, with the page number in the address (`Paged` in `playful-shared.jsx`). Between two pages of the store the shapes of the next one show (`PlayfulSkeleton.jsx`). The first page a shopper opens has none: the server only answers once it has the store, so that a missing store is a real 404. Both carts are the same one, for all stores: the store's cart also lists and orders products from other stores.
 - The vendor picks up to 8 favorite products for the home page. Publishing without any is refused, unless the store has no products (`productPicks` in `site-blocks.js`).
 - **Loom** has its own sections (`loom-*`): square cuts, strong color and one typeface that also has Devanagari. `frontend/components/site/LoomSite.jsx` draws it, `LoomPages.jsx` its other pages. `frontend/lib/weave.js` makes the pattern from the store's name, so it needs no image and changes when the store is renamed. The vendor picks one of four colors in the menu section.
+- **Stride, Blocks, Notch, Bloom, Market and Drop** have their own sections (`backend/src/lib/shop-blocks.js`) and are drawn from `frontend/components/site/shops/`: one file and one CSS file each, with the other pages shared in `ShopPages.jsx`. Favorite products are optional in these six, so they can be published without filling anything in.
 - What the themes share (addresses, the product list, page numbers, the newsletter form) is in `frontend/components/site/theme.jsx`. A new theme needs its name in `THEMES` and its sections in `site-blocks.js`, a component in `themes` of `StoreSite.jsx`, and a sketch in `TemplateThumb.jsx`.
 - The newsletter form saves addresses in `StoreSubscriber`. Owners download the list at `/store/template`. Nothing is sent from here, and there is no unsubscribe link or rate limit yet.
-- The `playful_template` migration adds Playful to Growth and Business. The `loom_template` migration does the same for Loom. The `remove_basic_templates` migration removes Classic, Showcase and Catalog, which came first. One that a store has a draft of is unpublished instead. The `storefront_design` migration adds Studio to Starter, Growth and Business. An admin can take it off a plan at `/admin/templates`.
+- The `playful_template` migration adds Playful to Growth and Business. The `loom_template` migration does the same for Loom. The `remove_basic_templates` migration removes Classic, Showcase and Catalog, which came first. One that a store has a draft of is unpublished instead. The `storefront_design` migration adds Studio to Starter, Growth and Business. The `shop_templates` migration adds the six above to Growth and Business. Run it only once the storefront that draws them is live. An admin can take it off a plan at `/admin/templates`.
 
 ## Storefront design
 
@@ -99,7 +100,7 @@ What owners can change at `/store/template/edit`, and what keeps one store's cha
 - `sections`: standard pages can add, move, copy, remove and hide sections. A theme only accepts its own.
 - `css`: custom CSS for the home page only, compiled by `backend/src/lib/site-css.js`. It is an allowlist: a property, function or at-rule that is not listed is refused with its line number. No `url()`, `@import`, `@font-face`, `position: fixed` or `!important`.
 
-**Free sections.** A section of type `free` has no fixed look. It is a tree of elements (`nodes`) the vendor arranges: containers, texts, pictures, lists of products, search, filters. Its header and footer also show on product pages. A page can have ready-made and free sections side by side, and an older page stays as it is until somebody adds one. Themes (Playful, Loom) do not accept them.
+**Free sections.** A section of type `free` has no fixed look. It is a tree of elements (`nodes`) the vendor arranges: containers, texts, pictures, lists of products, search, filters. Its header and footer also show on product pages. A page can have ready-made and free sections side by side, and an older page stays as it is until somebody adds one. Themes (every template except Studio) do not accept them.
 
 - An element is `{ id, type, props?, style?, tablet?, mobile?, hover?, itemHover?, children? }`. `backend/src/lib/site-nodes.js` lists the elements and styles and checks them. `frontend/lib/site-nodes.js` makes CSS from the styles, and has the tree functions of the editor. `frontend/components/site/FreeSection.jsx` draws the elements. A new element needs all three.
 - `tokens` are colors with a name (`$sand`). `components` are elements made once and used in several places, with other texts and pictures in each.
@@ -254,7 +255,7 @@ Every link uses `frontend/components/Link.jsx`, and code that opens a page uses 
 
 ## Categories
 
-- Admins add, rename and delete the shared categories at `/admin/categories`. Every vendor can pick these for a product.
+- Admins add, rename and delete the shared categories at `/admin/categories`. The page is not in the admin menu; open it by its address. Every vendor can pick these for a product.
 - Vendors add their own at `/store/categories`, on the products page or in the product form, and can give any category in their list an image (`StoreCategory`, `backend/src/lib/categories.js`). Their list is those rows plus whatever their products use. Another vendor is not offered them. In `/shop` they show like any other category once they have a live product.
 - A name exists once in `Category`, with `isShared` false for one made by a vendor. Two vendors who add the same name share the row. A vendor's rename moves only their own products: to a new row if somebody else uses the old one. A vendor's category goes away with its last vendor. An admin who adds the same name opens it to everyone.
 - A vendor's new category has no sizes. One made by renaming keeps the sizes it had.
@@ -281,6 +282,25 @@ Every link uses `frontend/components/Link.jsx`, and code that opens a page uses 
 
 - `/store/shipping` groups orders by status next to the delivery address. Marking one as shipped opens it first, to add the courier, a tracking number and a link (all optional). They can be changed later, and the shopper sees them in My Orders. The status is not read from the courier: the store still marks an order as delivered.
 - `/store/earnings` adds up order totals after discounts, without cancelled orders. It is not a record of payouts, which do not exist yet.
+
+## Confirming the email address at checkout
+
+- An order needs an email address the shopper has confirmed. The cart asks for it, `POST /api/checkout/email` mails a code of 4 digits, `POST /api/checkout/email/verify` checks it, and `POST /api/orders` takes the `verificationId`, once. The rules are in `backend/src/lib/checkout.js`.
+- A code works for 5 minutes and 5 tries. After that the shopper has 30 minutes to place the order, so a changed price does not ask for a new code. One checkout belongs to one account and one address and pays for one cart, whose stores each get their order.
+- Limits: one mail a minute for each address, 10 an hour for an account and for an address, 20 guesses a day for an account and 40 for an address, plus limits by IP address.
+- Codes are stored as a keyed hash. They are never in an answer of the API, and never in the log, also not in development. **Without the platform's email server (`/admin/settings`) nobody can order.** The admin dashboard says so. For local work run a mail catcher such as Mailpit and enter it there.
+- `Order.contactEmail` is that address. Mail about the order goes to it. Orders from before have none and use the address of the account.
+- Temporary addresses are refused there and in `POST /api/addresses` (`backend/src/lib/emails.js`). The list is `backend/src/data/disposable-domains.txt`, from the public `disposable-email-domains` project. `npm run emails:update` in `backend` downloads the current one; do that about once a month, by hand or with a cron job on the server. The API reads the new file within an hour, without a restart. A deploy puts the list from the repository back. `ALWAYS_FINE` holds large providers that are never blocked.
+- The `checkout_email_admin_users` migration adds this. The API and the storefront have to be deployed together: an older storefront cannot place orders with the new API.
+
+## Admin dashboard
+
+- Menu: Marketplace (vendors, customers, users & roles), Catalog, Sales, Marketing, Storefronts, Plans, Platform. It is the list in `frontend/components/admin/AdminLayout.jsx`.
+- `/admin/users` gives and takes admin access and Plus, and suspends an account. A suspended account is signed out at once, and so are its AI apps; its store stays online until it is turned off under Vendors. Nobody can take away their own access, so an admin is always left. The role VENDOR is not set here: it follows from an approved store.
+- Admins can cancel an order until it ships, take a product down, delete a review and remove a newsletter address. They cannot publish a product, move an order forward or answer a return: that is up to the store.
+- `/admin/activity` lists what admins changed (`AdminEvent`, written with `logAdmin()` in `backend/src/lib/admin-log.js`). Never put a secret in it.
+- A template shows the picture an admin chose, else the one in `frontend/assets/templates` (for the three it starts with), else a sketch of its sections. All are 4 to 3.
+- Pages with `data-fills` (the two page editors) get exactly the height of the window from `DashboardShell` when it is at least 1024 pixels wide, and scroll inside their own panels. A panel that scrolls has to be `relative`: hidden file inputs are placed absolutely, and would otherwise make the dashboard longer.
 
 ## Adding Stripe later
 

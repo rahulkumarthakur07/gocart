@@ -5,6 +5,7 @@ import { useNavigate } from "@/lib/navigation"
 import { ArrowLeftIcon } from "lucide-react"
 import toast from "react-hot-toast"
 import Loading from "@/components/Loading"
+import PageAction from "@/components/dashboard/PageAction"
 import PublishDrawer from "@/components/site/PublishDrawer"
 import SiteEditor from "@/components/site/SiteEditor"
 import SitePreview from "@/components/site/SitePreview"
@@ -129,7 +130,14 @@ export default function EditTemplate() {
     }
 
     return (
-        <div className="text-sm text-slate-500">
+        <div data-fills className="text-sm text-slate-500 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+            <PageAction>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                    <button type="button" onClick={() => setPreview(true)} className={gray}>Preview</button>
+                    <button type="button" disabled={!dirty || saving} onClick={save} className={gray}>Save draft</button>
+                    <button type="button" disabled={saving || !draft.allowed || (!dirty && !draft.changed)} onClick={() => setPublishing(true)} className="rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:bg-slate-100 disabled:text-slate-400">Publish</button>
+                </div>
+            </PageAction>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                     <Link href="/store/template" aria-label="Back to templates" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><ArrowLeftIcon size={18} /></Link>
@@ -137,11 +145,6 @@ export default function EditTemplate() {
                         <h2 className="text-base font-medium text-slate-800">{draft.templateName}</h2>
                         <p className="text-xs text-slate-400">{dirty ? 'Unsaved changes' : draft.changed ? 'Draft saved. Shoppers do not see it yet.' : 'This is the live page'}</p>
                     </div>
-                </div>
-                <div className="flex flex-wrap gap-3">
-                    <button type="button" onClick={() => setPreview(true)} className={gray}>Preview</button>
-                    <button type="button" disabled={!dirty || saving} onClick={save} className={gray}>Save draft</button>
-                    <button type="button" disabled={saving || !draft.allowed || (!dirty && !draft.changed)} onClick={() => setPublishing(true)} className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800 disabled:bg-slate-100 disabled:text-slate-400">Publish</button>
                 </div>
             </div>
             {!draft.allowed && <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-amber-600">{draft.basedOn} is not available on your {plan.name} plan. You can save this draft, but not publish it.</p>}

@@ -23,7 +23,7 @@ const CustomerDrawer = ({ customer, onClose }) => {
             <div className="flex items-center gap-3">
                 <Avatar src={customer.image} name={customer.name} size={40} />
                 <div className="min-w-0">
-                    <a href={`mailto:${customer.email}`} className="block truncate font-medium text-green-700 hover:underline">{customer.email}</a>
+                    {customer.email && <a href={`mailto:${customer.email}`} className="block truncate font-medium text-green-700 hover:underline">{customer.email}</a>}
                     {contact && <p>{[contact.phone, contact.city, contact.country].filter(Boolean).join(', ')}</p>}
                 </div>
             </div>

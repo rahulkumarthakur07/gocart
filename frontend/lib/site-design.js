@@ -41,15 +41,15 @@ const fontProps = ({ font, headingFont }) => {
 export function canvasProps(page) {
     const design = page.design || {}
     const { style, ...marks } = fontProps(design)
-    // Playful and Loom have colors of their own. Two of them can be changed.
+    // A theme has colors of its own. Two of them can be changed.
     if (page.theme) {
         const { background, primary } = design
         return {
             ...marks,
             style: {
                 ...style,
-                ...(background && { '--color-play-cream': background, '--loom-paper': background, '--st-bg': background, backgroundColor: background }),
-                ...(primary && { '--color-play-violet': primary, '--loom-accent': primary, '--st-primary': primary }),
+                ...(background && { '--color-play-cream': background, '--loom-paper': background, '--bg': background, '--st-bg': background, backgroundColor: background }),
+                ...(primary && { '--color-play-violet': primary, '--loom-accent': primary, '--accent': primary, '--on-accent': readable(primary), '--btn': primary, '--on-btn': readable(primary), '--st-primary': primary }),
             },
         }
     }

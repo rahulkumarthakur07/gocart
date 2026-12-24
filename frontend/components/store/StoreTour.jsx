@@ -19,18 +19,18 @@ const inDrawer = (name) => `${DRAWER} label:has([name="${name}"])`
 //            the vendor doing it, worked. Without them it just goes to the next step.
 // created    waits until a 'category' or 'product' is added.
 // skip       [text, id of the step to go to, or 'close']
+// locked     what lights up cannot be pressed: the button goes somewhere else.
 // form       the step is in the sidebar with this step's button: closed without saving, the
 //            tour goes back there.
 const drawerOpen = () => Boolean(document.querySelector(DRAWER))
 const steps = [
     { id: 'welcome', path: '/store', title: ({ store }) => `Welcome to ${store.name}`, text: 'Let us show you around. Then we add your first category and your first product together.', next: 'Show me around', skip: ['Not now', 'close'] },
-    { id: 'menu', path: '/store', on: 'phone', target: 'button[aria-label="Open menu"]', title: 'Your menu', text: 'All your pages are in here: products, orders, offers, the look of your store and more.' },
-    { id: 'my-store', path: '/store', on: 'desktop', target: menu('/store/settings'), title: 'My Store', text: 'Your logo, contact details and location. Shoppers see them on your store page.' },
-    { id: 'orders', path: '/store', on: 'desktop', target: menu('/store/orders'), title: 'Orders', text: 'New orders arrive here. Click one to see it, ship it or mark it as paid.' },
-    { id: 'offers', path: '/store', on: 'desktop', target: menu('/store/offers'), title: 'Offers', text: 'Give a discount on one product or on your whole store.' },
-    { id: 'template', path: '/store', on: 'desktop', target: menu('/store/template'), title: 'Template', text: 'Choose how your store page looks, with your own texts and pictures.' },
+    { id: 'menu', path: '/store', on: 'phone', target: '[data-tour="menu"]', side: 'top', title: 'Your menu', text: 'The pages you use most are down here. The rest are under More: offers, the look of your store, staff and so on.' },
+    { id: 'my-store', path: '/store', on: 'desktop', target: menu('/store/settings'), title: 'Storefront', text: 'Your logo, contact details and location, and under Template how your store page looks.' },
+    { id: 'orders', path: '/store', on: 'desktop', target: menu('/store/orders'), title: 'Orders', text: 'New orders arrive here, with shipping and returns beside them. Click one to see it, ship it or mark it as paid.' },
+    { id: 'offers', path: '/store', on: 'desktop', target: menu('/store/offers'), title: 'Marketing', text: 'Give a discount on one product or on your whole store, and make links that count who opens them.' },
     { id: 'todo', path: '/store', target: '[data-tour="todo"]', title: 'What needs you today', text: 'New orders, low stock and reviews without a reply are counted here. Click one to open it.' },
-    { id: 'to-categories', path: '/store', menu: true, target: menu('/store/categories'), title: 'Your first category', text: 'Categories group your products, such as Shoes or Lamps. Let us add one.', next: 'Open Categories', go: '/store/categories', until: () => window.location.pathname === '/store/categories' },
+    { id: 'to-categories', path: '/store', menu: true, locked: true, target: menu('/store/manage-product'), title: 'Your first category', text: 'Categories group your products, such as Shoes or Lamps. They are a tab under Products. Let us add one.', next: 'Open Categories', go: '/store/categories', until: () => window.location.pathname === '/store/categories' },
     { id: 'add-category', path: '/store/categories', target: '[data-tour="add-category"]', title: 'Add a category', text: 'This button opens the form.', next: 'Open the form', click: true, until: drawerOpen, skip: ['Skip', 'to-products'] },
     { id: 'category-form', path: '/store/categories', form: 'add-category', target: DRAWER, side: 'left', title: 'Name your category', text: 'Type a name. An image is optional. Then press Add category.', created: 'category' },
     { id: 'to-products', path: '/store/categories', menu: true, target: menu('/store/manage-product'), title: ({ made }) => made.category ? `${made.category} is ready` : 'Your first product', text: ({ made }) => made.category ? 'Now add a product to put in it.' : 'Now the product itself.', next: 'Open Products', go: '/store/manage-product', until: () => window.location.pathname === '/store/manage-product' },
@@ -39,7 +39,7 @@ const steps = [
     { id: 'product-category', path: '/store/manage-product', form: 'add-product', focus: true, target: inDrawer('category'), side: 'left', title: 'Pick the category', text: ({ made }) => made.category ? `Choose ${made.category}, which you just made.` : 'Your own categories are at the top of the list.' },
     { id: 'product-price', path: '/store/manage-product', form: 'add-product', target: `${DRAWER} div:has(> label > [name="mrp"])`, side: 'left', title: 'Set the price', text: 'MRP is the normal price. Price is what shoppers pay, so it can be lower but not higher.' },
     { id: 'product-form', path: '/store/manage-product', form: 'add-product', target: DRAWER, side: 'left', title: 'Finish your product', text: 'Write a description and add photos under Images. Under Inventory, say how many you have, or it shows as sold out. Then press Add Product.', created: 'product' },
-    { id: 'done', path: '/store/manage-product', title: ({ made }) => made.product ? 'Your first product is in' : 'That was the tour', text: ({ made }) => made.product ? `${made.product} is in your store. Have a look at your store page, or add more products.` : 'You can take it again from My Store.', next: 'Finish', skip: ['See my store', 'store'] },
+    { id: 'done', path: '/store/manage-product', title: ({ made }) => made.product ? 'Your first product is in' : 'That was the tour', text: ({ made }) => made.product ? `${made.product} is in your store. Have a look at your store page, or add more products.` : 'You can take it again from Storefront.', next: 'Finish', skip: ['See my store', 'store'] },
 ]
 const at = (id) => steps.findIndex((step) => step.id === id)
 
@@ -91,6 +91,7 @@ const StoreTour = ({ from }) => {
             if (phone && step.target === DRAWER) return guide.destroy()
             guide.highlight({
                 element: target,
+                disableActiveInteraction: Boolean(step.locked),
                 focus: step.focus ? 'element' : 'popover',
                 popover: {
                     // As plain text below: driver.js would read these as HTML, and they have

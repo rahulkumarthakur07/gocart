@@ -1,11 +1,13 @@
 import { PlusIcon, SquarePenIcon, XIcon } from 'lucide-react';
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import AddressModal from './AddressModal';
+import CheckoutCode, { sendCode } from './CheckoutCode';
 import { useDispatch, useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
 import { useNavigate } from '@/lib/navigation';
 import { api } from '@/lib/api';
-import { getToken } from '@/lib/auth-client';
+import { getStoredUser, getToken } from '@/lib/auth-client';
+import { checkoutError, sameEmail, savedCheckout, saveCheckout } from '@/lib/checkout';
 import { clearCart } from '@/lib/features/cart/cartSlice';
 import { productsChanged } from '@/lib/features/product/productSlice';
 import { formatMoney } from '@/lib/money';
@@ -35,6 +37,28 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/
     const [showAddressModal, setShowAddressModal] = useState(false);
     const [couponCodeInput, setCouponCodeInput] = useState('');
     const [placing, setPlacing] = useState(false);
+    // Set at once, so a second click finds it before the button is drawn again.
+    const busy = useRef(false);
+    // What the shopper typed, or null for the address that is known.
+    const [typedEmail, setTypedEmail] = useState(null);
+    const [emailError, setEmailError] = useState('');
+    // The address that gets or got a code. See lib/checkout.js.
+    const [checkout, setCheckoutState] = useState(null);
+    const [askingCode, setAskingCode] = useState(false);
+    const [account, setAccount] = useState('');
+    const emailInput = useRef(null);
+    const email = typedEmail ?? (selectedAddress?.email || account);
+    const setCheckout = (next) => { setCheckoutState(next); saveCheckout(next); }
+    const isConfirmed = Boolean(checkout?.verified && checkout.until > Date.now() && sameEmail(checkout.email, email));
+
+    useEffect(() => {
+        setAccount(getStoredUser()?.email || '');
+        const saved = savedCheckout();
+        if (!saved) return;
+        setCheckoutState(saved);
+        setTypedEmail(saved.email);
+    }, []);
+
     const coupon = quote.coupon;
     // Stores with different currencies are added up one by one: there is no combined total.
     const mixed = quote.stores.length > 1 && !quote.currency;
@@ -55,36 +79,78 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/
         setShowAddressModal(true);
     }
 
-    const handlePlaceOrder = async () => {
+    const refuseEmail = (message) => {
+        setEmailError(message);
+        emailInput.current?.focus();
+    }
+
+    // The order waits until the email address is confirmed. Then it is placed with everything
+    // the shopper chose before.
+    const handleContinue = async () => {
+        if (busy.current) return;
         if (!getToken()) return navigate(`/login?next=${cartPath}`);
         if (!selectedAddress) return toast.error('Select a delivery address');
         if (!quote.canCheckout) return toast.error('Some items are not available. Update your cart first.');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return refuseEmail('Enter a valid email address');
+        if (isConfirmed) return placeOrder(checkout);
+        // The code that was sent a moment ago still works.
+        if (checkout && !checkout.verified && checkout.until > Date.now() && sameEmail(checkout.email, email)) return setAskingCode(true);
 
+        busy.current = true;
+        setPlacing(true);
+        setEmailError('');
+        try {
+            const sent = await sendCode(email);
+            setCheckout(sent);
+            setTypedEmail(sent.email);
+            setAskingCode(true);
+        } catch (error) {
+            if (error.status === 401) navigate(`/login?next=${cartPath}`);
+            else refuseEmail(checkoutError(error));
+        }
+        busy.current = false;
+        setPlacing(false);
+    }
+
+    const placeOrder = async (confirmed) => {
+        if (busy.current) return;
+        busy.current = true;
         setPlacing(true);
         const storeIds = quote.stores.map(({ id }) => id);
         const pending = toast.loading('placing Order...');
+        const finish = (message) => {
+            setCheckout(null);
+            forgetLinks(storeIds);
+            toast.success(message, { id: pending });
+            dispatch(clearCart());
+            dispatch(productsChanged());
+            // The cart is empty now: "back" skips it.
+            navigate('/orders', { replace: true });
+        }
         try {
             const { storeCount } = await api('/api/orders', {
                 method: 'POST',
                 body: {
                     addressId: selectedAddress.id,
+                    verificationId: confirmed.id,
+                    email: confirmed.email,
                     paymentMethod,
                     couponCode: coupon?.code,
                     expectedTotals: quote.stores.map(({ id, total, currency }) => ({ storeId: id, total, currency: currency.code })),
                     ...linksFor(storeIds),
                 },
             });
-            forgetLinks(storeIds);
-            toast.success(storeCount > 1 ? `Order placed with ${storeCount} stores` : 'Order placed', { id: pending });
-            dispatch(clearCart());
-            dispatch(productsChanged());
-            // The cart is empty now: "back" skips it.
-            navigate('/orders', { replace: true });
+            finish(storeCount > 1 ? `Order placed with ${storeCount} stores` : 'Order placed');
         } catch (error) {
-            toast.error(error.message, { id: pending });
+            const reason = error.data?.reason;
+            // It went through before, and only the answer was lost.
+            if (reason === 'already_placed') return finish(error.message);
+            toast.error(checkoutError(error), { id: pending });
+            if (reason === 'verify_email') setCheckout(null);
             if (error.status === 401) navigate(`/login?next=${cartPath}`);
             // Stock or a price changed: show the shopper the current cart.
             else refresh().catch(() => {});
+            busy.current = false;
             setPlacing(false);
         }
     }
@@ -127,6 +193,12 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/
                         </div>
                     )
                 }
+            </div>
+            <div className='mb-4 pb-4 border-b border-slate-200 text-slate-400'>
+                <label>Email<Required />
+                    <input ref={emailInput} type="email" name="email" autoComplete="email" maxLength={254} value={email} disabled={placing} onChange={(e) => { setTypedEmail(e.target.value); setEmailError('') }} aria-required aria-invalid={Boolean(emailError)} aria-describedby="checkout-email-note" placeholder="name@example.com" className={`mt-1 w-full outline-none text-slate-600 ${look.select}`} />
+                </label>
+                <p id="checkout-email-note" aria-live="polite" className={`mt-1 text-xs ${emailError ? 'text-red-500' : isConfirmed ? 'text-green-600' : ''}`}>{emailError || (isConfirmed ? 'Confirmed' : 'We send a 4-digit code here to confirm your order, and news about it.')}</p>
             </div>
             <div className='pb-4 border-b border-slate-200'>
                 {parts.map((part) => (
@@ -174,9 +246,18 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/
             </div>
             {mixed && <p className='pb-3 text-xs text-slate-400'>These stores use different currencies, so each one has its own total.</p>}
             {quote.storeCount > 1 && <p className='pb-3 text-xs text-slate-400'>Ships as {quote.storeCount} orders, one from each store.</p>}
-            <button disabled={placing} onClick={handlePlaceOrder} className={`w-full text-white active:scale-95 transition-all disabled:opacity-60 ${look.button}`}>Place Order</button>
+            <button disabled={placing} onClick={handleContinue} className={`w-full text-white active:scale-95 transition-all disabled:opacity-60 ${look.button}`}>{placing ? 'One moment...' : isConfirmed ? 'Place Order' : 'Continue'}</button>
 
             {showAddressModal && <AddressModal setShowAddressModal={setShowAddressModal} onAdded={setSelectedAddress} look={look.address} />}
+            {askingCode && checkout && (
+                <CheckoutCode
+                    checkout={checkout}
+                    look={look.address}
+                    onSent={setCheckout}
+                    onVerified={(confirmed) => { setCheckout(confirmed); setAskingCode(false); placeOrder(confirmed) }}
+                    onClose={() => { setAskingCode(false); setTimeout(() => emailInput.current?.focus()) }}
+                />
+            )}
 
         </div>
     )

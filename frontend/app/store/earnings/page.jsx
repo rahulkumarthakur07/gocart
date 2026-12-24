@@ -3,6 +3,7 @@ import { useRef } from "react"
 import { CircleDollarSignIcon, PackageCheckIcon, ShoppingBagIcon, TruckIcon } from "lucide-react"
 import Loading from "@/components/Loading"
 import OtherCurrencyNote from "@/components/dashboard/OtherCurrencyNote"
+import PageAction from "@/components/dashboard/PageAction"
 import RangePicker from "@/components/dashboard/RangePicker"
 import StatCards from "@/components/dashboard/StatCards"
 import StatusPill from "@/components/dashboard/StatusPill"
@@ -45,7 +46,7 @@ export default function StoreEarnings() {
     if (!range) return <Loading />
     if (!data) return (
         <div className="flex flex-col gap-6 text-slate-500">
-            <RangePicker range={range} onChange={pick} options={options} />
+            <PageAction><RangePicker compact range={range} onChange={pick} options={options} /></PageAction>
             {failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />}
         </div>
     )
@@ -56,7 +57,7 @@ export default function StoreEarnings() {
 
     return (
         <div className="flex flex-col gap-6 text-slate-500">
-            <RangePicker range={range} onChange={pick} options={options} period={current ? earnings : null} />
+            <PageAction><RangePicker compact range={range} onChange={pick} options={options} period={current ? earnings : null} /></PageAction>
             <StatCards cards={[
                 { title: all ? 'Total Earnings' : 'Earnings', value: amount(earnings.total), icon: CircleDollarSignIcon },
                 { title: 'Delivered', value: amount(earnings.delivered), icon: PackageCheckIcon },

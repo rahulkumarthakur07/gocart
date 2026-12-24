@@ -8,10 +8,13 @@ export const pageNumbers = (page, count) => Array.from({ length: count }, (_, in
     .flatMap((number, index, all) => index && number - all[index - 1] > 1 ? [0, number] : [number])
 
 // size is how many rows a page shows.
-const DashboardPagination = ({ page, pageCount, onPage, size, onSize }) => {
+const DashboardPagination = ({ page, pageCount, onPage, size, onSize, total, noun }) => {
+    const from = total ? (page - 1) * size + 1 : 0
+    const to = total ? Math.min(page * size, total) : 0
     return (
-        <nav aria-label="Pages" className="flex flex-wrap items-center justify-end gap-1 border-t border-slate-100 px-4 py-3 text-sm text-slate-500">
-            <label className="mr-auto flex items-center gap-2">
+        <nav aria-label="Pages" className="flex flex-wrap items-center justify-end gap-1 border-t border-slate-200 px-3 py-2.5 pl-5 text-sm text-slate-500">
+            <p className="mr-auto">{total ? `${from} to ${to} of ${total.toLocaleString()}${noun ? ` ${noun}` : ''}` : `0 ${noun || 'rows'}`}</p>
+            <label className="flex items-center gap-2">
                 Rows per page
                 <select value={size} onChange={(e) => onSize(Number(e.target.value))} className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-slate-700 outline-none focus:border-green-400">
                     {SIZES.map((number) => <option key={number} value={number}>{number}</option>)}
@@ -23,7 +26,7 @@ const DashboardPagination = ({ page, pageCount, onPage, size, onSize }) => {
                 disabled={page <= 1}
                 className="inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-slate-50 disabled:opacity-40"
             >
-                <ChevronLeft size={16} /> Previous
+                <ChevronLeft size={16} /> <span className="max-sm:sr-only">Previous</span>
             </button>
             {pageNumbers(page, pageCount).map((item, index) => item ? (
                 <button
@@ -43,7 +46,7 @@ const DashboardPagination = ({ page, pageCount, onPage, size, onSize }) => {
                 disabled={page >= pageCount}
                 className="inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-slate-50 disabled:opacity-40"
             >
-                Next <ChevronRight size={16} />
+                <span className="max-sm:sr-only">Next</span> <ChevronRight size={16} />
             </button>
         </nav>
     )

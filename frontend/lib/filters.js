@@ -3,7 +3,7 @@ const words = (value) => value.charAt(0) + value.slice(1).replaceAll('_', ' ').t
 
 export const statusFilter = {
     name: 'status', label: 'Any status',
-    options: ['ORDER_PLACED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'].map((value) => ({ value, label: words(value) })),
+    options: [['ORDER_PLACED', 'Placed'], ['PROCESSING', 'Processing'], ['SHIPPED', 'Shipped'], ['DELIVERED', 'Delivered'], ['CANCELLED', 'Cancelled']].map(([value, label]) => ({ value, label })),
 }
 export const paymentFilter = { name: 'payment', label: 'Any payment', options: [{ value: 'COD', label: 'Cash on delivery' }, { value: 'STRIPE', label: 'Stripe' }] }
 export const stockFilter = { name: 'stock', label: 'Any stock', options: [{ value: 'in', label: 'In stock' }, { value: 'low', label: 'Low stock' }, { value: 'out', label: 'Out of stock' }] }

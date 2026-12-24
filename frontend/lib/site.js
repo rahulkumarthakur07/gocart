@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react"
 import toast from "react-hot-toast"
 import { offerLabel } from "./money"
+import { shopValue } from "./shop-values"
 import { uploadImage } from "./upload"
 
 const average = ({ rating }) => rating.length ? rating.reduce((sum, item) => sum + item.rating, 0) / rating.length : 0
@@ -65,7 +66,7 @@ export function storeValue(store, type, key) {
         case 'loom-offer.text': return offer?.name
         case 'loom-story.heading': return `About *${store.name}*`
         case 'loom-story.text': return store.description
-        default: return undefined
+        default: return shopValue(store, type, key)
     }
 }
 

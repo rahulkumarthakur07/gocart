@@ -36,7 +36,7 @@ export default function AdminBannerPage() {
     return (
         <div className="text-sm text-slate-500">
             <AdminTabs group="Settings" />
-            <form onSubmit={save} className="max-w-xl rounded-xl border border-slate-100 p-5">
+            <form onSubmit={save} className="max-w-xl rounded-xl bg-white border border-slate-100 p-5">
                 <h2 className="text-base font-medium text-slate-800">Offer banner</h2>
                 <p className="mt-1">This strip sits above the storefront. Shoppers who click Claim Offer go to the page you choose.</p>
 
@@ -65,7 +65,7 @@ export default function AdminBannerPage() {
                     </label>
                 )}
 
-                <button className="mt-6 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Save banner</button>
+                <button className="mt-6 rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800">Save banner</button>
             </form>
         </div>
     )

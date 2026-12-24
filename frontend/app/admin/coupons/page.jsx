@@ -1,21 +1,21 @@
 'use client'
 import { useState } from "react"
-import { format } from "date-fns"
-import toast from "react-hot-toast"
-import { DeleteIcon } from "lucide-react"
-import { api } from "@/lib/api"
-import { useList } from "@/lib/list"
+import { PlusIcon, SquarePenIcon, Trash2Icon } from "lucide-react"
+import CouponDrawer from "@/components/admin/CouponDrawer"
+import IconButton from "@/components/dashboard/IconButton"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
-import Required from "@/components/Required"
+import { api } from "@/lib/api"
+import { useList } from "@/lib/list"
+import { notify } from "@/lib/notify"
 
 const columns = [
     { label: 'Code', sort: 'code' },
-    { label: 'Description', className: 'hidden md:table-cell' },
+    { label: 'Description', className: 'hidden lg:table-cell' },
     { label: 'Discount', sort: 'discount', desc: true },
-    { label: 'Expires At', className: 'hidden lg:table-cell', sort: 'expires' },
-    { label: 'New User', className: 'hidden xl:table-cell' },
-    { label: 'For Member', className: 'hidden xl:table-cell' },
+    { label: 'For', className: 'hidden md:table-cell' },
+    { label: 'Expires', className: 'hidden sm:table-cell', sort: 'expires' },
+    { label: 'Status', className: 'hidden sm:table-cell' },
     { label: 'Action' },
 ]
 const filters = [
@@ -23,114 +23,51 @@ const filters = [
     { name: 'audience', label: 'For anyone', options: [{ value: 'all', label: 'Everyone' }, { value: 'new', label: 'New users' }, { value: 'member', label: 'Members' }] },
 ]
 
+const audience = ({ forNewUser, forMember }) => forNewUser && forMember ? 'New Plus members' : forNewUser ? 'New users' : forMember ? 'Plus members' : 'Everyone'
+
 export default function AdminCoupons() {
 
     const list = useList('/api/admin/coupons', { sort: 'created', dir: 'desc' })
+    // The coupon in the sidebar, {} for a new one, or null.
+    const [open, setOpen] = useState(null)
 
-    const [newCoupon, setNewCoupon] = useState({
-        code: '',
-        description: '',
-        discount: '',
-        forNewUser: false,
-        forMember: false,
-        isPublic: true,
-        expiresAt: new Date()
-    })
-
-    const handleAddCoupon = async (e) => {
-        e.preventDefault()
-        // Valid until the end of the chosen day
-        const expiresAt = new Date(`${format(newCoupon.expiresAt, 'yyyy-MM-dd')}T23:59:59`).toISOString()
-        await api('/api/admin/coupons', { method: 'POST', body: { ...newCoupon, expiresAt } })
-        setNewCoupon({ ...newCoupon, code: '', description: '', discount: '' })
-    }
-
-    const handleChange = (e) => {
-        setNewCoupon({ ...newCoupon, [e.target.name]: e.target.value })
-    }
-
-    const deleteCoupon = async (code) => {
-        await api(`/api/admin/coupons/${encodeURIComponent(code)}`, { method: 'DELETE' })
+    const remove = ({ code }) => {
+        if (confirm(`Delete ${code}? Shoppers cannot use it any more. Orders that used it keep their discount.`)) notify(api(`/api/admin/coupons/${encodeURIComponent(code)}`, { method: 'DELETE' }), 'Deleting coupon...', 'Coupon deleted')
     }
 
     return (
-        <div className="text-slate-500">
-
-            {/* Add Coupon */}
-            <form onSubmit={(e) => toast.promise(handleAddCoupon(e), { loading: "Adding coupon...", success: "Coupon added", error: (error) => error.message })} className="rounded-xl border border-slate-100 p-5 text-sm">
-                <h2 className="text-base font-medium text-slate-800">Add Coupons</h2>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <input type="text" placeholder="Coupon Code *" className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
-                        name="code" value={newCoupon.code} onChange={handleChange} required
-                    />
-                    <input type="number" placeholder="Coupon Discount (%) *" min={1} max={100} className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
-                        name="discount" value={newCoupon.discount} onChange={handleChange} required
-                    />
-                </div>
-                <input type="text" placeholder="Coupon Description *" className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
-                    name="description" value={newCoupon.description} onChange={handleChange} required
-                />
-
-                <label>
-                    <p className="mt-3">Coupon Expiry Date<Required /></p>
-                    <input type="date" placeholder="Coupon Expires At" className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400"
-                        name="expiresAt" value={format(newCoupon.expiresAt, 'yyyy-MM-dd')} onChange={handleChange} required
-                    />
-                </label>
-
-                <div className="mt-5">
-                    <div className="flex gap-2 mt-3">
-                        <label className="relative inline-flex items-center cursor-pointer text-gray-900 gap-3">
-                            <input type="checkbox" className="sr-only peer"
-                                name="forNewUser" checked={newCoupon.forNewUser}
-                                onChange={(e) => setNewCoupon({ ...newCoupon, forNewUser: e.target.checked })}
-                            />
-                            <div className="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-green-600 transition-colors duration-200"></div>
-                            <span className="dot absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform duration-200 ease-in-out peer-checked:translate-x-5"></span>
-                        </label>
-                        <p>For New User</p>
-                    </div>
-                    <div className="flex gap-2 mt-3">
-                        <label className="relative inline-flex items-center cursor-pointer text-gray-900 gap-3">
-                            <input type="checkbox" className="sr-only peer"
-                                name="forMember" checked={newCoupon.forMember}
-                                onChange={(e) => setNewCoupon({ ...newCoupon, forMember: e.target.checked })}
-                            />
-                            <div className="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-green-600 transition-colors duration-200"></div>
-                            <span className="dot absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform duration-200 ease-in-out peer-checked:translate-x-5"></span>
-                        </label>
-                        <p>For Member</p>
-                    </div>
-                </div>
-                <button className="mt-4 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Add Coupon</button>
-            </form>
-
-            {/* List Coupons */}
-            <div className="mt-6">
-                <TableCard
-                    list={list}
-                    title="List Coupons"
-                    noun="coupons"
-                    columns={columns}
-                    filters={filters}
-                    empty="No coupons yet"
-                    renderRow={(coupon) => (
-                        <tr key={coupon.code} className="border-t border-slate-100 hover:bg-slate-50/70">
-                            <td className="px-4 py-3 font-medium text-slate-800">{coupon.code}</td>
-                            <td className="hidden px-4 py-3 text-slate-700 md:table-cell">{coupon.description}</td>
-                            <td className="px-4 py-3">
-                                <span className="rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700">{coupon.discount}%</span>
-                            </td>
-                            <td className="hidden px-4 py-3 text-slate-600 lg:table-cell">{format(coupon.expiresAt, 'yyyy-MM-dd')}</td>
-                            <td className="hidden px-4 py-3 xl:table-cell"><StatusPill value={coupon.forNewUser ? 'Yes' : 'No'} /></td>
-                            <td className="hidden px-4 py-3 xl:table-cell"><StatusPill value={coupon.forMember ? 'Yes' : 'No'} /></td>
-                            <td className="px-4 py-3">
-                                <DeleteIcon onClick={() => toast.promise(deleteCoupon(coupon.code), { loading: "Deleting coupon...", success: "Coupon deleted", error: (error) => error.message })} className="w-5 h-5 text-red-500 hover:text-red-800 cursor-pointer" />
-                            </td>
-                        </tr>
-                    )}
-                />
-            </div>
-        </div>
+        <>
+            <p className="mb-4 text-sm text-slate-500">Codes that work in every store, on top of what a store has on offer.</p>
+            <TableCard
+                list={list}
+                noun="coupons"
+                columns={columns}
+                filters={filters}
+                empty="No coupons yet"
+                action={<button type="button" onClick={() => setOpen({})} className="flex items-center gap-2 whitespace-nowrap rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800"><PlusIcon size={16} /> Add Coupon</button>}
+                renderRow={(coupon) => (
+                    <tr key={coupon.code} onClick={() => setOpen(coupon)} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50/70">
+                        <td className="px-4 py-3">
+                            <button type="button" className="break-all text-left font-medium text-slate-800 hover:text-green-700">{coupon.code}</button>
+                            <p className="text-xs text-slate-400 lg:hidden">{coupon.description}</p>
+                        </td>
+                        <td className="hidden max-w-xs px-4 py-3 text-slate-600 lg:table-cell">{coupon.description}</td>
+                        <td className="px-4 py-3">
+                            <span className="rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700">{coupon.discount}%</span>
+                        </td>
+                        <td className="hidden px-4 py-3 text-slate-600 md:table-cell">{audience(coupon)}</td>
+                        <td className="hidden whitespace-nowrap px-4 py-3 text-slate-600 sm:table-cell">{new Date(coupon.expiresAt).toLocaleDateString()}</td>
+                        <td className="hidden px-4 py-3 sm:table-cell">{new Date(coupon.expiresAt) > new Date() ? <StatusPill value="Active" /> : <StatusPill value="Expired" tone="inactive" />}</td>
+                        <td className="px-4 py-3">
+                            <div className="flex">
+                                <IconButton icon={SquarePenIcon} label={`Edit ${coupon.code}`} onClick={() => setOpen(coupon)} />
+                                <IconButton icon={Trash2Icon} label={`Delete ${coupon.code}`} danger onClick={() => remove(coupon)} />
+                            </div>
+                        </td>
+                    </tr>
+                )}
+            />
+            {open && <CouponDrawer coupon={open} onClose={() => setOpen(null)} />}
+        </>
     )
 }

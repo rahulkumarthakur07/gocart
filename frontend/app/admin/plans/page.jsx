@@ -53,7 +53,7 @@ export default function AdminPlans() {
                 filters={filters}
                 empty="No plans yet"
                 searchText={(plan) => `${plan.name} ${plan.description}`}
-                action={<button onClick={() => setOpen({})} className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Create plan</button>}
+                action={<button onClick={() => setOpen({})} className="rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800">Create plan</button>}
                 renderRow={(plan) => (
                     <tr key={plan.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                         <td className="px-4 py-3">

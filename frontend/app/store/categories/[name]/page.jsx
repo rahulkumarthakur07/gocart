@@ -40,7 +40,7 @@ export default function StoreCategory() {
             <Link href="/store/categories" className="mb-4 inline-flex items-center gap-1 hover:text-slate-800"><ChevronLeftIcon size={16} /> All categories</Link>
             {category ? (
                 <>
-                    <div className="mb-6 flex flex-wrap items-center gap-4 rounded-xl border border-slate-100 p-5">
+                    <div className="mb-6 flex flex-wrap items-center gap-4 rounded-xl bg-white border border-slate-100 p-5">
                         <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-50">
                             <ProductImage src={category.image || category.productImage} width={64} height={64} className={category.image ? 'size-full object-cover' : 'size-full object-contain p-2'} />
                         </div>

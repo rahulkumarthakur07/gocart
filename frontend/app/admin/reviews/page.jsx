@@ -1,22 +1,31 @@
 'use client'
 import Avatar from "@/components/Avatar"
 import ProductImage from "@/components/ProductImage"
+import { Trash2Icon } from "lucide-react"
 import Rating from "@/components/Rating"
+import IconButton from "@/components/dashboard/IconButton"
 import TableCard from "@/components/dashboard/TableCard"
+import { api } from "@/lib/api"
 import { dateFilter, ratingFilter } from "@/lib/filters"
 import { useList } from "@/lib/list"
+import { notify } from "@/lib/notify"
 
 const columns = [
     { label: 'Product', sort: 'product' },
     { label: 'Review', sort: 'rating', desc: true },
     { label: 'Customer', sort: 'customer', className: 'hidden md:table-cell' },
     { label: 'Date', sort: 'created', desc: true, className: 'hidden md:table-cell' },
+    { label: 'Action' },
 ]
 const filters = [ratingFilter, dateFilter]
 
 export default function AdminReviews() {
 
     const list = useList('/api/admin/reviews', { sort: 'created', dir: 'desc' })
+
+    const remove = (review) => {
+        if (confirm(`Delete the review ${review.user.name} wrote about ${review.product.name}? It cannot be brought back.`)) notify(api(`/api/admin/reviews/${review.id}`, { method: 'DELETE' }), 'Deleting review...', 'Review deleted')
+    }
 
     return (
         <TableCard
@@ -50,6 +59,7 @@ export default function AdminReviews() {
                         </div>
                     </td>
                     <td className="hidden md:table-cell whitespace-nowrap px-4 py-3">{new Date(review.createdAt).toLocaleDateString()}</td>
+                    <td className="px-4 py-3"><IconButton icon={Trash2Icon} label={`Delete the review of ${review.user.name}`} danger onClick={() => remove(review)} /></td>
                 </tr>
             )}
         />

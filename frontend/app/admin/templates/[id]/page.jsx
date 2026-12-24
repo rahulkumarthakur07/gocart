@@ -7,6 +7,7 @@ import toast from "react-hot-toast"
 import Loading from "@/components/Loading"
 import { drawerField as control } from "@/components/dashboard/Drawer"
 import SiteEditor, { ImageInput } from "@/components/site/SiteEditor"
+import TemplateThumb, { hasPicture } from "@/components/site/TemplateThumb"
 import { api } from "@/lib/api"
 import { useDefaultCurrency } from "@/lib/features/currency/currencySlice"
 import { useHistory } from "@/lib/history"
@@ -160,15 +161,21 @@ export default function EditTemplate() {
                     </label>
                 ))}
             </fieldset>
-            <ImageInput name="thumbnail" label="Preview image (optional)" value={form.thumbnail} aspect={4 / 3} onChange={(thumbnail) => set({ thumbnail })} addImage={images.add} />
+            <div>
+                <p>Thumbnail</p>
+                <TemplateThumb template={{ id: saved?.id, name: form.name, thumbnail: form.thumbnail }} page={form.page} className="mt-2 w-full" />
+                <p className="mt-1 text-xs text-slate-400">{form.thumbnail ? 'Your own picture.' : hasPicture({ id: saved?.id }) ? 'The picture that comes with this template.' : 'There is no picture yet, so lists show this sketch of the sections.'} Admins and vendors see it when they choose a template.</p>
+            </div>
+            <ImageInput bare name="thumbnail" label="Choose your own (4 to 3, at best 800 by 600)" value={form.thumbnail} aspect={4 / 3} onChange={(thumbnail) => set({ thumbnail })} addImage={images.add} />
         </div>
     )
 
     return (
-        <div className="text-sm text-slate-500">
+        <div data-fills className="text-sm text-slate-500 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                     <Link href="/admin/templates" aria-label="Back to templates" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><ArrowLeftIcon size={18} /></Link>
+                    <button type="button" onClick={() => setTab('Details')} title="Change the thumbnail" aria-label="Change the thumbnail" className="max-sm:hidden"><TemplateThumb template={{ id: saved?.id, name: form.name, thumbnail: form.thumbnail }} page={form.page} className="w-14" /></button>
                     <div>
                         <h2 className="text-base font-medium text-slate-800">{form.name.trim() || 'New template'}</h2>
                         <p className="text-xs text-slate-400">{dirty ? 'Unsaved changes' : !saved ? 'Not saved yet' : !saved.isPublished ? 'Draft. Vendors cannot choose it yet.' : saved.changed ? 'Saved. Vendors still get the last published version.' : 'Published'}</p>
@@ -176,7 +183,7 @@ export default function EditTemplate() {
                 </div>
                 <div className="flex flex-wrap gap-3">
                     <button type="button" disabled={saving || (saved && !dirty)} onClick={save} className={gray}>Save draft</button>
-                    <button type="button" disabled={saving || (saved?.isPublished && !saved.changed && !dirty)} onClick={publish} className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800 disabled:bg-slate-100 disabled:text-slate-400">Publish template</button>
+                    <button type="button" disabled={saving || (saved?.isPublished && !saved.changed && !dirty)} onClick={publish} className="rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:bg-slate-100 disabled:text-slate-400">Publish template</button>
                 </div>
             </div>
             <SiteEditor

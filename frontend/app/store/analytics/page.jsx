@@ -1,17 +1,17 @@
 'use client'
-import { EyeIcon, PercentIcon, TagsIcon, UsersIcon } from "lucide-react"
 import Loading from "@/components/Loading"
 import ProductImage from "@/components/ProductImage"
 import DailyAreaChart from "@/components/dashboard/DailyAreaChart"
 import OtherCurrencyNote from "@/components/dashboard/OtherCurrencyNote"
+import PageAction from "@/components/dashboard/PageAction"
 import PlanNote from "@/components/dashboard/PlanNote"
 import RangePicker from "@/components/dashboard/RangePicker"
-import StatCards from "@/components/dashboard/StatCards"
+import KpiStrip from "@/components/dashboard/KpiStrip"
 import { formatMoney } from "@/lib/money"
 import { useLoaded } from "@/lib/loaded"
 import { rangeQuery, useRange } from "@/lib/range"
 
-const card = "rounded-xl border border-slate-100 p-5"
+const card = "rounded-xl bg-white border border-slate-100 p-5"
 
 export default function StoreAnalytics() {
 
@@ -22,7 +22,7 @@ export default function StoreAnalytics() {
     if (!range) return <Loading />
     if (!data) return (
         <div className="flex flex-col gap-6 text-slate-500">
-            <RangePicker range={range} onChange={setRange} />
+            <PageAction><RangePicker compact range={range} onChange={setRange} /></PageAction>
             {failed ? <p className="py-20 text-center text-slate-400">{failed}</p> : <Loading />}
         </div>
     )
@@ -39,14 +39,16 @@ export default function StoreAnalytics() {
 
     return (
         <div className="flex flex-col gap-6 text-slate-500">
-            <RangePicker range={range} onChange={setRange} period={data} />
+            <PageAction><RangePicker compact range={range} onChange={setRange} period={data} /></PageAction>
 
-            <StatCards cards={[
-                { title: 'Visitors', value: data.visitors, icon: UsersIcon },
-                { title: 'Product Views', value: data.productViews, icon: EyeIcon },
-                { title: 'Orders', value: data.orders, icon: TagsIcon },
-                { title: 'Orders per 100 Visitors', value: data.conversion ?? '—', icon: PercentIcon },
-            ]} />
+            <section className="overflow-hidden rounded-[14px] border border-slate-200 bg-white">
+                <KpiStrip items={[
+                    { id: 'visitors', label: 'Visitors', value: data.visitors },
+                    { id: 'views', label: 'Product views', value: data.productViews },
+                    { id: 'orders', label: 'Orders', value: data.orders },
+                    { id: 'conv', label: 'Orders per 100 visitors', value: data.conversion ?? '—' },
+                ]} />
+            </section>
 
             <div className="grid gap-6 xl:grid-cols-2">
                 <div className={card}><DailyAreaChart title="Visitors / Day" data={series} dataKey="visitors" empty="No visitors in this period" /></div>

@@ -222,7 +222,7 @@ const ProductDrawer = ({ product, category: startIn = '', onClose, onSaved }) =>
                 <div className="space-y-4">
                     <p>Picking a color on the product page shows its images.</p>
                     {colors.map((color) => (
-                        <div key={color.key} className="rounded-xl border border-slate-100 p-4">
+                        <div key={color.key} className="rounded-xl bg-white border border-slate-100 p-4">
                             <div className="mb-4 flex items-center gap-3">
                                 <input type="color" aria-label="Color" value={color.hex} onChange={(e) => setColor(color.key, { hex: e.target.value })} className="h-9 w-10 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-1" />
                                 <input type="text" aria-label="Color name" aria-required maxLength={40} placeholder="Color name, such as Navy *" value={color.name} onChange={(e) => setColor(color.key, { name: e.target.value })} className={`${field} mt-0`} />
@@ -270,7 +270,7 @@ const ProductDrawer = ({ product, category: startIn = '', onClose, onSaved }) =>
             )}
 
             {section === 'Publishing' && (
-                <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 p-4">
+                <div className="flex items-center justify-between gap-4 rounded-xl bg-white border border-slate-100 p-4">
                     <div>
                         <p className="font-medium text-slate-800">Published</p>
                         <p className="mt-1">{published ? 'Shoppers can find this product.' : 'Only you can see this product.'}</p>

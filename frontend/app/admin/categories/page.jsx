@@ -43,12 +43,12 @@ export default function AdminCategories() {
 
     return (
         <div className="text-sm text-slate-500">
-            <form onSubmit={addCategory} className="mb-6 rounded-xl border border-slate-100 p-5">
+            <form onSubmit={addCategory} className="mb-6 rounded-xl bg-white border border-slate-100 p-5">
                 <h2 className="text-base font-medium text-slate-800">Add Category</h2>
                 <p className="mt-1">Every vendor can pick these for a product. Vendors also add their own; add one of those here to offer it to everyone. Shoppers see a category once it has a live product.</p>
                 <div className="mt-4 flex max-w-xl gap-3">
                     <input aria-label="Category name" placeholder="Category name *" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className={field} required />
-                    <button disabled={saving} className="shrink-0 rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800 disabled:opacity-60">Add Category</button>
+                    <button disabled={saving} className="shrink-0 rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:opacity-60">Add Category</button>
                 </div>
             </form>
 
@@ -64,7 +64,7 @@ export default function AdminCategories() {
                         <td colSpan={columns.length} className="px-4 py-2">
                             <form onSubmit={renameCategory} className="flex max-w-xl flex-wrap items-center gap-3 sm:flex-nowrap">
                                 <input aria-label="New name" autoFocus maxLength={60} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className={field} required />
-                                <button disabled={saving} className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800 disabled:opacity-60">Save</button>
+                                <button disabled={saving} className="rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:opacity-60">Save</button>
                                 <button type="button" onClick={() => setEditing(null)} className="rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200">Cancel</button>
                             </form>
                         </td>

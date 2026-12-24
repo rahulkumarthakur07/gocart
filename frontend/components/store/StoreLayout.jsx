@@ -3,10 +3,11 @@ import { Fragment, useEffect, useState } from "react"
 import dynamic from "next/dynamic"
 import Loading from "../Loading"
 import Link from "@/components/Link"
-import { ArrowRightIcon, ChartNoAxesColumnIcon, CircleDollarSignIcon, CircleUserIcon, CreditCardIcon, HomeIcon, LayoutListIcon, LayoutTemplateIcon, LinkIcon, PackageIcon, PlugIcon, ShapesIcon, SquarePenIcon, StarIcon, StoreIcon, TagIcon, TruckIcon, Undo2Icon, UserCogIcon, UsersIcon } from "lucide-react"
+import { ArrowRightIcon, ChartNoAxesColumnIcon, CircleDollarSignIcon, CircleUserIcon, CreditCardIcon, HomeIcon, LayoutListIcon, LayoutTemplateIcon, LinkIcon, MegaphoneIcon, PackageIcon, PlugIcon, ShapesIcon, ShoppingBasketIcon, StarIcon, StoreIcon, TagIcon, TruckIcon, Undo2Icon, UserCogIcon, UsersIcon } from "lucide-react"
 import DashboardShell, { isActive } from "../dashboard/DashboardShell"
 import { fetchCurrentUser, getStoredUser, getToken, loginPath } from "@/lib/auth-client"
-import { isStaff, permissionNames } from "@/lib/permissions"
+import { useLoaded } from "@/lib/loaded"
+import { can, isStaff, permissionNames } from "@/lib/permissions"
 import { isOpen, onTrial, trialEnd, trialLeft } from "@/lib/store-status"
 import { useTour } from "@/lib/tour"
 import { usePathname, useRouter } from "next/navigation"
@@ -14,26 +15,26 @@ import { usePathname, useRouter } from "next/navigation"
 const StoreTour = dynamic(() => import("./StoreTour"), { ssr: false })
 
 // `needs` lists the permissions that open a page to staff; any one is enough. Without it
-// the page is for the owner only.
+// the page is for the owner only. Pages of one `section` share an item of the menu.
 const storeLinks = [
-    { name: 'Dashboard', href: '/store', needs: Object.keys(permissionNames), icon: HomeIcon },
-    { name: 'My Store', href: '/store/settings', icon: StoreIcon },
-    { name: 'Products', href: '/store/manage-product', paths: ['/store/add-product'], needs: ['products.read'], icon: SquarePenIcon, group: 'Catalog' },
-    { name: 'Categories', href: '/store/categories', paths: ['/store/categories/'], needs: ['products.read'], icon: ShapesIcon, group: 'Catalog' },
-    { name: 'Inventory', href: '/store/inventory', paths: ['/store/inventory/'], needs: ['inventory.read'], icon: PackageIcon, group: 'Catalog' },
-    { name: 'Orders', href: '/store/orders', needs: ['orders.read'], icon: LayoutListIcon, group: 'Sales' },
-    { name: 'Shipping', href: '/store/shipping', needs: ['shipping.write', 'orders.write'], icon: TruckIcon, group: 'Sales' },
-    { name: 'Returns', href: '/store/returns', needs: ['orders.read'], icon: Undo2Icon, group: 'Sales' },
-    { name: 'Customers', href: '/store/customers', needs: ['customers.read'], icon: UsersIcon, group: 'Sales' },
-    { name: 'Analytics', href: '/store/analytics', needs: ['orders.read'], icon: ChartNoAxesColumnIcon, group: 'Growth' },
-    { name: 'Links', href: '/store/links', paths: ['/store/links/'], needs: ['orders.read'], icon: LinkIcon, group: 'Growth' },
-    { name: 'Offers', href: '/store/offers', icon: TagIcon, group: 'Growth' },
-    { name: 'Reviews', href: '/store/reviews', needs: ['reviews.read'], icon: StarIcon, group: 'Growth' },
-    { name: 'Earnings', href: '/store/earnings', icon: CircleDollarSignIcon, group: 'Growth' },
-    { name: 'Template', href: '/store/template', paths: ['/store/template/'], icon: LayoutTemplateIcon, group: 'Account' },
-    { name: 'Subscription', href: '/store/billing', icon: CreditCardIcon, group: 'Account' },
-    { name: 'Staff', href: '/store/staff', icon: UserCogIcon, group: 'Account' },
+    { name: 'Home', href: '/store', needs: Object.keys(permissionNames), icon: HomeIcon },
+    { name: 'All orders', href: '/store/orders', needs: ['orders.read'], icon: LayoutListIcon, section: 'Orders', finds: 'orders' },
+    { name: 'Shipping', href: '/store/shipping', needs: ['shipping.write', 'orders.write'], icon: TruckIcon, section: 'Orders' },
+    { name: 'Returns', href: '/store/returns', needs: ['orders.read'], icon: Undo2Icon, section: 'Orders' },
+    { name: 'Products', href: '/store/manage-product', paths: ['/store/add-product'], needs: ['products.read'], icon: ShoppingBasketIcon, section: 'Products', finds: 'products' },
+    { name: 'Categories', href: '/store/categories', paths: ['/store/categories/'], needs: ['products.read'], icon: ShapesIcon, section: 'Products' },
+    { name: 'Reviews', href: '/store/reviews', needs: ['reviews.read'], icon: StarIcon, section: 'Products' },
+    { name: 'Inventory', href: '/store/inventory', paths: ['/store/inventory/'], needs: ['inventory.read'], icon: PackageIcon },
+    { name: 'Customers', href: '/store/customers', needs: ['customers.read'], icon: UsersIcon, finds: 'customers' },
+    { name: 'Sales and visitors', href: '/store/analytics', needs: ['orders.read'], icon: ChartNoAxesColumnIcon, section: 'Analytics' },
+    { name: 'Earnings', href: '/store/earnings', icon: CircleDollarSignIcon, section: 'Analytics' },
+    { name: 'Offers', href: '/store/offers', icon: TagIcon, section: 'Marketing', sectionIcon: MegaphoneIcon },
+    { name: 'Links', href: '/store/links', paths: ['/store/links/'], needs: ['orders.read'], icon: LinkIcon, section: 'Marketing' },
+    { name: 'Store details', href: '/store/settings', icon: StoreIcon, section: 'Storefront' },
+    { name: 'Template', href: '/store/template', paths: ['/store/template/'], icon: LayoutTemplateIcon, section: 'Storefront' },
     { name: 'Integrations', href: '/store/integrations', paths: ['/store/integrations/'], icon: PlugIcon, group: 'Account' },
+    { name: 'Staff', href: '/store/staff', icon: UserCogIcon, group: 'Account' },
+    { name: 'Subscription', href: '/store/billing', icon: CreditCardIcon, group: 'Account' },
 ]
 const profileLink = { name: 'Profile', href: '/profile', icon: CircleUserIcon, group: 'Account' }
 
@@ -41,6 +42,20 @@ const staffLinks = (staff) => [
     ...storeLinks.filter((link) => link.needs?.some((name) => staff.permissions.includes(name))),
     profileLink,
 ]
+
+// The same request as the latest orders on Home, so that page does not ask twice.
+export const LATEST_ORDERS = '/api/vendor/orders?page=1&pageSize=5&sort=created&dir=desc'
+
+// The orders and returns that need the seller, by page.
+const waitingIn = (orders) => {
+    if (!orders) return []
+    const { ORDER_PLACED: placed = 0, PROCESSING: packing = 0 } = orders.counts
+    return [
+        { label: 'New orders', count: placed, href: can('orders.read') ? '/store/orders?status=ORDER_PLACED' : '/store/shipping', page: '/store/shipping' },
+        { label: 'Orders to ship', count: packing, href: can('orders.read') ? '/store/orders?status=PROCESSING' : '/store/shipping', page: '/store/shipping' },
+        { label: 'Returns to answer', count: orders.newReturns || 0, href: '/store/returns?status=REQUESTED', page: '/store/returns' },
+    ]
+}
 
 const blockedMessage = (store) => {
     if (!store) return 'You do not have a store yet'
@@ -93,8 +108,14 @@ const StoreLayout = ({ children }) => {
 
     const canApply = !failed && !staffUser && (!storeInfo || storeInfo.status === 'rejected')
 
-    const links = staffUser ? staffLinks(staffUser.staff) : storeLinks
-    const allowed = links.some((link) => isActive(link, pathname))
+    const seesWaiting = !loading && isOpen(storeInfo) && can('orders.read', 'shipping.write')
+    const { data: orders } = useLoaded(seesWaiting && LATEST_ORDERS)
+    const waiting = waitingIn(orders)
+
+    const links = (staffUser ? staffLinks(staffUser.staff) : storeLinks)
+        .map((link) => ({ ...link, count: waiting.reduce((sum, { page, count }) => page === link.href ? sum + count : sum, 0) }))
+    const pos = pathname === '/store/pos'
+    const allowed = links.some((link) => isActive(link, pathname)) || (pos && can('orders.write'))
 
     return loading ? (
         <Loading />
@@ -102,6 +123,8 @@ const StoreLayout = ({ children }) => {
         <DashboardShell
             badge={staffUser ? "Staff" : "com"}
             links={links}
+            waiting={seesWaiting ? waiting : undefined}
+            posHref={can('orders.write') ? '/store/pos' : undefined}
             profile={staffUser ? { name: staffUser.name, email: storeInfo.name, image: staffUser.image } : {
                 name: storeInfo?.name,
                 email: storeInfo?.email,

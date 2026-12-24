@@ -12,7 +12,7 @@ import { searchProducts, storeValue, topProducts } from "@/lib/site"
 import { EditContext, Text } from "./parts"
 
 // What every theme needs and none of them looks like: the pages of a store, their addresses,
-// the product list, the newsletter. Playful and Loom are drawn with it.
+// the product list, the newsletter. Every theme is drawn with it.
 
 // { store, page, live, view, go, setParams, target }
 export const Site = createContext(null)
@@ -119,13 +119,15 @@ export const sorts = {
 // "back" works.
 export function useProductList() {
     const { store, view, setParams } = useSite()
-    const { q = '', category = '', sort = 'top', sale = '' } = view.params
+    const { q = '', category = '', sort = 'top', sale = '', min = '', max = '', stock = '', rated = '' } = view.params
     const [typed, setTyped] = useState(q)
     useEffect(() => setTyped(q), [q])
 
-    const change = (params) => setParams({ q: typed.trim(), category, sort, sale, ...params })
+    const change = (params) => setParams({ q: typed.trim(), category, sort, sale, min, max, stock, rated, ...params })
     const products = searchProducts(topProducts(store.products), typed)
-        .filter((product) => (!category || product.category === category) && (!sale || product.offer))
+        .filter((product) => (!category || product.category === category) && (!sale || product.offer)
+            && (!Number(min) || product.price >= Number(min)) && (!Number(max) || product.price <= Number(max))
+            && (!stock || product.inStock) && (!Number(rated) || averageOf(product) >= Number(rated)))
         .sort((sorts[sort] || sorts.top)[1])
     // A search that is still being typed starts at the first page.
     const params = typed.trim() === q ? view.params : { ...view.params, q: typed.trim(), page: '' }
@@ -137,7 +139,7 @@ export function useProductList() {
         form: { role: 'search', onSubmit: (event) => { event.preventDefault(); change({}) } },
         input: { type: 'search', 'aria-label': 'Search products', placeholder: 'Search products', value: typed, onChange: (event) => setTyped(event.target.value), onBlur: () => typed.trim() !== q && change({}) },
     }
-    return { products, category, sort, sale, params, change, reset, search }
+    return { products, category, sort, sale, min, max, stock, rated, params, change, reset, search }
 }
 
 // Splits a list into pages. The page number is in the address, as `param`. look: { button, on, off }.

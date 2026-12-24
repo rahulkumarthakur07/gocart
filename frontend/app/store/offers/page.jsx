@@ -24,7 +24,8 @@ const columns = [
     { label: 'Action' },
 ]
 const filters = [
-    ...offerFilters,
+    { ...offerFilters[0], pills: 'All' },
+    ...offerFilters.slice(1),
     { name: 'scope', label: 'Applies to anything', options: [{ value: 'store', label: 'Whole store' }, { value: 'product', label: 'One product' }] },
 ]
 const day = (date) => format(date, 'yyyy-MM-dd')
@@ -54,12 +55,13 @@ export default function StoreOffers() {
     return (
         <>
             <TableCard
+                fill
                 list={list}
                 filters={filters}
                 noun="offers"
                 columns={columns}
                 empty="No offers yet"
-                action={<button onClick={() => setOpen('new')} className="whitespace-nowrap rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Add Offer</button>}
+                action={<button onClick={() => setOpen('new')} className="whitespace-nowrap rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800">Add Offer</button>}
                 renderRow={(offer) => (
                     <tr key={offer.id} className="border-t border-slate-100 hover:bg-slate-50/70">
                         <td className="px-4 py-3 font-medium text-slate-800">{offer.name}</td>

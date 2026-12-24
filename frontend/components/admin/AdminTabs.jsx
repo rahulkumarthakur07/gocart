@@ -1,5 +1,5 @@
 'use client'
-import Link from "@/components/Link"
+import SectionTabs from "@/components/dashboard/SectionTabs"
 import { usePathname } from "next/navigation"
 
 const groups = {
@@ -32,23 +32,7 @@ const groups = {
 const AdminTabs = ({ group }) => {
     const pathname = usePathname()
 
-    return (
-        <nav aria-label={group} className="mb-4 flex flex-wrap gap-2">
-            {groups[group].map((tab) => {
-                const active = pathname === tab.href
-                return (
-                    <Link
-                        key={tab.href}
-                        href={tab.href}
-                        aria-current={active ? 'page' : undefined}
-                        className={`rounded-lg px-3 py-2 text-sm transition ${active ? 'bg-green-50 font-medium text-green-700' : 'text-slate-600 hover:bg-slate-50'}`}
-                    >
-                        {tab.name}
-                    </Link>
-                )
-            })}
-        </nav>
-    )
+    return <SectionTabs label={group} tabs={groups[group]} isActive={(tab) => pathname === tab.href} className="mb-5" />
 }
 
 export default AdminTabs

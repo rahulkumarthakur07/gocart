@@ -3,6 +3,7 @@ import { useState } from "react"
 import { CopyIcon, EyeIcon, LinkIcon, MousePointerClickIcon, PauseIcon, PencilIcon, PlayIcon, TagsIcon, Trash2Icon, UsersIcon } from "lucide-react"
 import Loading from "@/components/Loading"
 import IconButton from "@/components/dashboard/IconButton"
+import PageAction from "@/components/dashboard/PageAction"
 import PlanNote from "@/components/dashboard/PlanNote"
 import RangePicker from "@/components/dashboard/RangePicker"
 import RowMenu from "@/components/dashboard/RowMenu"
@@ -34,7 +35,7 @@ const columns = [
 ]
 const filters = [
     { name: 'kind', label: 'Any type', options: [{ value: 'STORE', label: 'Store' }, { value: 'PRODUCT', label: 'Product' }] },
-    { name: 'status', label: 'Any status', options: [{ value: 'active', label: 'Active' }, { value: 'paused', label: 'Paused' }] },
+    { name: 'status', label: 'Any status', pills: 'All', options: [{ value: 'active', label: 'Active' }, { value: 'paused', label: 'Paused' }] },
 ]
 
 export default function StoreLinks() {
@@ -61,12 +62,17 @@ export default function StoreLinks() {
         notify(api(`/api/vendor/links/${link.id}`, { method: 'DELETE' }), 'Deleting link...', 'Link deleted')
     }
     const createButton = (
-        <button type="button" disabled={full} onClick={() => setOpen('new')} className="whitespace-nowrap rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400">Create link</button>
+        <button type="button" disabled={full} onClick={() => setOpen('new')} className="whitespace-nowrap rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:bg-slate-200 disabled:text-slate-400">Create link</button>
     )
 
     return (
         <div className="flex flex-col gap-6 text-sm text-slate-500">
-            <RangePicker range={range} onChange={setRange} period={fresh ? data?.period : null} />
+            <PageAction>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                    <RangePicker compact range={range} onChange={setRange} period={fresh ? data?.period : null} />
+                    {owner && createButton}
+                </div>
+            </PageAction>
 
             {data && (
                 <>
@@ -93,7 +99,6 @@ export default function StoreLinks() {
                 noun={data?.total === 1 ? 'link' : 'links'}
                 columns={columns}
                 empty={<span className="flex flex-col items-center gap-4">No links yet{owner && createButton}</span>}
-                action={owner && createButton}
                 renderRow={(link) => (
                     <tr key={link.id} onClick={() => view(link)} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50/70">
                         <td className="px-4 py-3">

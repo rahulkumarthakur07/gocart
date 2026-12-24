@@ -163,7 +163,7 @@ const Cropper = ({ file, src, title, round, aspect, onDone }) => {
 
             <div className="mt-5 flex justify-end gap-3">
                 <button type="button" onClick={() => onDone(null)} disabled={saving} className="rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200">Cancel</button>
-                <button type="button" onClick={apply} disabled={!ratio || saving} className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800 disabled:opacity-60">Apply</button>
+                <button type="button" onClick={apply} disabled={!ratio || saving} className="rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:opacity-60">Apply</button>
             </div>
         </dialog>,
         document.body,

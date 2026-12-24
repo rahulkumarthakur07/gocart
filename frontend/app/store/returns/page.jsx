@@ -18,7 +18,7 @@ const columns = [
     { label: 'Date', sort: 'created', desc: true, className: 'hidden lg:table-cell' },
 ]
 const statuses = [['REQUESTED', 'Requested'], ['APPROVED', 'Approved'], ['REFUNDED', 'Refunded'], ['DECLINED', 'Declined'], ['WITHDRAWN', 'Withdrawn']]
-const filters = [{ name: 'status', label: 'Any status', options: statuses.map(([value, label]) => ({ value, label })) }, dateFilter]
+const filters = [{ name: 'status', label: 'Any status', pills: 'All', options: statuses.map(([value, label]) => ({ value, label })) }, dateFilter]
 
 export default function StoreReturns() {
     const list = useList('/api/vendor/returns', { sort: 'created', dir: 'desc' })
@@ -37,7 +37,7 @@ export default function StoreReturns() {
                     <tr key={entry.id} onClick={() => setOpen(entry)} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50/70">
                         <td className="px-4 py-3">
                             <div className="flex items-center gap-3">
-                                <Avatar src={entry.customer.image} name={entry.customer.name} size={28} />
+                                <Avatar src={entry.customer.image} name={entry.customer.name} size={32} />
                                 <button className="text-left font-medium text-slate-800 hover:text-green-700">{entry.customer.name}</button>
                             </div>
                         </td>

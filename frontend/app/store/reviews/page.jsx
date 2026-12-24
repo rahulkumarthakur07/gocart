@@ -15,7 +15,7 @@ import { can } from "@/lib/permissions"
 
 const columns = [
     { label: 'Product', sort: 'product' },
-    { label: 'Review', sort: 'rating', desc: true },
+    { label: 'Review', sort: 'rating', desc: true, wide: true },
     { label: 'Customer', sort: 'customer', className: 'hidden md:table-cell' },
     { label: 'Date', sort: 'created', desc: true, className: 'hidden md:table-cell' },
 ]
@@ -43,7 +43,7 @@ export default function StoreReviews() {
     const { average, reviews, products } = data
     const filters = [
         ratingFilter,
-        { name: 'reply', label: 'Any reply', options: [{ value: 'no', label: 'Not replied' }, { value: 'yes', label: 'Replied' }] },
+        { name: 'reply', label: 'Any reply', pills: 'All', options: [{ value: 'no', label: 'Not replied' }, { value: 'yes', label: 'Replied' }] },
         ...(products.length > 1 ? [{ name: 'product', label: 'Any product', options: products.map(({ id, name }) => ({ value: id, label: name })) }] : []),
         dateFilter,
     ]
@@ -75,7 +75,7 @@ export default function StoreReviews() {
                                 <form onSubmit={(e) => { e.preventDefault(); saveReply(review.id, draft.text) }} className="mt-3 max-w-md">
                                     <textarea aria-label="Your reply" autoFocus rows={3} maxLength={1000} placeholder="Shoppers can read your reply *" value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} className="w-full resize-none rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-green-400" required />
                                     <div className="mt-2 flex gap-2">
-                                        <button disabled={saving} className="rounded-lg bg-black px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60">Save</button>
+                                        <button disabled={saving} className="rounded-lg bg-green-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-800 disabled:opacity-60">Save</button>
                                         <button type="button" onClick={() => setDraft(null)} className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200">Cancel</button>
                                     </div>
                                 </form>

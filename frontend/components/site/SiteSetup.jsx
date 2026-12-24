@@ -3,7 +3,7 @@ import Link from "@/components/Link"
 import { CheckIcon, CircleIcon } from "lucide-react"
 import { storeCategories } from "@/lib/site"
 
-const primary = "rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800"
+const primary = "rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800"
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
 
 // What the page takes from the store: [text, found, where to add it].

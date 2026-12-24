@@ -1,5 +1,7 @@
 'use client'
+import Image from "next/image";
 import Link from "@/components/Link";
+import mark from "@/assets/mark.png";
 import { useSiteContact } from "@/lib/site-contact";
 
 const Footer = () => {
@@ -25,7 +27,7 @@ const Footer = () => {
             ]
         },
         {
-            title: "WEBSITE?",
+            title: "WEBSITE",
             links: [
                 { text: "Home", path: '/', icon: null },
                 { text: "Features", path: '/#features', icon: null },
@@ -57,9 +59,12 @@ const Footer = () => {
             <div className="max-w-7xl mx-auto">
                 <div className="flex flex-col md:flex-row items-start justify-between gap-10 py-10 border-b border-slate-500/30 text-slate-500">
                     <div>
-                        <Link href="/" className="relative inline-block text-4xl font-semibold text-slate-700">
-                            <span className="text-green-600">yeti</span>wize<span className="text-green-600 text-5xl leading-0">.</span>
-                            <span className="absolute text-xs font-semibold -top-1 -right-8 px-3 py-0.5 rounded-full text-white bg-green-500">com</span>
+                        <Link href="/" className="inline-flex items-center gap-2 text-4xl font-semibold text-slate-700">
+                            <Image src={mark} alt="" width={40} height={40} className="size-10 shrink-0 object-contain" />
+                            <span className="relative">
+                                <span className="text-green-600">yeti</span>wize<span className="text-green-600 text-5xl leading-0">.</span>
+                                <span className="absolute text-xs font-semibold -top-1 -right-8 px-3 py-0.5 rounded-full text-white bg-green-500">com</span>
+                            </span>
                         </Link>
                         <p className="max-w-[410px] mt-6 text-sm">Yetiwize gives businesses an online store, with products, offers, and checkout in one place. Shoppers can still browse every live store from the marketplace.</p>
                         <div className="flex items-center gap-3 mt-5">

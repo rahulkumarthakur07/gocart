@@ -60,9 +60,9 @@ export default function StoreStaff() {
     return (
         <div className="text-sm text-slate-500">
             {full && (
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 p-5">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white border border-slate-100 p-5">
                     <p>Your plan includes {maxStaff} staff {maxStaff === 1 ? 'member' : 'members'}, counting open invites. Upgrade to invite more people.</p>
-                    <Link href="/store/billing" className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800">See plans</Link>
+                    <Link href="/store/billing" className="rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800">See plans</Link>
                 </div>
             )}
 
@@ -77,7 +77,7 @@ export default function StoreStaff() {
                 columns={columns}
                 filters={filters}
                 empty="No staff yet"
-                action={<button disabled={full} onClick={() => setOpen('new')} className="whitespace-nowrap rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400">Create staff</button>}
+                action={<button disabled={full} onClick={() => setOpen('new')} className="whitespace-nowrap rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:bg-slate-200 disabled:text-slate-400">Create staff</button>}
                 searchText={(member) => [member.user?.name, member.email, roleNames[member.role]].join(' ')}
                 renderRow={(member) => (
                     <tr key={member.id} className="border-t border-slate-100 hover:bg-slate-50/70">

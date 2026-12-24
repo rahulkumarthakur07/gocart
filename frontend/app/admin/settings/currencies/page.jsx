@@ -92,7 +92,7 @@ export default function AdminCurrencies() {
     return (
         <div className="text-sm text-slate-500">
             <AdminTabs group="Settings" />
-            <form onSubmit={onSubmit} className="mb-6 rounded-xl border border-slate-100 p-5">
+            <form onSubmit={onSubmit} className="mb-6 rounded-xl bg-white border border-slate-100 p-5">
                 <h2 className="text-base font-medium text-slate-800">{editing ? `Edit ${editing.code}` : 'Add Currency'}</h2>
                 <p className="mt-1">Store owners choose one of the active currencies. Amounts are never converted.</p>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -108,7 +108,7 @@ export default function AdminCurrencies() {
                     <label className="flex items-center gap-2"><input type="checkbox" name="isDefault" checked={form.isDefault} onChange={onChange} disabled={Boolean(editing?.isDefault)} className="accent-green-600" />Platform default</label>
                 </div>
                 <div className="mt-4 flex gap-3">
-                    <button disabled={saving} className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800 disabled:opacity-60">{editing ? 'Save Currency' : 'Add Currency'}</button>
+                    <button disabled={saving} className="rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:opacity-60">{editing ? 'Save Currency' : 'Add Currency'}</button>
                     {editing && <button type="button" onClick={reset} className="rounded-lg bg-slate-100 px-4 py-2 text-slate-700 hover:bg-slate-200">Cancel</button>}
                 </div>
             </form>
