@@ -9,6 +9,7 @@ import { getToken } from '@/lib/auth-client';
 import { clearCart } from '@/lib/features/cart/cartSlice';
 import { productsChanged } from '@/lib/features/product/productSlice';
 import { formatMoney } from '@/lib/money';
+import { forgetLinks, linksFor } from '@/lib/share-links';
 import Required from '@/components/Required';
 
 // The classes of the marketplace. A themed store passes its own, with `address` for the form.
@@ -60,6 +61,7 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/
         if (!quote.canCheckout) return toast.error('Some items are not available. Update your cart first.');
 
         setPlacing(true);
+        const storeIds = quote.stores.map(({ id }) => id);
         const pending = toast.loading('placing Order...');
         try {
             const { storeCount } = await api('/api/orders', {
@@ -69,8 +71,10 @@ const OrderSummary = ({ quote, applyCoupon, removeCoupon, refresh, cartPath = '/
                     paymentMethod,
                     couponCode: coupon?.code,
                     expectedTotals: quote.stores.map(({ id, total, currency }) => ({ storeId: id, total, currency: currency.code })),
+                    ...linksFor(storeIds),
                 },
             });
+            forgetLinks(storeIds);
             toast.success(storeCount > 1 ? `Order placed with ${storeCount} stores` : 'Order placed', { id: pending });
             dispatch(clearCart());
             dispatch(productsChanged());

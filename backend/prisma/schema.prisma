@@ -83,6 +83,11 @@ enum McpTokenType {
   REFRESH
 }
 
+enum ShareLinkKind {
+  STORE
+  PRODUCT
+}
+
 enum IntegrationRequestStatus {
   pending
   approved
@@ -182,6 +187,7 @@ model Product {
   movements  StockMovement[]
   colors     ProductColor[]
   variants   ProductVariant[]
+  shareLinks ShareLink[]
 
   @@unique([storeId, sku])
   @@index([category])
@@ -258,6 +264,9 @@ model Order {
   currencyDecimalPlaces Int
   currencyLocale        String
 
+  // The tracked link the shopper came from. Null without one, or once it is deleted.
+  shareLinkId String?
+
   orderItems OrderItem[]
   movements  StockMovement[]
   returns    OrderReturn[]
@@ -265,9 +274,11 @@ model Order {
   user    User    @relation("BuyerRelation", fields: [userId], references: [id])
   store   Store   @relation(fields: [storeId], references: [id])
   address Address @relation(fields: [addressId], references: [id])
+  shareLink ShareLink? @relation(fields: [shareLinkId], references: [id], onDelete: SetNull)
 
   @@index([storeId, createdAt])
   @@index([userId])
+  @@index([shareLinkId])
   @@index([createdAt])
 }
 
@@ -510,6 +521,7 @@ model Store {
   mcpUsage      McpUsage[]
   mcpCalls      McpCall[]
   visits        StoreVisit[]
+  shareLinks    ShareLink[]
   smtp          StoreSmtp?
   siteDrafts    StoreSiteDraft[]
   siteVersions  StoreSiteVersion[]
@@ -671,6 +683,44 @@ model StoreVisit {
   @@index([storeId, day])
 }
 
+/// A link a store shares, opened at /l/{code}. A PRODUCT link without a productId pointed at a
+/// product that was deleted: it keeps its numbers and leads nowhere. See lib/share-links.js.
+model ShareLink {
+  id        String        @id @default(cuid())
+  storeId   String
+  code      String        @unique
+  kind      ShareLinkKind
+  productId String?
+  name      String
+  note      String?
+  isActive  Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  store   Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  product Product?         @relation(fields: [productId], references: [id], onDelete: SetNull)
+  clicks  ShareLinkClick[]
+  orders  Order[]
+
+  @@index([storeId, createdAt])
+  @@index([productId])
+}
+
+/// One open of a ShareLink. visitorId is the random id of StoreVisit. Nothing else about the
+/// visitor is stored. day is the UTC day of createdAt.
+model ShareLinkClick {
+  id        Int      @id @default(autoincrement())
+  linkId    String
+  visitorId String
+  createdAt DateTime @default(now())
+  day       DateTime @db.Date
+
+  link ShareLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@index([linkId, day])
+  @@index([linkId, visitorId, day])
+}
+
 /// Someone who works for a store without owning it, or an invite when userId is null.
 /// An account can be staff in one store only. The permission names are in lib/staff.js;
 /// role is the preset they started from, or null when the owner picked them one by one.
@@ -728,6 +778,9 @@ model Plan {
   salesReports    Boolean @default(false)
   advancedReports Boolean @default(false)
   priorityListing Boolean @default(false)
+  // Tracked links. shareLinkStats shows who opened them; their orders need salesReports.
+  maxShareLinks   Int?
+  shareLinkStats  Boolean @default(true)
   // Whether vendors can choose it. Stores that are on it keep it.
   isActive        Boolean @default(true)
   // The one that stands out on the pricing page.

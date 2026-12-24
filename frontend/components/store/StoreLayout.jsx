@@ -3,7 +3,7 @@ import { Fragment, useEffect, useState } from "react"
 import dynamic from "next/dynamic"
 import Loading from "../Loading"
 import Link from "@/components/Link"
-import { ArrowRightIcon, ChartNoAxesColumnIcon, CircleDollarSignIcon, CircleUserIcon, CreditCardIcon, HomeIcon, LayoutListIcon, LayoutTemplateIcon, PackageIcon, PlugIcon, ShapesIcon, SquarePenIcon, StarIcon, StoreIcon, TagIcon, TruckIcon, Undo2Icon, UserCogIcon, UsersIcon } from "lucide-react"
+import { ArrowRightIcon, ChartNoAxesColumnIcon, CircleDollarSignIcon, CircleUserIcon, CreditCardIcon, HomeIcon, LayoutListIcon, LayoutTemplateIcon, LinkIcon, PackageIcon, PlugIcon, ShapesIcon, SquarePenIcon, StarIcon, StoreIcon, TagIcon, TruckIcon, Undo2Icon, UserCogIcon, UsersIcon } from "lucide-react"
 import DashboardShell, { isActive } from "../dashboard/DashboardShell"
 import { fetchCurrentUser, getStoredUser, getToken, loginPath } from "@/lib/auth-client"
 import { isStaff, permissionNames } from "@/lib/permissions"
@@ -26,6 +26,7 @@ const storeLinks = [
     { name: 'Returns', href: '/store/returns', needs: ['orders.read'], icon: Undo2Icon, group: 'Sales' },
     { name: 'Customers', href: '/store/customers', needs: ['customers.read'], icon: UsersIcon, group: 'Sales' },
     { name: 'Analytics', href: '/store/analytics', needs: ['orders.read'], icon: ChartNoAxesColumnIcon, group: 'Growth' },
+    { name: 'Links', href: '/store/links', paths: ['/store/links/'], needs: ['orders.read'], icon: LinkIcon, group: 'Growth' },
     { name: 'Offers', href: '/store/offers', icon: TagIcon, group: 'Growth' },
     { name: 'Reviews', href: '/store/reviews', needs: ['reviews.read'], icon: StarIcon, group: 'Growth' },
     { name: 'Earnings', href: '/store/earnings', icon: CircleDollarSignIcon, group: 'Growth' },
