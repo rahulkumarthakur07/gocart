@@ -14,7 +14,8 @@ const shortDay = dayName()
 const longDay = dayName({ weekday: 'short' })
 
 // 1 order, 20 orders, or an amount of money.
-const amount = (value, dataKey, format) => format ? format(value) : `${value.toLocaleString()} ${value === 1 ? dataKey.slice(0, -1) : dataKey}`
+const one = (dataKey) => dataKey === 'people' ? 'person' : dataKey.slice(0, -1)
+const amount = (value, dataKey, format) => format ? format(value) : `${value.toLocaleString()} ${value === 1 ? one(dataKey) : dataKey}`
 
 const DayTooltip = ({ active, payload, label, dataKey, format }) => {
     if (!active || !payload?.length) return null

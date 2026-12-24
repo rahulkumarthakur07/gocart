@@ -1,19 +1,21 @@
 'use client'
 import { useEffect, useState } from "react"
-import { PencilIcon, Trash2Icon } from "lucide-react"
+import { LinkIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import ProductImage from "@/components/ProductImage"
 import CategoryDrawer from "@/components/store/CategoryDrawer"
+import LinkDrawer from "@/components/store/LinkDrawer"
 import ProductDrawer from "@/components/store/ProductDrawer"
 import IconButton from "@/components/dashboard/IconButton"
 import StatusPill from "@/components/dashboard/StatusPill"
 import TableCard from "@/components/dashboard/TableCard"
 import Toggle from "@/components/dashboard/Toggle"
 import { api } from "@/lib/api"
+import { getStoredUser } from "@/lib/auth-client"
 import { categoryFilter, stockFilter } from "@/lib/filters"
 import { useList } from "@/lib/list"
 import { formatMoney } from "@/lib/money"
 import { notify } from "@/lib/notify"
-import { can } from "@/lib/permissions"
+import { can, isStaff } from "@/lib/permissions"
 
 const columns = [
     { label: 'Product', sort: 'name' },
@@ -34,6 +36,8 @@ const ProductsTable = ({ category }) => {
     // The product in the sidebar: one of the list, 'new', or null.
     const [open, setOpen] = useState(null)
     const [addingCategory, setAddingCategory] = useState(false)
+    // The product to make a tracked link for.
+    const [linking, setLinking] = useState(null)
 
     useEffect(() => {
         // /store/add-product leads here.
@@ -56,6 +60,7 @@ const ProductsTable = ({ category }) => {
     }
 
     const canEdit = can('products.write')
+    const owner = !isStaff(getStoredUser())
     const shown = category ? columns.filter((column) => column.label !== 'Category') : columns
 
     return (
@@ -94,6 +99,7 @@ const ProductsTable = ({ category }) => {
                         {canEdit && <td className="px-4 py-3">
                             <div className="flex">
                                 <IconButton icon={PencilIcon} label={`Edit ${product.name}`} onClick={() => setOpen(product)} />
+                                {owner && <IconButton icon={LinkIcon} label={product.published ? `Create tracked link for ${product.name}` : 'Publish it first to create a tracked link'} disabled={!product.published} onClick={() => setLinking(product)} />}
                                 <IconButton icon={Trash2Icon} label={`Delete ${product.name}`} danger onClick={() => deleteProduct(product)} />
                             </div>
                         </td>}
@@ -101,6 +107,7 @@ const ProductsTable = ({ category }) => {
                 )}
             />
             {open && canEdit && <ProductDrawer product={open === 'new' ? null : open} category={category} onClose={() => setOpen(null)} onSaved={() => setOpen(null)} />}
+            {linking && <LinkDrawer start={{ kind: 'PRODUCT', productId: linking.id }} onClose={() => setLinking(null)} />}
             {addingCategory && <CategoryDrawer onClose={() => setAddingCategory(false)} onSaved={() => setAddingCategory(false)} />}
         </>
     )

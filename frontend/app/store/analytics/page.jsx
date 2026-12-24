@@ -1,26 +1,17 @@
 'use client'
-import Link from "@/components/Link"
 import { EyeIcon, PercentIcon, TagsIcon, UsersIcon } from "lucide-react"
 import Loading from "@/components/Loading"
 import ProductImage from "@/components/ProductImage"
 import DailyAreaChart from "@/components/dashboard/DailyAreaChart"
 import OtherCurrencyNote from "@/components/dashboard/OtherCurrencyNote"
+import PlanNote from "@/components/dashboard/PlanNote"
 import RangePicker from "@/components/dashboard/RangePicker"
 import StatCards from "@/components/dashboard/StatCards"
-import { getStoredUser } from "@/lib/auth-client"
 import { formatMoney } from "@/lib/money"
-import { isStaff } from "@/lib/permissions"
 import { useLoaded } from "@/lib/loaded"
 import { rangeQuery, useRange } from "@/lib/range"
 
 const card = "rounded-xl border border-slate-100 p-5"
-
-const PlanNote = ({ children }) => (
-    <div className={`${card} flex flex-wrap items-center justify-between gap-3 text-sm`}>
-        <p>{children}</p>
-        {!isStaff(getStoredUser()) && <Link href="/store/billing" className="rounded-lg bg-black px-4 py-2 font-medium text-white hover:bg-slate-800">See plans</Link>}
-    </div>
-)
 
 export default function StoreAnalytics() {
 

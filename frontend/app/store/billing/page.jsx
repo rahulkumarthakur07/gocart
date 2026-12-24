@@ -75,9 +75,10 @@ export default function StoreBilling() {
                         <button onClick={cancelRequest} className="font-medium hover:underline">Cancel request</button>
                     </div>
                 )}
-                <div className="mt-6 grid gap-6 sm:grid-cols-3">
+                <div className="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
                     <Usage label="Products" used={usage.products} cap={effectivePlan.maxProducts} />
                     <Usage label="Active offers" used={usage.activeOffers} cap={effectivePlan.maxActiveOffers} />
+                    <Usage label="Tracked links" used={usage.shareLinks} cap={effectivePlan.maxShareLinks} />
                     <Usage label="Staff" used={usage.staff} cap={effectivePlan.maxStaff} />
                 </div>
             </div>

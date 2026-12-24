@@ -1,12 +1,13 @@
 'use client'
 import { useEffect, useMemo, useState } from "react"
-import { CameraIcon, CopyIcon, ExternalLinkIcon, LayoutTemplateIcon, RouteIcon } from "lucide-react"
+import { CameraIcon, CopyIcon, ExternalLinkIcon, LayoutTemplateIcon, LinkIcon, RouteIcon } from "lucide-react"
 import toast from "react-hot-toast"
 import Image from "next/image"
 import Link from "@/components/Link"
 import { useDispatch, useSelector } from "react-redux"
 import { useImageCropper } from "@/components/ImageCropper"
 import Loading from "@/components/Loading"
+import LinkDrawer from "@/components/store/LinkDrawer"
 import LocationField from "@/components/store/LocationField"
 import { api } from "@/lib/api"
 import { fetchCurrentUser } from "@/lib/auth-client"
@@ -45,6 +46,7 @@ export default function StoreSettings() {
     const [saving, setSaving] = useState(false)
     const [logoFile, setLogoFile] = useState(null)
     const [failed, setFailed] = useState('')
+    const [addingLink, setAddingLink] = useState(false)
     const [cropper, crop] = useImageCropper()
 
     const newLogo = useMemo(() => logoFile && URL.createObjectURL(logoFile), [logoFile])
@@ -106,6 +108,7 @@ export default function StoreSettings() {
     }
 
     return (
+        <>
         <form onSubmit={onSubmit} className={`flex flex-col gap-6 text-sm text-slate-500 ${dirty ? 'pb-16' : ''}`}>
             <div className="flex flex-wrap items-center gap-5 rounded-xl border border-slate-100 p-5">
                 <label className="relative shrink-0 cursor-pointer rounded-xl focus-within:ring-2 focus-within:ring-green-400" title="Change logo">
@@ -121,6 +124,7 @@ export default function StoreSettings() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <button type="button" onClick={copyLink} className={softButton}><CopyIcon size={16} /> Copy link</button>
+                    <button type="button" onClick={() => setAddingLink(true)} className={softButton}><LinkIcon size={16} /> Create tracked link</button>
                     <Link href={path} target="_blank" className={softButton}><ExternalLinkIcon size={16} /> View store</Link>
                 </div>
             </div>
@@ -177,5 +181,8 @@ export default function StoreSettings() {
             )}
             {cropper}
         </form>
+        {/* It has a form of its own. */}
+        {addingLink && <LinkDrawer start={{ kind: 'STORE' }} onClose={() => setAddingLink(false)} />}
+        </>
     )
 }

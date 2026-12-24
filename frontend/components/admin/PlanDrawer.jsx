@@ -10,8 +10,9 @@ const extras = [
     ['salesReports', 'Sales reports'],
     ['advancedReports', 'Advanced reports'],
     ['priorityListing', 'Priority listing in the shop'],
+    ['shareLinkStats', 'Clicks and people on tracked links'],
 ]
-const blank = { name: '', description: '', price: '', maxProducts: '', maxActiveOffers: '', maxStaff: 1, integrationKeys: [], templateIds: [], isActive: true, isFeatured: false, mcpReadsPerMonth: 2000, mcpWritesPerMonth: 300, mcpCallsPerMinute: 30, mcpConnections: 2 }
+const blank = { name: '', description: '', price: '', maxProducts: '', maxActiveOffers: '', maxShareLinks: '', shareLinkStats: true, maxStaff: 1, integrationKeys: [], templateIds: [], isActive: true, isFeatured: false, mcpReadsPerMonth: 2000, mcpWritesPerMonth: 300, mcpCallsPerMinute: 30, mcpConnections: 2 }
 
 const Check = ({ checked, onChange, note, children }) => (
     <label className="mt-2 flex items-center gap-2 text-slate-700">
@@ -75,12 +76,13 @@ const PlanDrawer = ({ plan, currency, integrations, templates, onClose }) => {
 
                 <fieldset>
                     <legend className="font-medium text-slate-800">Limits</legend>
-                    <div className="mt-3 grid gap-4 sm:grid-cols-3">
+                    <div className="mt-3 grid gap-4 sm:grid-cols-2">
                         <label>Products<input {...text('maxProducts')} type="number" min="0" placeholder="Unlimited" /></label>
                         <label>Active offers<input {...text('maxActiveOffers')} type="number" min="0" placeholder="Unlimited" /></label>
+                        <label>Tracked links<input {...text('maxShareLinks')} type="number" min="0" placeholder="Unlimited" /></label>
                         <label>Staff members<Required /><input {...text('maxStaff')} type="number" min="0" max="1000" required /></label>
                     </div>
-                    <p className="mt-2 text-xs text-slate-400">Leave products or offers empty for no limit. A store over a new limit keeps what it has, but cannot add more.</p>
+                    <p className="mt-2 text-xs text-slate-400">Leave products, offers or links empty for no limit. A store over a new limit keeps what it has, but cannot add more.</p>
                 </fieldset>
 
                 <div className="grid gap-6 sm:grid-cols-2">

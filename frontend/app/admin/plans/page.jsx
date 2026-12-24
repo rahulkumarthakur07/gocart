@@ -64,6 +64,7 @@ export default function AdminPlans() {
                         <td className="hidden px-4 py-3 text-slate-600 md:table-cell">
                             <p>{upTo(plan.maxProducts)} {plan.maxProducts === 1 ? 'product' : 'products'}</p>
                             <p>{upTo(plan.maxActiveOffers)} active {plan.maxActiveOffers === 1 ? 'offer' : 'offers'}</p>
+                            <p>{upTo(plan.maxShareLinks)} tracked {plan.maxShareLinks === 1 ? 'link' : 'links'}</p>
                             <p>{plan.maxStaff} staff</p>
                         </td>
                         <td className="hidden max-w-52 px-4 py-3 text-slate-600 xl:table-cell">{data.integrations.filter((item) => plan.integrationKeys.includes(item.key)).map((item) => item.name).join(', ') || 'Cash on delivery only'}</td>

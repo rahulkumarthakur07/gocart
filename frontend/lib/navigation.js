@@ -16,7 +16,7 @@ import { useRouter } from "next/navigation"
 const passing = ['/login', '/register', '/verify-otp', '/forgot-password', '/reset-password', '/loading']
 
 // The pages of a single item.
-const item = /^\/(product|b\/[^/]+\/products|store\/inventory|store\/categories|admin\/templates)\/./
+const item = /^\/(product|b\/[^/]+\/products|store\/inventory|store\/categories|store\/links|admin\/templates)\/./
 
 function entriesBefore() {
     const { navigation } = window

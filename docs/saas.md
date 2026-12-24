@@ -2,11 +2,11 @@
 
 ## Plans
 
-| Plan | Price / month | Products | Active offers | Staff | Extras | Templates |
-|---|---|---|---|---|---|---|
-| Starter | Free | 20 | 1 | 1 | Store page | None |
-| Growth | $19 | 200 | 20 | 5 | Low stock alerts, sales reports | Playful, Loom |
-| Business | $49 | Unlimited | Unlimited | 25 | Growth extras, advanced reports, priority listing | Playful, Loom |
+| Plan | Price / month | Products | Active offers | Tracked links | Staff | Extras | Templates |
+|---|---|---|---|---|---|---|---|
+| Starter | Free | 20 | 1 | 5 | 1 | Store page | None |
+| Growth | $19 | 200 | 20 | 50 | 5 | Low stock alerts, sales reports | Playful, Loom |
+| Business | $49 | Unlimited | Unlimited | Unlimited | 25 | Growth extras, advanced reports, priority listing | Playful, Loom |
 
 These are the values a new database starts with (`backend/src/lib/plan-catalog.js` for the seed, and the migrations). The API reads the `Plan` table, and admins change it at `/admin/plans`: names, prices, limits, features, integrations and templates.
 
@@ -166,6 +166,16 @@ Every link uses `frontend/components/Link.jsx`, and code that opens a page uses 
 - On the dashboard, revenue and sales need the plan's sales reports, and revenue is for the owner only.
 - `/store/analytics` needs `orders.read`. Visitors are on every plan, daily orders and sales need sales reports, and most selling products need advanced reports. Sales figures are for the owner only.
 - Days are UTC days.
+
+## Tracked links
+
+- An owner makes links at `/store/links`, in My Store or from a product. `/l/{code}` leads to the store page or to a product on it. `backend/src/lib/share-links.js` does the counting. Staff with `orders.read` can look, without sales.
+- `/l/{code}` is a page, not a 302: the visitor's id and the link to remember are in `localStorage`, which only the browser can read. It asks `POST /api/share-links/{code}/click` where to go, then replaces itself with the destination.
+- Every opening is a click (`ShareLinkClick`: link, visitor id, time). In a period somebody is one of the People once a day, and once in "All time". For the whole store somebody who opened two links is one person. The owner, the staff, bots and prefetching are sent on without counting.
+- The browser remembers the last link of each store for 7 days and sends them with an order as `shareLinkIds` and `visitorId`. An order gets a link (`Order.shareLinkId`) if it is of that store, active, and opened by that visitor within 7 days according to the recorded clicks. Anything else is ignored and the order goes through.
+- A paused link, a hidden product or a closed store shows "This link is no longer available". A deleted link takes its clicks with it; its orders stay.
+- Plans have `maxShareLinks` (paused links count) and `shareLinkStats` (clicks and people). Orders and conversion need sales reports.
+- One address can open 300 links in 5 minutes. After that shoppers behind it see an error, so raise it in `backend/src/routes/share-links.js` if a mobile network runs into it.
 
 ## Images
 
